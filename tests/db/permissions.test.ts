@@ -269,6 +269,17 @@ describe("interview room — two-interviewer rule", () => {
 });
 
 describe("integrity and launch safety", () => {
+  it("refuses direct deletion of decisions and scorecards, even by the table owner", async () => {
+    const err = await errorOf(admin().begin(async (tx) => {
+      await tx`set local role hub_owner`;
+      await tx`alter table hub.decisions no force row level security`;
+      await tx`delete from hub.decisions where id = ${s.decisionApp2}`;
+    }));
+    expect(err).toMatch(/immutable/);
+    const err2 = await errorOf(admin()`delete from hub.criterion_scores where scorecard_id = ${s.scorecards.i1}`);
+    expect(err2).toMatch(/immutable/);
+  });
+
   it("makes the activity log append-only for every runtime role", async () => {
     const err = await errorOf(as("hub_staff_rt", staffCtx(s.users.superAdmin), (tx) => tx`delete from hub.audit_events`));
     expect(err).toMatch(/permission denied/);
