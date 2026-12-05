@@ -236,8 +236,8 @@ describe("interview room — two-interviewer rule", () => {
     expect(guardian).toMatch(/guardian_ack_required/);
     await admin()`insert into hub.guardian_acknowledgments (applicant_user_id, token_hash, notice_version, expires_at, acknowledged_at, acknowledged_name)
                   values (${s.users.applicant1}, ${"tok-" + s.suffix}, 'test', now() + interval '7 days', now(), 'Guardian Test')`;
-    const [{ status }] = await as("hub_applicant_rt", applicantCtx(s.users.applicant1), (tx) => tx`select hub.enter_room(${s.interview1}) as status`);
-    expect(status).toBe("waiting");
+    const [entered] = await as("hub_applicant_rt", applicantCtx(s.users.applicant1), (tx) => tx`select hub.enter_room(${s.interview1}) as status`);
+    expect(entered!.status).toBe("waiting");
 
     const one = await errorOf(as("hub_staff_rt", staffCtx(s.users.interviewer1), (tx) => tx`select hub.admit_applicant(${s.interview1})`));
     expect(one).toMatch(/two_interviewer_rule: 1 of 2/);
@@ -277,7 +277,8 @@ describe("integrity and launch safety", () => {
   });
 
   it("will not open a cycle without President approval or, in real-data mode, adviser approval", async () => {
-    const [{ id }] = await admin()`insert into hub.cycles (chapter_id, name, slug) values (${s.chapterA}, 'Unapproved', ${"unapproved-" + s.suffix}) returning id`;
+    const [created] = await admin()`insert into hub.cycles (chapter_id, name, slug) values (${s.chapterA}, 'Unapproved', ${"unapproved-" + s.suffix}) returning id`;
+    const id = created!.id as string;
     const err = await errorOf(as("hub_staff_rt", staffCtx(s.users.coordinator), (tx) => tx`update hub.cycles set status = 'open' where id = ${id}`));
     expect(err).toMatch(/President must approve/);
     await as("hub_staff_rt", staffCtx(s.users.president), (tx) => tx`select hub.approve_cycle(${id})`);
