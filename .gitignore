@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# next.js
+.next/
+out/
+next-env.d.ts
+
+# local database, backups and keys — never commit
+.local/
+*.age
+*.dump
+backups/
+*.agekey
+age-identity*.txt
+
+# environment files (only .env.example is committed)
+.env
+.env.*
+!.env.example
+
+# testing
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# misc
+.DS_Store
+*.log
+*.tsbuildinfo
+.vercel
