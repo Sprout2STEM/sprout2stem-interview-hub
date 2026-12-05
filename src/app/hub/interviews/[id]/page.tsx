@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -24,7 +25,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
   const d = await withStaff(viewer.userId, (tx) => interviewDetail(tx, id));
   if (!d) notFound();
   const { iv, assigned, panel, kit, criteria, scorecards, mine, notes } = d;
-  const now = Date.now();
+  const now = requestNow();
   const canJoin = now >= iv.starts_at.getTime() - 15 * 60_000 && now <= iv.ends_at.getTime() + 30 * 60_000 && ["scheduled", "in_progress"].includes(iv.status);
   const isLead = panel.some((p) => p.staff_member_id === d.myStaffId && p.role === "lead");
   const meetingUrl = decryptField(iv.meeting_url_enc);

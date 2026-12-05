@@ -29,7 +29,7 @@ export default async function DeliberationDetail({ params }: { params: Promise<{
       <PageHeader title={d.app.applicant} back={{ href: "/hub/deliberation", label: "Deliberation" }}
         description={<>Departments: {d.choices.map((c) => `${c.rank ? c.rank + ". " : ""}${c.department}`).join(", ")} · <Link href={`/hub/applicants/${d.app.id}`}>Application</Link></>} />
 
-      {d.conflicted && <Alert tone="warning" title="You declared a conflict of interest">You're recused from this applicant's deliberation.</Alert>}
+      {d.conflicted && <Alert tone="warning" title="You declared a conflict of interest">You&apos;re recused from this applicant&apos;s deliberation.</Alert>}
       {!d.canSee && !d.conflicted && <Alert tone="info" title="Evaluation details are restricted">Your role doesn&apos;t include this applicant&apos;s scores. The President can grant temporary access for this cycle.</Alert>}
 
       {d.canSee && d.groups.map(({ interview, criteria, cards, panelNotes }) => {

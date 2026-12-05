@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { startApplication } from "./actions";
@@ -116,7 +117,7 @@ function NextStep({ state, openCycleExists, tz }: { state: Awaited<ReturnType<ty
         <div className="mt-2 space-y-2">
           <p className="text-lg font-semibold">We&apos;re reviewing applications</p>
           <p className="text-ink-2">You don&apos;t need to do anything right now. We&apos;ll email you if you&apos;re invited to interview.</p>
-          {state.cycle?.closes_at && new Date(state.cycle.closes_at).getTime() > Date.now() && (
+          {state.cycle?.closes_at && new Date(state.cycle.closes_at).getTime() > requestNow() && (
             <p className="text-ink-2">You can still <Link href="/portal/application">edit your answers</Link> until {formatDate(state.cycle.closes_at, tz)}.</p>
           )}
         </div>

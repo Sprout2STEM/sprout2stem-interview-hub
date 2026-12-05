@@ -142,7 +142,7 @@ const interviewers = [
   await staff("Ava", "Johnson", [["interviewer", dept.outreach!]]),
   await staff("Ethan", "Brown", [["interviewer", null]]),
 ];
-void sam; void elena;
+void sam; void elena; void priya;
 
 // Availability for the next two weeks (weekday evenings) and in-person location.
 const [{ id: room }] = await sql<[{ id: string }]>`insert into hub.locations (chapter_id, name, details) values (${chapter}, 'Community library — Room B', 'Second floor, signed "Sprout2STEM interviews".') returning id`;

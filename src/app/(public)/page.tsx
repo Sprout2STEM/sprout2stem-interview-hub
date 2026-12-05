@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import { GrowthTimeline, type TimelineStep } from "@/components/growth-timeline";
 import { LinkButton } from "@/components/ui";
 import { formatDate } from "@/lib/format";
@@ -11,7 +12,7 @@ export default async function LandingPage() {
   const isOpen = !!openCycle(cycles);
   const tz = chapter.timezone;
   const cycleTracks = cycle ? tracks.filter((t) => t.cycle_id === cycle.id) : [];
-  const now = Date.now();
+  const now = requestNow();
   const stepState = (start?: Date | null, end?: Date | null): TimelineStep["state"] => {
     if (end && end.getTime() < now) return "done";
     if (start && start.getTime() <= now) return "current";

@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Alert, Badge, PageHeader, Panel } from "@/components/ui";
@@ -28,7 +29,7 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
       ? (await tx<{ n: number }[]>`select count(*)::int as n from hub.outbound_emails where chapter_id = hub.chapter() and status in ('manual', 'failed')`)[0]?.n ?? 0 : 0;
     return { mine, stages, drafts, notifications, deletionsDue, manualEmails };
   });
-  const now = Date.now();
+  const now = requestNow();
   const today = data.mine.filter((i) => i.ends_at.getTime() > now && i.starts_at.getTime() < now + 36 * 3_600_000 && i.status !== "completed");
   const toScore = data.mine.filter((i) => i.ends_at.getTime() < now && i.my_scorecard !== "submitted" && i.status !== "no_show");
 

@@ -54,13 +54,18 @@ export function ApplicationEditor(props: {
   useEffect(() => {
     let stored: Record<string, unknown> = {};
     try { stored = JSON.parse(localStorage.getItem(storageKey) ?? "{}"); } catch { stored = {}; }
-    for (const [q, v] of Object.entries(stored)) {
-      pendingSaves.current[q] = v;
-      void persist(q, v);
-    }
+    const retry = setTimeout(() => {
+      for (const [q, v] of Object.entries(stored)) {
+        pendingSaves.current[q] = v;
+        void persist(q, v);
+      }
+    }, 0);
     const online = () => Object.entries(pendingSaves.current).forEach(([q, v]) => void persist(q, v));
     window.addEventListener("online", online);
-    return () => window.removeEventListener("online", online);
+    return () => {
+      clearTimeout(retry);
+      window.removeEventListener("online", online);
+    };
   }, [persist, storageKey]);
 
   function update(questionId: string, value: unknown, immediate = false) {

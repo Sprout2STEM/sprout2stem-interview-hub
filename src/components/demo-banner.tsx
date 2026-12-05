@@ -1,3 +1,4 @@
+import { connection } from "next/server";
 import { getPublicData } from "@/lib/public";
 
 /**
@@ -5,6 +6,7 @@ import { getPublicData } from "@/lib/public";
  * every page, so nobody enters real personal information by mistake.
  */
 export async function DemoBanner() {
+  await connection(); // always render per request: the mode must never be baked into a static page
   let mode = "synthetic";
   try {
     mode = (await getPublicData()).dataMode;

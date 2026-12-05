@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Badge, EmptyState, PageHeader, Table, td, th } from "@/components/ui";
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function MyInterviewsPage() {
   const viewer = await requireStaff();
   const rows = await withStaff(viewer.userId, (tx) => myInterviews(tx));
-  const now = Date.now();
+  const now = requestNow();
   const upcoming = rows.filter((r) => r.ends_at.getTime() >= now && ["scheduled", "in_progress"].includes(r.status));
   const past = rows.filter((r) => !upcoming.includes(r)).reverse();
   const overdue = past.filter((r) => r.my_scorecard !== "submitted" && r.status !== "no_show");

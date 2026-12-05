@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import { bookAction, cancelAction, rescheduleAction } from "./actions";
 import { SlotPicker, type SlotOption } from "./slot-picker";
@@ -35,7 +36,7 @@ export default async function InterviewPage() {
     );
   }
 
-  const now = Date.now();
+  const now = requestNow();
   const roomOpen = interview && now >= interview.starts_at.getTime() - 15 * 60_000 && now <= interview.ends_at.getTime() + 30 * 60_000;
   const cutoffHours = state.cycle?.reschedule_cutoff_hours ?? 24;
   const canChange = interview && now < interview.starts_at.getTime() - cutoffHours * 3_600_000 && interview.reschedule_count < (state.cycle?.reschedule_limit ?? 2);

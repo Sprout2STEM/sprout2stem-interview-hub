@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import { GuardianForm } from "./guardian-form";
 import { SimpleMarkdown } from "@/components/simple-markdown";
@@ -24,7 +25,7 @@ export default async function GuardianPage({ params }: { params: Promise<{ token
     return <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6"><h1 className="text-[2rem]">This link isn&apos;t valid</h1><p className="mt-3 text-ink-2">It may have been mistyped or replaced by a newer email. Ask the applicant to send a new one from their account.</p></div>;
   }
   const { info, notice } = data;
-  const expired = new Date(info.expires_at).getTime() < Date.now();
+  const expired = new Date(info.expires_at).getTime() < requestNow();
   return (
     <div className="mx-auto max-w-2xl px-4 py-12 sm:px-6">
       <h1 className="text-[2rem]">{info.applicant_first_name} applied to Sprout2STEM</h1>

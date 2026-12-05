@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import { OfferResponse } from "./offer-response";
 import { EmptyState } from "@/components/ui";
@@ -22,7 +23,7 @@ export default async function DecisionPage() {
       </div>
     );
   }
-  const expired = d.respond_by ? new Date(d.respond_by).getTime() < Date.now() : false;
+  const expired = d.respond_by ? new Date(d.respond_by).getTime() < requestNow() : false;
   return (
     <div className="space-y-6">
       <h1 className="text-[2rem]">Your decision</h1>

@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import { RunJobsButton } from "./run-jobs";
 import { Alert, Badge, PageHeader, Panel } from "@/components/ui";
@@ -32,7 +33,7 @@ export default async function HealthPage() {
     [`Emails sent today (Hub limit ${c.EMAIL_DAILY_LIMIT})`, u.emails_today, c.EMAIL_DAILY_LIMIT, `${u.emails_today} of ${c.EMAIL_DAILY_LIMIT}`],
     [`Emails sent this month (Hub limit ${c.EMAIL_MONTHLY_LIMIT})`, u.emails_month, c.EMAIL_MONTHLY_LIMIT, `${u.emails_month} of ${c.EMAIL_MONTHLY_LIMIT}`],
   ];
-  const backupAge = u.last_backup ? (Date.now() - new Date(u.last_backup).getTime()) / 86_400_000 : null;
+  const backupAge = u.last_backup ? (requestNow() - new Date(u.last_backup).getTime()) / 86_400_000 : null;
 
   return (
     <div className="space-y-6">

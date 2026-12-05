@@ -1,3 +1,4 @@
+import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import { executeDeletionAction, logDeletionRequestAction } from "../actions";
 import { ActionForm } from "@/components/action-form";
@@ -22,7 +23,7 @@ export default async function DeletionsPage() {
       <PageHeader title="Data requests" description="Deletion requests must be completed within 30 days. Completing one deletes the applicant's data, pseudonymizes the activity log and records a tombstone so a restored backup is re-scrubbed." />
       {rows.length === 0 ? <EmptyState title="No requests" /> : (
         <div className="space-y-3">{rows.map((r) => {
-          const overdue = r.status === "received" && new Date(r.due_at).getTime() < Date.now();
+          const overdue = r.status === "received" && new Date(r.due_at).getTime() < requestNow();
           return (
             <Panel key={r.id} title={r.name ?? "Deleted applicant"} description={`Received ${formatDateTime(r.created_at)} · ${r.requested_via === "applicant" ? "from the applicant" : "logged by staff"}`}
               actions={r.status === "received" ? <Badge tone={overdue ? "danger" : "pollen"}>{overdue ? "Overdue" : `Due ${formatDate(r.due_at)}`}</Badge> : <Badge tone="leaf">Completed</Badge>}>

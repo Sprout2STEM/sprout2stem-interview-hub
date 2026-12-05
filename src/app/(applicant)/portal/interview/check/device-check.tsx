@@ -24,12 +24,15 @@ export function DeviceCheck() {
 
   useEffect(() => {
     const ok = !!navigator.mediaDevices?.getUserMedia && typeof RTCPeerConnection !== "undefined";
-    setBrowser(ok ? "pass" : "fail");
+    const check = setTimeout(() => setBrowser(ok ? "pass" : "fail"), 0);
     const t0 = performance.now();
     fetch("/api/health", { cache: "no-store" })
       .then((r) => setNetwork(r.ok && performance.now() - t0 < 3000 ? "pass" : "fail"))
       .catch(() => setNetwork("fail"));
-    return () => stream.current?.getTracks().forEach((t) => t.stop());
+    return () => {
+      clearTimeout(check);
+      stream.current?.getTracks().forEach((t) => t.stop());
+    };
   }, []);
 
   async function start() {

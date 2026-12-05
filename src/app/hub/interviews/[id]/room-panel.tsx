@@ -28,9 +28,9 @@ export function RoomPanel({ interviewId, canJoin, meetingUrl, isOnline }: { inte
   }, [interviewId]);
 
   useEffect(() => {
-    void refresh();
+    const first = setTimeout(refresh, 0);
     const poll = setInterval(refresh, 4000);
-    return () => clearInterval(poll);
+    return () => { clearTimeout(first); clearInterval(poll); };
   }, [refresh]);
 
   useEffect(() => {
