@@ -30,7 +30,7 @@ export function CycleFields({ v = {} }: { v?: CycleValues }) {
         <Field label="Interview structure" htmlFor="interview_structure" hint="Combined keeps video and interviewer load lowest.">
           <Select id="interview_structure" name="interview_structure" defaultValue={v.interview_structure ?? "combined"}>
             <option value="combined">One combined interview, led by first choice</option>
-            <option value="per_department">One interview per chosen department</option>
+            <option value="per_department" disabled>One interview per chosen department (later release)</option>
           </Select>
         </Field>
         <Field label="Interviewers per panel" htmlFor="min_interviewers" hint="Two is the safeguarding default.">
