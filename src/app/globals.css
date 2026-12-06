@@ -51,7 +51,7 @@
     text-wrap: balance;
   }
   p { text-wrap: pretty; }
-  a { color: var(--color-sky); text-underline-offset: 3px; }
+  a { color: var(--color-sky); text-decoration-line: underline; text-underline-offset: 3px; }
   a:hover { text-decoration-thickness: 2px; }
   :focus-visible {
     outline: 3px solid var(--color-sky);

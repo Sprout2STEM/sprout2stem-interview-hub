@@ -1,0 +1,80 @@
+# Handover
+
+For whoever looks after the Interview Hub next: an officer, the next technical lead, or the adult adviser. Read this first, then the documents it points to.
+
+## Where things stand (2026-12-05)
+
+- The whole recruitment flow is built and tested locally with **synthetic data**: applications, screening, scheduling, interviews with the two-interviewer waiting room, independent scorecards, deliberation, decisions and offers, notifications, reports, organization admin, privacy requests and encrypted backups.
+- **Nothing is deployed and no external account has been created.** No terms have been accepted and no payment method added. Total cost so far: $0.
+- Tests: `npm test` (58 database, security and unit tests) and `npm run test:e2e` (16 browser tests) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
+
+## Blockers (need a person, not code)
+
+1. **Adult adviser review** of the privacy notices, the parent and guardian process and the retention policy, recorded in Organization → Privacy and launch. Required before any real applicant data.
+2. **Hosting:** written confirmation from Vercel that a student organization's non-commercial tool may use Hobby (owner check G2), or confirmed Netlify Free terms. Until then the Hub stays local.
+3. **Email for sign-in:** DNS access to a domain Sprout2STEM controls, and a Resend account created with no card (G3). Production sign-in doesn't work without it.
+4. **Accounts and ownership:** create the GitHub organization with two owners and push the repository; set up the Bitwarden Free organization for the two credential holders; create the Supabase Free project with no card. Each with at least two officers able to recover it.
+5. **Meet guest test (G6):** an interviewer's free Google account hosts a test meeting; join it from a personal Gmail, from no Google account, and from a school-managed account.
+6. **Optional, for embedded video later (G1):** Daily's written confirmation that usage without a card is blocked, not billed, or LiveKit's production-use terms for the Build plan.
+7. **Decide the production job scheduler** (`docs/DEPLOYMENT.md`, G4).
+
+## Run it
+
+```
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000. On first run it creates a local database and fills it with invented people. The accounts are listed in `.local/demo-accounts.txt`: for example `priya@demo.sprout2stem.test` is the President, `noah@…` and `maya@…` are interviewers, and `casey@…` and `devon@…` are applicants. Sign-in codes appear on screen. Leaders also need an authenticator code: `npm run dev:totp -- priya@demo.sprout2stem.test`.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Local database, migrations, synthetic seed (first run), Next.js, jobs every minute |
+| `npm test` | Database, security and unit tests (temporary database) |
+| `npm run test:e2e` | Browser tests against a production build (own database, port 3100). Uses Microsoft Edge on Windows; elsewhere set `PW_CHANNEL` or run `npx playwright install chromium` |
+| `npm run lint` / `npm run typecheck` / `npm run build` | Static checks and a production build |
+| `npm run db:reset` | Wipe and re-create the local database |
+| `npm run jobs:tick` | Run the job runner once |
+| `npm run backup:keygen` / `backup:create` / `backup:restore` | Encrypted backups (runbook) |
+| `npm run db:set-role-passwords` | Production setup: new runtime database passwords |
+
+## Map of the code
+
+- `db/migrations/`: the schema, security rules and workflows (most of the important logic lives here). See `docs/DATABASE.md`.
+- `src/app/(public)`, `src/app/(applicant)/portal`, `src/app/hub`: pages for the public, applicants and staff.
+- `src/lib/db/context.ts`: how every request talks to the database as a limited role.
+- `src/lib/auth/`: sign-in codes, sessions, authenticator, viewer and role checks.
+- `src/lib/jobs/tick.ts`, `src/lib/email/`: background jobs and email.
+- `scripts/`: local database, seed, backups, end-to-end server.
+- `tests/db`, `tests/unit`, `tests/e2e`: tests.
+
+## Documents
+
+| Document | For |
+|---|---|
+| `docs/ARCHITECTURE.md` | How the pieces fit |
+| `docs/SECURITY.md` | Protections, what was tested, what wasn't |
+| `docs/DATABASE.md` | Roles, tables, rules |
+| `docs/DEPLOYMENT.md` | How to go live once the blockers clear |
+| `docs/OPERATIONS_RUNBOOK.md` | Each cycle, backups, restores, incidents, owner checks G1–G8 |
+| `docs/FREE_TIER_REGISTER.md` | Proof (or not) that each service is $0 |
+| `docs/KNOWN_LIMITATIONS.md` | What's missing or untested |
+| `docs/IMPLEMENTATION_CHECKLIST.md` | What was built against the PRD |
+
+## Rules to keep
+
+- **$0 only.** Never add a payment card, start a trial that needs one, or turn on paid overages. Re-check the Free-Tier Register before each cycle.
+- **No real data in development or tests.** Use the synthetic seed.
+- **No AI scoring or automated decisions, and no recording.**
+- **Never commit** `.env.local`, backups, keys or anything from `.local/`.
+- **Schema changes are new migration files.** Never edit one that has run on a real database.
+- **Security rules live in the database.** If a page needs data it can't get, change a policy or definer function in a new migration and add a test in `tests/db`. Don't use a privileged connection from the app.
+
+## Suggested next steps
+
+1. Clear the blockers above, starting with the adviser review and the hosting confirmation.
+2. Add a Content Security Policy header.
+3. Do a manual screen-reader pass (NVDA on Windows, VoiceOver on iPhone) of the applicant flow.
+4. Test on real phones and on Firefox and Safari.
+5. Once hosting is confirmed, run the full deployment checklist, then a restore drill into a temporary project (G8) before opening applications.

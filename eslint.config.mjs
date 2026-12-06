@@ -5,7 +5,7 @@ const config = [
   ...nextVitals,
   ...nextTs,
   {
-    ignores: [".next/**", "node_modules/**", ".local/**", "coverage/**", "playwright-report/**", "test-results/**", "next-env.d.ts"],
+    ignores: [".next/**", ".next-e2e/**", "node_modules/**", ".local/**", "coverage/**", "playwright-report/**", "test-results/**", "next-env.d.ts"],
   },
   {
     // Applicant-facing code must never import staff-side data access or evaluation code.

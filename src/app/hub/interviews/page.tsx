@@ -49,7 +49,7 @@ function InterviewTable({ rows }: { rows: MyInterview[] }) {
         {rows.map((r) => (
           <tr key={r.id}>
             <td className={td}><Link href={`/hub/interviews/${r.id}`} className="font-semibold">{formatDateTime(r.starts_at)}</Link></td>
-            <td className={td}>{r.applicant}{r.role === "lead" && <span className="ml-2 text-sm text-ink-3">(you lead)</span>}</td>
+            <td className={td}>{r.applicant}{r.role === "lead" && <>{" "}<span className="ml-1 text-sm text-ink-3">(you lead)</span></>}</td>
             <td className={td}>{r.department}</td>
             <td className={td}>{r.mode === "online" ? "Online" : `In person${r.location ? ` · ${r.location}` : ""}`}</td>
             <td className={td}>{r.my_scorecard === "submitted" ? <Badge tone="leaf">Submitted</Badge> : r.my_scorecard === "draft" ? <Badge tone="pollen">Draft</Badge> : <Badge>Not started</Badge>}</td>

@@ -200,7 +200,7 @@ function SubmittedCard({ card, criteria, showAuthor }: { card: Scorecard; criter
     <div>
       <p className="font-semibold">
         {showAuthor ? card.author : "Submitted"} · <Badge tone={card.recommendation?.endsWith("yes") ? "leaf" : "neutral"}>{RECOMMENDATION_LABEL[card.recommendation ?? ""] ?? "—"}</Badge>
-        {card.submitted_at && <span className="ml-2 text-sm font-normal text-ink-3">{formatDateTime(card.submitted_at)}</span>}
+        {card.submitted_at && <>{" "}<span className="ml-1 text-sm font-normal text-ink-3">{formatDateTime(card.submitted_at)}</span></>}
       </p>
       <dl className="mt-2 space-y-2">
         {criteria.map((c) => {

@@ -84,7 +84,7 @@ export function ScorecardEditor({ scorecardId, interviewId, criteria, initialSco
         <legend className="px-1 text-lg font-bold">Overall recommendation</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {RECS.map(([v, l]) => (
-            <label key={v} className={cx("cursor-pointer rounded-[var(--radius-control)] border px-4 py-2 font-semibold", rec === v ? "border-leaf bg-leaf-tint" : "border-line")}>
+            <label key={v} className={cx("cursor-pointer rounded-[var(--radius-control)] border px-4 py-2 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-sky", rec === v ? "border-leaf bg-leaf-tint" : "border-line")}>
               <input type="radio" name="recommendation" className="sr-only" checked={rec === v}
                 onChange={() => { setRec(v); queue("rec", () => saveRecommendation({ scorecardId, recommendation: v, summary }), 0); }} />
               {l}

@@ -1,0 +1,98 @@
+# Security
+
+This document describes the protections the Interview Hub has, how each one is tested, and what is **not** covered. It does not claim the system is secure. It records which authorization tests actually ran and passed (see "Evidence" at the end), plus the gaps that remain.
+
+## Threats we design for
+
+1. One applicant seeing another applicant's information.
+2. An applicant seeing internal stages, scores, notes, or a decision before release.
+3. An interviewer seeing applicants they aren't assigned to, or seeing colleagues' scores before submitting their own (anchoring).
+4. A staff member quietly changing a submitted score or a final decision.
+5. A staff member granting themselves more access.
+6. Stolen or guessed sign-in codes, stolen sessions, and automated abuse of the sign-in form.
+7. Secrets or applicant data leaking through the browser, logs, the repository, exports or backups.
+8. Real personal data entering the system before an adult adviser has approved the privacy process.
+
+## Layers
+
+### 1. Database (the real boundary)
+
+- **Separate login roles per audience.** `hub_auth_rt`, `hub_applicant_rt`, `hub_staff_rt` and `hub_jobs_rt` are `NOBYPASSRLS`, not superusers, can't create roles, own no tables, and inherit no privileged role. Table owner `hub_owner` and function owner `hub_definer` can't log in.
+- **Row-level security is enabled and FORCED on every table** in `hub` and `hub_auth`, so even the owner is filtered. Policies are per role. If no identity is set, helper functions return NULL and policies deny (fail closed).
+- **Column grants.** For example, the applicant role can't select `applications.stage` (internal pipeline stage) and has no privileges at all on evaluation tables.
+- **Per-transaction identity.** `app.user_id`, `app.chapter_id` and `app.actor_kind` are set with `set_config(..., true)`, which lasts for one transaction only, so a pooled connection never carries one user's identity into another request.
+- **Workflow functions.** State changes that matter (submit, book, admit, score, finalize, release, grant access, delete) go through `SECURITY DEFINER` functions with a pinned `search_path`, none granted to `PUBLIC`. Each re-checks who is calling and whether their role allows it.
+- **Immutability triggers.** Submitted scorecards and their scores can't be edited, only amended with a reason. Decisions, rationales, decision changes and the activity log change only through definer functions. Direct deletion is refused even for the table owner; cascades from an authorized deletion are allowed.
+- **Chapter isolation.** Every chapter-owned table carries `chapter_id` with composite foreign keys `(chapter_id, id)`, so rows can't reference another chapter's rows.
+- **Launch gate.** A trigger refuses to open a cycle unless the President approved it and the Hub is either in synthetic-data mode or an adult adviser's approval has been recorded.
+
+### 2. Application
+
+- `requireStaff({ roles })` and `requireApplicant()` guard every page and action and give clear redirects. The database enforces the same rules again.
+- Applicant code can't import staff data-access modules (ESLint rule).
+- Server actions are protected by Next.js's built-in origin check. The JSON route handlers (`/api/applicant/answers`, `/api/room/[id]`) also check the `Origin` header (`src/lib/http.ts`). All input is validated with Zod.
+- CSV exports neutralize spreadsheet formulas (cells starting with `= + - @` are prefixed).
+- Security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin`, and a `Permissions-Policy` that allows the camera and microphone only on the Hub's own pages.
+
+### 3. Sign-in and sessions
+
+- **Passwordless email codes.** Six digits, valid 10 minutes, at most 5 attempts, stored only as an HMAC (`SESSION_PEPPER`). Rate limits: 5 codes per email per hour and 20 per client per hour, kept in the database.
+- **Sessions.** Random 256-bit token in an `httpOnly`, `SameSite=Lax` cookie (`__Host-hub_session` with `Secure` in production). Only an HMAC of the token is stored. Staff: 1-hour idle and 12-hour absolute timeout. Applicants: 2-hour idle, optional "remember this device" for 14 days.
+- **Staff two-step sign-in.** The President, Recruitment Coordinator, department leads and Super Admin must set up an authenticator app (RFC 6238 TOTP, secret encrypted at rest, codes can't be reused within their 30-second window, 10 attempts per 15 minutes) and get one-time recovery codes. Staff also accept a confidentiality agreement before seeing applicant data.
+- **Step-up.** Deleting an account asks for a fresh email code (valid 10 minutes).
+
+### 4. Data protection
+
+- **Field encryption.** Parent or guardian name and email, accommodation details and meeting links are encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) before they reach the database.
+- **Age screen.** An "under 13" answer stores nothing: no cookie, no database row, no log entry. The end-to-end suite checks this.
+- **Guardian acknowledgment** records that someone using the guardian's link typed a name and confirmed. **It does not verify legal guardianship**, and the Hub never says it does.
+- **Deletion.** `hub.execute_deletion` removes the applicant's data, pseudonymizes their activity-log entries and stores a one-way tombstone (`HMAC(TOMBSTONE_PEPPER, "subject:" + user_id)`). A restore re-applies tombstones so deleted people don't come back.
+- **Retention** runs in report-only mode. Nothing is deleted automatically until an adult adviser approves the retention policy.
+- **Backups** are encrypted with age (X25519) before they're written to disk. Only public keys are configured in the environment. Private keys live offline with two officers, never in the repository, the database or the app.
+- **No AI scoring, ranking or automated decisions.** Every outcome is chosen by a person and recorded with a written rationale.
+- **No recording.** There is no recording, playback or transcription code.
+
+## Secrets
+
+| Secret | Purpose | Where it may live |
+|---|---|---|
+| `SESSION_PEPPER` | HMAC for sessions and sign-in codes | Hosting environment variables, password manager |
+| `FIELD_ENCRYPTION_KEY` | AES-256-GCM key for sensitive fields | Hosting environment variables, password manager |
+| `TOMBSTONE_PEPPER` | Deletion tombstones (needed for restores) | Hosting environment variables, password manager |
+| `JOBS_TICK_SECRET` | Authorizes `POST /api/internal/tick` | Hosting environment and the scheduler only |
+| `RESEND_API_KEY` | Email provider (only if enabled) | Hosting environment variables |
+| Runtime database URLs | One per runtime role | Hosting environment variables |
+| `DATABASE_URL_ADMIN` | Migrations, seed, restore | Officer's computer only, **never** in hosting |
+| `DATABASE_URL_BACKUP` | Backup script | Officer's computer only |
+| age private keys | Decrypt backups | Offline, two officers, never online |
+
+None of these are sent to the browser: server-only modules import `server-only`, and no variable uses the `NEXT_PUBLIC_` prefix. `.env*` files (except `.env.example`), `.local/`, backups and key files are git-ignored. The values in `.env.example` and the test suites are throwaway development values. **Losing `FIELD_ENCRYPTION_KEY` or `TOMBSTONE_PEPPER` makes encrypted fields or deletion records unusable**, so keep two copies in the password manager.
+
+## Evidence (what was actually tested)
+
+Run `npm test` (Vitest, real PostgreSQL 17, all migrations applied). Each item below is a passing test:
+
+- **Catalog:** RLS is enabled and forced on every table. No runtime role has superuser, `BYPASSRLS` or role creation. `hub_definer` can't log in. Only `hub_definer` and the backup role bypass RLS. No runtime role owns a table. The applicant role has no privileges on evaluation tables and can't read `applications.stage`. `hub_auth` is reachable only by the sign-in and backup roles. Every definer function has a pinned `search_path` and none is granted to `PUBLIC`.
+- **Applicant isolation:** an applicant reads only their own application, can't read internal stages, sees decisions only after release, can't act for someone else, can't see other applicants, gets the meeting link only after admission, and gets nothing when no identity is set.
+- **Independent scoring:** panelists' scorecards and panel notes stay hidden until you submit. Private notes are author-only. Submitted scorecards can't be edited directly. Evidence is required. Amendments are recorded.
+- **Staff scoping:** a conflict hides the applicant and blocks assignment. Unassigned interviewers see nothing. Department leads see only their department. The coordinator sees no evaluation content without a grant. Chapters are isolated. Coordinators and Presidents can't escalate roles. The jobs role can't read scores, evidence or notes.
+- **Decisions:** only the President finalizes, and silent overwrites are blocked.
+- **Two-interviewer rule:** admission is refused until two assigned interviewers are present. An override needs a written reason, is logged, and notifies the President.
+- **Integrity:** direct deletion of decisions and scorecards is refused. The activity log is append-only. A cycle won't open without approval.
+- **Tombstones and authenticator reset:** only the President or a Super Admin can export tombstones or reset an authenticator. Nobody can reset their own, or one in another chapter. A reset removes the factor, ends the person's sessions and is logged.
+- **Backups:** a real encrypted backup is restored, the file isn't readable without the key, a deleted applicant stays deleted after restore, and a restore into the wrong migration level is refused.
+
+Run `npm run test:e2e` (Playwright, production build). It covers, through the real UI: under-13 storing nothing, the guardian contact requirement, the authenticator requirement for leaders (a wrong code is refused), interviewers refused on admin pages, refused the tombstone download and getting a 404 for an unassigned applicant, applicants redirected away from staff pages, the President resetting a colleague's authenticator, the waiting room with three separate browsers (no Meet link until two interviewers are present and the applicant is admitted), and scorecard independence.
+
+## Not covered or not done
+
+- **No external penetration test or professional security review** has been done.
+- **No Content Security Policy header yet.** The app uses no third-party scripts, but adding a nonce-based CSP is recommended before real data.
+- **The rate limits are per email and per client key.** A distributed attack could still send many codes to many different addresses up to the email caps. Cloudflare Turnstile was not integrated (see the Free-Tier Register).
+- **Dependency audit** (`npm audit`) reported 0 known vulnerabilities on 2026-12-05. Re-check monthly.
+- **Hosting-level controls** (TLS settings, log retention, provider access) depend on a provider that hasn't been chosen yet. See `docs/DEPLOYMENT.md`.
+- **Email deliverability and spoofing protections** (SPF, DKIM, DMARC) require a domain Sprout2STEM controls. See the blockers in `docs/HANDOVER.md`.
+
+## Reporting a problem
+
+Tell the President and the Recruitment Coordinator directly (not in a public channel). If applicant data may have been exposed, follow "Suspected data exposure" in `docs/OPERATIONS_RUNBOOK.md`.

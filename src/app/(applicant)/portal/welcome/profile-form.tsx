@@ -18,30 +18,33 @@ export function ProfileForm({ email, ageGroup, notice }: {
   const [age, setAge] = useState(ageGroup);
   const [needs, setNeeds] = useState(false);
   const e = state.errors;
+  const v = state.values ?? {};
+  const val = (k: string) => (typeof v[k] === "string" ? (v[k] as string) : undefined);
+  const chosen = Array.isArray(v.accommodations) ? v.accommodations : [];
   const err = (k: string) => ({ "aria-invalid": !!e[k] || undefined, "aria-describedby": e[k] ? `${k}-error` : undefined });
 
   return (
-    <form action={action} className="space-y-10" noValidate>
+    <form key={state.attempt ?? 0} action={action} className="space-y-10" noValidate>
       <fieldset className="space-y-5">
         <legend className="text-lg font-bold">About you</legend>
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label="First name" htmlFor="first_name" error={e.first_name}>
-            <Input id="first_name" name="first_name" autoComplete="given-name" required {...err("first_name")} />
+            <Input id="first_name" name="first_name" autoComplete="given-name" defaultValue={val("first_name")} required {...err("first_name")} />
           </Field>
           <Field label="Last name" htmlFor="last_name" error={e.last_name}>
-            <Input id="last_name" name="last_name" autoComplete="family-name" required {...err("last_name")} />
+            <Input id="last_name" name="last_name" autoComplete="family-name" defaultValue={val("last_name")} required {...err("last_name")} />
           </Field>
           <Field label="Name you'd like us to use" htmlFor="preferred_name" optional>
-            <Input id="preferred_name" name="preferred_name" autoComplete="nickname" />
+            <Input id="preferred_name" name="preferred_name" autoComplete="nickname" defaultValue={val("preferred_name")} />
           </Field>
           <Field label="Pronouns" htmlFor="pronouns" optional>
-            <Input id="pronouns" name="pronouns" placeholder="she/her, he/him, they/them" />
+            <Input id="pronouns" name="pronouns" placeholder="she/her, he/him, they/them" defaultValue={val("pronouns")} />
           </Field>
           <Field label="School" htmlFor="school" optional>
-            <Input id="school" name="school" autoComplete="organization" />
+            <Input id="school" name="school" autoComplete="organization" defaultValue={val("school")} />
           </Field>
           <Field label="Grade" htmlFor="grade_level" optional>
-            <Select id="grade_level" name="grade_level" defaultValue="">
+            <Select id="grade_level" name="grade_level" defaultValue={val("grade_level") ?? ""}>
               <option value="">Choose…</option>
               {GRADES.map((g) => <option key={g}>{g}</option>)}
             </Select>
@@ -72,10 +75,10 @@ export function ProfileForm({ email, ageGroup, notice }: {
           </p>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label="Their name" htmlFor="guardian_name" error={e.guardian_name}>
-              <Input id="guardian_name" name="guardian_name" required {...err("guardian_name")} />
+              <Input id="guardian_name" name="guardian_name" defaultValue={val("guardian_name")} required {...err("guardian_name")} />
             </Field>
             <Field label="Their email" htmlFor="guardian_email" error={e.guardian_email}>
-              <Input id="guardian_email" name="guardian_email" type="email" required {...err("guardian_email")} />
+              <Input id="guardian_email" name="guardian_email" type="email" defaultValue={val("guardian_email")} required {...err("guardian_email")} />
             </Field>
           </div>
         </fieldset>
@@ -86,9 +89,9 @@ export function ProfileForm({ email, ageGroup, notice }: {
         <Checkbox checked={needs} onChange={(ev) => setNeeds(ev.target.checked)} label="I'd like an accommodation for my interview" />
         {needs && (
           <div className="space-y-3 border-l-[3px] border-leaf-tint pl-4">
-            {ACCOMMODATIONS.map((a) => <Checkbox key={a} name="accommodations" value={a} label={a} />)}
+            {ACCOMMODATIONS.map((a) => <Checkbox key={a} name="accommodations" value={a} label={a} defaultChecked={chosen.includes(a)} />)}
             <Field label="Anything else that would help?" htmlFor="accommodation_detail" optional hint="Only the recruitment coordinator and President can read this.">
-              <Textarea id="accommodation_detail" name="accommodation_detail" maxLength={1000} className="min-h-24" />
+              <Textarea id="accommodation_detail" name="accommodation_detail" maxLength={1000} className="min-h-24" defaultValue={val("accommodation_detail")} />
             </Field>
           </div>
         )}
@@ -103,7 +106,7 @@ export function ProfileForm({ email, ageGroup, notice }: {
           <SimpleMarkdownClient source={notice.body_md} />
         </div>
         <div className="space-y-1.5">
-          <Checkbox id="privacy" name="privacy" required label={`I've read the privacy notice (version ${notice.version})`} {...err("privacy")} />
+          <Checkbox id="privacy" name="privacy" required defaultChecked={val("privacy") === "on"} label={`I've read the privacy notice (version ${notice.version})`} {...err("privacy")} />
           {e.privacy && <p id="privacy-error" role="alert" className="text-sm font-semibold text-danger">{e.privacy}</p>}
         </div>
       </fieldset>

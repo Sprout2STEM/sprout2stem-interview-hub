@@ -1,6 +1,7 @@
 // Seeds SYNTHETIC demo data for local development. Every person, email and answer here is invented.
 // Refuses to run against production.
 import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
 import postgres from "postgres";
 import { loadEnv, requireEnv } from "./lib/env";
 
@@ -261,9 +262,10 @@ await sql`insert into hub.retention_policies (chapter_id, data_class, descriptio
   (${chapter}, 'audit_log', 'Activity log entries', 730)`;
 
 await sql.end();
-mkdirSync(".local", { recursive: true });
+const accountsFile = process.env.SEED_ACCOUNTS_FILE ?? ".local/demo-accounts.txt";
+mkdirSync(path.dirname(accountsFile), { recursive: true });
 const text = ["Synthetic demo accounts (sign in with the email; the code appears on screen in development):", ...accounts,
   "", "Applicants: avery, blake, riley, casey, devon, quinn @" + DOMAIN].join("\n");
-writeFileSync(".local/demo-accounts.txt", text + "\n");
+writeFileSync(accountsFile, text + "\n");
 console.log(text);
-console.log("\nSaved to .local/demo-accounts.txt (not committed). Get a current TOTP code with: npm run dev:totp -- <email>");
+console.log(`\nSaved to ${accountsFile} (not committed). Get a current TOTP code with: npm run dev:totp -- <email>`);

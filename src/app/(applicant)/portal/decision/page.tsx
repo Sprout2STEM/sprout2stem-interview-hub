@@ -29,8 +29,12 @@ export default async function DecisionPage() {
       <h1 className="text-[2rem]">Your decision</h1>
       {d.outcome === "accept" && (
         <section className="rounded-[var(--radius-panel)] border border-leaf/40 bg-surface p-6">
-          <p className="text-2xl font-bold">Welcome to Sprout2STEM{d.track_name ? `, ${d.track_name}` : ""}.</p>
-          <p className="mt-3 text-ink-2">We were impressed by your application and interview, and we&apos;d love for you to join the team.</p>
+          <p className="text-2xl font-bold">
+            {d.offer_response === "accepted"
+              ? `Welcome to Sprout2STEM${d.track_name ? `’s ${d.track_name} team` : ""}!`
+              : `You’re invited to join Sprout2STEM${d.track_name ? `’s ${d.track_name} team` : ""}.`}
+          </p>
+          {d.offer_response !== "accepted" && <p className="mt-3 text-ink-2">We were impressed by your application and interview, and we&apos;d love for you to join the team.</p>}
           {d.offer_id && d.offer_response === "pending" && !expired && (
             <div className="mt-6">
               <p className="font-semibold">Please let us know by {formatDateTime(d.respond_by, tz)}.</p>

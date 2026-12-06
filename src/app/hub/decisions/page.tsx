@@ -45,7 +45,7 @@ export default async function DecisionsPage() {
       </dl>
 
       {president && (
-        <Panel title="Release decisions" description={unreleased ? `${unreleased} finalized ${unreleased === 1 ? "decision is" : "decisions are"} waiting to be released.` : "Every finalized decision has been released."}>
+        <Panel title="Release decisions" description={unreleased ? `${unreleased} finalized ${unreleased === 1 ? "decision is" : "decisions are"} waiting to be released.` : data.rows.length ? "Every finalized decision has been released." : "No decisions are finalized yet."}>
           {data.undecided > 0 && <p className="mb-3 text-ink-2">{data.undecided} applicants don&apos;t have a final decision yet. They won&apos;t be included in this release.</p>}
           {unreleased > 0 && (
             <ActionForm action={scheduleReleaseAction} submitLabel="Schedule release" hidden={{ cycle_id: data.cycle.id }}>

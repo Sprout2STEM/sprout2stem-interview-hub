@@ -13,13 +13,16 @@ import { withApplicant } from "@/lib/db/context";
 export interface ProfileFormState {
   errors: Record<string, string>;
   formError: string | null;
+  /** What the applicant typed, so a validation error never wipes the form. */
+  values?: Record<string, string | string[]>;
+  attempt?: number;
 }
 
 const ACCOMMODATIONS = ["Extra time", "Captions or written questions", "Quiet room (in person)", "Flexible scheduling", "Something else"];
 
 const schema = z.object({
-  first_name: z.string().trim().min(1, "Enter your first name.").max(100),
-  last_name: z.string().trim().min(1, "Enter your last name.").max(100),
+  first_name: z.string({ error: "Enter your first name." }).trim().min(1, "Enter your first name.").max(100),
+  last_name: z.string({ error: "Enter your last name." }).trim().min(1, "Enter your last name.").max(100),
   preferred_name: z.string().trim().max(100).optional(),
   pronouns: z.string().trim().max(40).optional(),
   school: z.string().trim().max(200).optional(),
@@ -32,7 +35,7 @@ const schema = z.object({
   privacy: z.literal("on", { error: "Read and accept the privacy notice to continue." }),
 });
 
-export async function createProfile(_prev: ProfileFormState, form: FormData): Promise<ProfileFormState> {
+export async function createProfile(prev: ProfileFormState, form: FormData): Promise<ProfileFormState> {
   const viewer = await getViewer();
   if (!viewer) redirect("/sign-in");
   if (viewer.staff) redirect("/hub");
@@ -54,7 +57,11 @@ export async function createProfile(_prev: ProfileFormState, form: FormData): Pr
     if (!email.success) errors.guardian_email = "Enter a parent or guardian's email address.";
     else if (email.data.toLowerCase() === viewer.email) errors.guardian_email = "Use a parent or guardian's own email, not yours.";
   }
-  if (!data || Object.keys(errors).length) return { errors, formError: "Check the highlighted fields." };
+  if (!data || Object.keys(errors).length) {
+    const values: Record<string, string | string[]> = { accommodations: form.getAll("accommodations").filter((x): x is string => typeof x === "string") };
+    for (const [k, v] of form.entries()) if (k !== "accommodations" && typeof v === "string") values[k] = v.slice(0, 1000);
+    return { errors, formError: "Check the highlighted fields.", values, attempt: (prev.attempt ?? 0) + 1 };
+  }
 
   await withApplicant(viewer.userId, async (tx) => {
     const notice = await currentNotice(tx, data.age_group === "13_17" ? "teen" : "applicant");

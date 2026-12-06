@@ -160,7 +160,8 @@ export function KeyValue({ items }: { items: [string, ReactNode][] }) {
 
 export function Table({ children, caption }: { children: ReactNode; caption?: string }) {
   return (
-    <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface">
+    // Focusable so keyboard users can scroll a wide table sideways on small screens.
+    <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface" tabIndex={0} role="region" aria-label={caption ?? "Table"}>
       <table className="w-full border-collapse text-left text-[0.95rem]">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}

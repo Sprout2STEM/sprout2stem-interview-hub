@@ -1,24 +1,34 @@
-# Implementation checklist
+# Implementation Checklist
 
-Status as of 2026-12-04. Synthetic data only. Nothing deployed, no external accounts created.
+Status as of 2026-12-05. Synthetic data only. Nothing deployed and no external accounts created.
 
-## Done (built and exercised)
-- Database: roles with no RLS bypass for runtime connections, forced RLS on every table, guarded workflow functions. 51 catalog/permission tests pass (`npm test`).
-- Local stack: `npm run dev` (embedded PostgreSQL 17, migrations, synthetic seed, Next.js, job tick each minute).
-- Sign-in: email codes (dev codes shown on screen), sessions, rate limits; staff authenticator two-step sign-in and recovery codes; confidentiality agreement.
-- Applicant portal: landing, age screen (stores nothing under 13), profile, draft privacy notices, guardian request + public acknowledgment page, application with autosave/ranking/submission (verified in browser), interview booking/reschedule/cancel, device check, waiting room, decision + offer response, messages, withdrawal, deletion request.
-- Staff hub: home, applicants table/detail/CSV export, reviews, stage changes, conflicts, interviewer workspace (kit, independent scorecard, amendments, notes, waiting room with two-interviewer rule + logged override, in-person check-in, Meet link), scheduling (availability, slot generation, workload, locations), deliberation, decisions and scheduled release, cycle list/new/actions (form builder actions written).
-- Jobs: reminders, overdue scorecards, decision emails, retention report (report-only), email queue with daily/monthly caps and idempotency.
-- `docs/FREE_TIER_REGISTER.md`.
+## Built and verified
 
-## Not finished
-- `/hub/cycles/[id]` page (settings, tracks, form builder UI) — actions exist in `src/app/hub/cycles/actions.ts`; creating a cycle currently redirects to a missing page.
-- `/hub/materials` (kits and rubrics editor), `/hub/analytics`, `/hub/organization/*` (members and roles, outbox, deletion requests with `hub.execute_deletion`, activity log, system/usage report, privacy and launch settings).
-- Browser testing of staff pages added after the last browser session; lint and production build not yet run.
-- Backup/restore scripts (`backup:keygen/create/restore`) and the restore-with-tombstones test.
-- Playwright end-to-end, mobile/tablet and accessibility tests.
-- Docs: ARCHITECTURE, SECURITY, DATABASE, DEPLOYMENT, OPERATIONS_RUNBOOK, HANDOVER, KNOWN_LIMITATIONS.
+| Area | What exists | How it was verified |
+|---|---|---|
+| Database security | Separate runtime roles with no RLS bypass, RLS forced on every table, column grants, definer workflow functions with pinned `search_path`, immutability triggers, launch gate, chapter isolation (migrations 0001–0008) | `npm test`: catalog and permission tests |
+| Sign-in | Email codes (HMAC, 10 min, 5 attempts, rate limits), sessions with idle and absolute timeouts, staff authenticator with recovery codes, confidentiality agreement, step-up for deletion, authenticator reset by President or Super Admin | Unit and database tests; e2e (wrong code refused, leaders blocked until verified, reset) |
+| Public and age screen | Landing page, age screen (under-13 stores nothing), privacy notice | e2e (nothing stored, no cookie) |
+| Applicant portal | Profile (+ guardian contact for 13–17, accommodations), guardian acknowledgment page, application with autosave and ranked departments, booking/reschedule/cancel, device check, waiting room, decision and offer response, messages, withdrawal, deletion request | e2e journey; manual browser checks |
+| Interviewer workspace | Kit, independent scorecard with required evidence, amendments, private and panel notes, attendance, Meet link, waiting room with two-interviewer rule and logged override | Database tests; e2e with three separate browsers; manual browser checks |
+| Scheduling | Availability, slot generation, panel picking without conflicts, workload, locations | Database tests; manual browser checks |
+| Screening and applicants | Applicants table, filters, detail, reviews, stage changes, conflicts, CSV export with formula-injection guard | Database tests; manual browser checks |
+| Deliberation and decisions | Side-by-side scorecards, disagreement flag, proposals, President finalizes with rationale, change history, scheduled or immediate release, offers with deadlines | Database tests; manual browser checks (finalize, schedule, release, accept offer) |
+| Setup | Cycles (dates, tracks, form builder, approval), kits, rubrics and question bank | Manual browser checks |
+| Reports | Funnel, departments, interviews, decisions, workload; aggregate CSV | Manual browser checks |
+| Organization admin | Members and roles, evaluation access grants and break-glass, email outbox, data requests with deletion and tombstone download, activity log, system and usage, privacy and launch settings | Database tests; e2e; manual browser checks |
+| Jobs | Release batches, decision emails, reminders, assignment emails, overdue scorecards with escalation, report-only retention, email queue with caps and idempotency | Unit/database tests; manual run |
+| Backups | age-encrypted logical backup by a read-only role; restore with checksum, migration-level check and tombstone re-scrub | `tests/db/backup.test.ts`: a real restore into a fresh database |
+| Accessibility | Atkinson Hyperlegible Next, visible focus, skip link, labelled forms, keyboard-scrollable tables | e2e: axe WCAG 2.2 A/AA rules on 33 pages |
+| Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7 and 768 px tablet sizes |
+| Docs | Architecture, Security, Database, Deployment, Operations runbook, Handover, Known limitations, Free-tier register | — |
 
-## Blocked on people (not code)
-- Adult adviser review of privacy notices, guardian process, retention (required before real data).
-- Vercel written confirmation of Hobby eligibility; Daily written billing confirmation or LiveKit production terms; domain DNS access for email.
+Latest results: `npm test` 58/58, `npm run test:e2e` 16/16, `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
+
+## Not built
+
+See `docs/KNOWN_LIMITATIONS.md`: embedded video, Gmail fallback, delivery tracking, CSP header, key rotation, per-department panel sizes, chapter switcher, production job scheduling.
+
+## Blocked on people
+
+See the blocker list in `docs/HANDOVER.md`: adult adviser review, Vercel written confirmation, domain DNS and a no-card email provider, account creation and ownership (GitHub, Bitwarden, Supabase), Meet guest test, optional Daily or LiveKit confirmation, and the job scheduler decision.

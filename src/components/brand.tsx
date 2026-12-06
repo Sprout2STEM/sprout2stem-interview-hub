@@ -13,11 +13,12 @@ export function SproutMark({ className = "size-7" }: { className?: string }) {
 
 export function Wordmark({ href = "/", sub = "Interview Hub" }: { href?: string; sub?: string }) {
   return (
-    <Link href={href} className="flex items-center gap-2.5 text-ink no-underline" aria-label={`Sprout2STEM ${sub}, home`}>
+    <Link href={href} className="flex items-center gap-2.5 text-ink no-underline">
       <SproutMark />
       <span className="leading-tight">
-        <span className="block font-bold tracking-tight">Sprout2STEM</span>
+        <span className="block font-bold tracking-tight">Sprout2STEM</span>{" "}
         <span className="block text-[0.8rem] text-ink-3">{sub}</span>
+        <span className="sr-only">, home</span>
       </span>
     </Link>
   );

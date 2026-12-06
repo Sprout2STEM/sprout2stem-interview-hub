@@ -2,7 +2,7 @@ import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import { executeDeletionAction, logDeletionRequestAction } from "../actions";
 import { ActionForm } from "@/components/action-form";
-import { Badge, EmptyState, Field, Input, PageHeader, Panel } from "@/components/ui";
+import { Badge, EmptyState, Field, Input, LinkButton, PageHeader, Panel } from "@/components/ui";
 import { hasRole, requireStaff } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 import { formatDate, formatDateTime } from "@/lib/format";
@@ -21,6 +21,11 @@ export default async function DeletionsPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Data requests" description="Deletion requests must be completed within 30 days. Completing one deletes the applicant's data, pseudonymizes the activity log and records a tombstone so a restored backup is re-scrubbed." />
+      {canExecute && (
+        <Panel title="Restore tombstones" description="One-way hashes of deleted applicants (no personal data). Keep the latest list with your backups so a restore re-deletes everyone, including people deleted after the backup was made.">
+          <LinkButton href="/hub/organization/deletions/tombstones" variant="secondary" prefetch={false}>Download tombstone list</LinkButton>
+        </Panel>
+      )}
       {rows.length === 0 ? <EmptyState title="No requests" /> : (
         <div className="space-y-3">{rows.map((r) => {
           const overdue = r.status === "received" && new Date(r.due_at).getTime() < requestNow();
@@ -31,7 +36,7 @@ export default async function DeletionsPage() {
               {r.status === "completed" && <p className="text-sm text-ink-3">Completed {formatDateTime(r.completed_at)}. {r.outcome_note}</p>}
               {r.status === "received" && canExecute && (
                 <ActionForm action={executeDeletionAction} submitLabel="Delete this applicant's data" variant="danger" hidden={{ id: r.id }}>
-                  <Field label='Type "delete" to confirm' htmlFor={`c-${r.id}`} hint="This can't be undone. Backup copies expire within 14 days.">
+                  <Field label='Type "delete" to confirm' htmlFor={`c-${r.id}`} hint="This can't be undone. Afterwards, download the tombstone list and keep it with the backups.">
                     <Input id={`c-${r.id}`} name="confirm" autoComplete="off" className="max-w-48" />
                   </Field>
                 </ActionForm>

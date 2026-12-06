@@ -299,3 +299,37 @@ describe("integrity and launch safety", () => {
     await admin()`delete from hub.platform_settings where chapter_id = ${s.chapterA} and key = 'data_mode'`;
   });
 });
+
+describe("tombstone export and authenticator reset", () => {
+  it("lets only the President or a Super Admin export tombstones", async () => {
+    await admin()`insert into hub.deletion_tombstones (subject_hash) values (${"a".repeat(64)}) on conflict do nothing`;
+    const rows = await as("hub_staff_rt", staffCtx(s.users.president), (tx) => tx`select subject_hash from hub.list_tombstones()`);
+    expect(rows.map((r) => r.subject_hash)).toContain("a".repeat(64));
+    for (const who of [s.users.coordinator, s.users.leadTutoring, s.users.interviewer1]) {
+      const err = await errorOf(as("hub_staff_rt", staffCtx(who), (tx) => tx`select * from hub.list_tombstones()`));
+      expect(err).toMatch(/Only the President or a Super Admin/);
+    }
+    const err = await errorOf(as("hub_applicant_rt", applicantCtx(s.users.applicant1), (tx) => tx`select * from hub.list_tombstones()`));
+    expect(err).toMatch(/permission denied/);
+  });
+
+  it("lets the President reset another staff member's authenticator, but not their own or another chapter's", async () => {
+    await admin()`insert into hub_auth.totp_factors (user_id, secret_enc, confirmed_at) values (${s.users.coordinator}, 'x', now()) on conflict (user_id) do nothing`;
+    await admin()`insert into hub_auth.sessions (user_id, token_hash, expires_at, idle_timeout_seconds) values (${s.users.coordinator}, ${"t" + s.suffix}, now() + interval '1 hour', 3600)`;
+
+    const denied = await errorOf(as("hub_staff_rt", staffCtx(s.users.coordinator), (tx) => tx`select hub.reset_staff_mfa(${s.staff.leadTutoring})`));
+    expect(denied).toMatch(/Only the President or a Super Admin/);
+    const self = await errorOf(as("hub_staff_rt", staffCtx(s.users.president), (tx) => tx`select hub.reset_staff_mfa(${s.staff.president})`));
+    expect(self).toMatch(/can't reset your own/);
+    const otherChapter = await errorOf(as("hub_staff_rt", staffCtx(s.users.president), (tx) => tx`select hub.reset_staff_mfa(${s.staff.presidentB})`));
+    expect(otherChapter).toMatch(/not found/);
+
+    await as("hub_staff_rt", staffCtx(s.users.president), (tx) => tx`select hub.reset_staff_mfa(${s.staff.coordinator})`);
+    const [factor] = await admin()`select 1 from hub_auth.totp_factors where user_id = ${s.users.coordinator}`;
+    expect(factor).toBeUndefined();
+    const live = await admin()`select 1 from hub_auth.sessions where user_id = ${s.users.coordinator} and revoked_at is null`;
+    expect(live).toHaveLength(0);
+    const [logged] = await admin()`select action from hub.audit_events where action = 'security.totp_reset' and target_id = ${s.staff.coordinator}`;
+    expect(logged?.action).toBe("security.totp_reset");
+  });
+});

@@ -83,6 +83,20 @@ export async function deactivateMemberAction(_prev: S, form: FormData): Promise<
   return { error: null, ok: "Member deactivated and signed out everywhere." };
 }
 
+export async function resetMfaAction(_prev: S, form: FormData): Promise<S> {
+  const viewer = await requireStaff({ roles: ["super_admin", "president"] });
+  const id = z.uuid().safeParse(form.get("id"));
+  if (!id.success) return { error: "Invalid member." };
+  if (id.data === viewer.staff.staffMemberId) return { error: "You can't reset your own authenticator. Use a recovery code." };
+  try {
+    await withStaff(viewer.userId, (tx) => tx`select hub.reset_staff_mfa(${id.data})`);
+  } catch (e) {
+    return { error: staffError(e) };
+  }
+  revalidatePath("/hub/organization/members");
+  return { error: null, ok: "Authenticator removed and signed out everywhere. They'll set up a new one at their next sign-in." };
+}
+
 export async function grantAccessAction(_prev: S, form: FormData): Promise<S> {
   const viewer = await requireStaff({ roles: ["president", "super_admin"] });
   const p = z.object({

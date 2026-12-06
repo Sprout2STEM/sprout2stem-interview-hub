@@ -89,7 +89,7 @@ export default async function DeliberationDetail({ params }: { params: Promise<{
             )}
             {leadTracks.length > 0 && !d.decision && (
               <ActionForm action={proposeAction} submitLabel="Propose decision" variant="secondary" hidden={{ application_id: d.app.id }}>
-                <OutcomeFields tracks={leadTracks} />
+                <OutcomeFields tracks={leadTracks} idPrefix="propose" />
               </ActionForm>
             )}
           </Panel>
@@ -112,7 +112,7 @@ export default async function DeliberationDetail({ params }: { params: Promise<{
                 <div className="mt-3">
                   {d.decision.released_at && <div className="mb-3"><Alert tone="warning">This decision has been released. The applicant will be notified of the change.</Alert></div>}
                   <ActionForm action={changeDecisionAction} submitLabel="Change decision" variant="danger" hidden={{ decision_id: d.decision.id, application_id: d.app.id }}>
-                    <OutcomeFields tracks={d.choices} />
+                    <OutcomeFields tracks={d.choices} idPrefix="change" />
                     <Field label="Why is it changing?" htmlFor="reason"><Input id="reason" name="reason" /></Field>
                   </ActionForm>
                 </div>
@@ -120,7 +120,7 @@ export default async function DeliberationDetail({ params }: { params: Promise<{
             </div>
           ) : (
             <ActionForm action={finalizeAction} submitLabel="Finalize decision" hidden={{ application_id: d.app.id }}>
-              <OutcomeFields tracks={d.choices} withRank />
+              <OutcomeFields tracks={d.choices} withRank idPrefix="final" />
             </ActionForm>
           )}
         </Panel>
@@ -129,18 +129,18 @@ export default async function DeliberationDetail({ params }: { params: Promise<{
   );
 }
 
-function OutcomeFields({ tracks, withRank }: { tracks: { track_id: string; department: string }[]; withRank?: boolean }) {
+function OutcomeFields({ tracks, withRank, idPrefix }: { tracks: { track_id: string; department: string }[]; withRank?: boolean; idPrefix: string }) {
   return (
     <>
       <fieldset>
         <legend className="font-semibold">Outcome</legend>
         <div className="mt-2 flex flex-wrap gap-4">{Object.entries(OUTCOME).map(([v, l]) => <label key={v} className="flex items-center gap-2"><input type="radio" name="outcome" value={v} className="size-5 accent-[var(--color-leaf)]" />{l}</label>)}</div>
       </fieldset>
-      <Field label="Department" htmlFor="track_id" hint="Required when accepting.">
-        <Select id="track_id" name="track_id" defaultValue=""><option value="">—</option>{tracks.map((t) => <option key={t.track_id} value={t.track_id}>{t.department}</option>)}</Select>
+      <Field label="Department" htmlFor={`${idPrefix}-track`} hint="Required when accepting.">
+        <Select id={`${idPrefix}-track`} name="track_id" defaultValue=""><option value="">—</option>{tracks.map((t) => <option key={t.track_id} value={t.track_id}>{t.department}</option>)}</Select>
       </Field>
-      {withRank && <Field label="Waitlist position" htmlFor="waitlist_rank" optional><Input id="waitlist_rank" name="waitlist_rank" type="number" min={1} className="max-w-28" /></Field>}
-      <Field label="Rationale" htmlFor="rationale" hint="Cite the evidence from scorecards and the discussion."><Textarea id="rationale" name="rationale" className="min-h-24" /></Field>
+      {withRank && <Field label="Waitlist position" htmlFor={`${idPrefix}-rank`} optional><Input id={`${idPrefix}-rank`} name="waitlist_rank" type="number" min={1} className="max-w-28" /></Field>}
+      <Field label="Rationale" htmlFor={`${idPrefix}-rationale`} hint="Cite the evidence from scorecards and the discussion."><Textarea id={`${idPrefix}-rationale`} name="rationale" className="min-h-24" /></Field>
     </>
   );
 }

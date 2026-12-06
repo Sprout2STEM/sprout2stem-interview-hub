@@ -1,0 +1,101 @@
+# Deployment
+
+**Current status (2026-12-05): not deployed.** The Hub runs locally with synthetic data. It is ready to deploy, but no hosting provider has been confirmed as both $0 and permitted for a student organization (see `docs/FREE_TIER_REGISTER.md`). Under the project rules, it stays local until that is resolved. Nothing below has been done on any real account.
+
+## What production needs
+
+| Need | Choice | Status |
+|---|---|---|
+| Node.js host for a Next.js 16 app (Node 22.12+) | Vercel Hobby, or Netlify Free as fallback | **Blocked** until Vercel confirms in writing that a student organization's non-commercial tool qualifies for Hobby (or Netlify's terms are confirmed) |
+| PostgreSQL 15+ with custom roles and RLS | Supabase Free (no card) | Conditional: the owner confirms the plan page and creates the project with no card |
+| Email for sign-in codes | Resend Free behind `EMAIL_PROVIDER=resend` | Conditional: needs a domain Sprout2STEM controls (DNS records) and confirmation that no card is needed |
+| Scheduler for the job runner | See "Job runner in production" below | Owner decision |
+| Video | Google Meet links from interviewers' own accounts | Ready; test guest joining on real devices before launch |
+
+**Do not start production until the adult adviser has approved the privacy notices, the guardian process and the retention policy.** The launch gate in the database also refuses to open a cycle in real-data mode until that approval is recorded (Organization → Privacy and launch).
+
+## One-time setup (owner, step by step)
+
+These steps need account access only the owner has. Never add a payment method. If any sign-up asks for one, stop and record it in the Free-Tier Register.
+
+1. **Password manager.** Create the shared collection for the two credential holders (Bitwarden Free organization). Everything generated below goes there.
+2. **Secrets.** On an officer's computer, generate each secret with:
+   ```
+   node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+   ```
+   Do this for `SESSION_PEPPER`, `FIELD_ENCRYPTION_KEY`, `TOMBSTONE_PEPPER` and `JOBS_TICK_SECRET`. Store two copies. Losing `FIELD_ENCRYPTION_KEY` or `TOMBSTONE_PEPPER` cannot be undone.
+3. **Backup keys.** `npm run backup:keygen` prints an age key pair once (nothing is saved). Store the **private** key in the password manager's shared collection and on paper in a sealed envelope held by the adult adviser. Put only the **public** key (`age1…`) in `BACKUP_AGE_RECIPIENTS` on the computer that makes backups. Several public keys can be listed, comma-separated, if more than one key pair is used.
+4. **Database.**
+   1. Create a Supabase project on the Free plan. Choose a strong database password and store it.
+   2. On an officer's computer, set `DATABASE_URL_ADMIN` to the project's direct connection string (the `postgres` user, port 5432, `?sslmode=require`) in a local `.env.local` that is never committed.
+   3. Run `npm run db:migrate`. Migration 0001 creates the roles. If the provider doesn't allow creating a `BYPASSRLS` role, the migration stops with an error. Record that before trying anything else, because it affects backups only.
+   4. Run `npm run db:set-role-passwords`. It prints one connection string per runtime role. To use the transaction pooler, set `ROLE_URL_HOST`/`ROLE_URL_PORT` (and `ROLE_USER_SUFFIX=.<project-ref>` if the pooler expects it) before running it, and set `DATABASE_POOLER_MODE=true` in hosting.
+   5. **Don't** run `npm run db:seed` against production. It refuses when `APP_ENV=production`.
+5. **Organization record.** Ask the technical lead to insert the organization, chapter, departments and the first President account (a short SQL script run with the admin URL; the seed script shows the shape). Then the President signs in, sets up the authenticator and invites everyone else from Organization → Members and roles.
+6. **Email.** Create the Resend account (no card), add the sending domain, add the DNS records Resend lists (DKIM, SPF and MX on the `send` subdomain, DMARC recommended), wait for verification, create an API key with sending access only, and set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO`.
+7. **Hosting** (only after written confirmation). Import the GitHub repository into the host, set the environment variables below, deploy, and attach the domain.
+
+## Environment variables (production)
+
+| Variable | Value |
+|---|---|
+| `APP_ENV` | `production` (turns on secure cookies and refuses placeholder secrets) |
+| `APP_BASE_URL` | `https://<your hub domain>` |
+| `DEFAULT_CHAPTER_SLUG` | the chapter slug |
+| `DATABASE_URL_AUTH`, `_APPLICANT`, `_STAFF`, `_JOBS` | from `db:set-role-passwords` |
+| `DATABASE_POOLER_MODE` | `true` with a transaction pooler |
+| `SESSION_PEPPER`, `FIELD_ENCRYPTION_KEY`, `TOMBSTONE_PEPPER`, `JOBS_TICK_SECRET` | generated above |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | from step 6 |
+| `EMAIL_DAILY_LIMIT`, `EMAIL_MONTHLY_LIMIT` | `90`, `2700` (below Resend's 100/3,000) |
+| `VIDEO_PROVIDER` | `meet` |
+
+**Never set** `DATABASE_URL_ADMIN`, `DATABASE_URL_BACKUP`, `DEV_SHOW_SIGNIN_CODES` or any age private key in the hosting environment. No variable may start with `NEXT_PUBLIC_`.
+
+## Job runner in production
+
+Jobs must run every few minutes for reminders and the email queue. Releases also need jobs: a release scheduled for 7:00 PM happens at the first tick after 7:00 PM. The President can always press **Release now** at the announced time instead. Options, all $0 if used as described:
+
+| Option | Cadence | Notes |
+|---|---|---|
+| GitHub Actions scheduled workflow calling `POST /api/internal/tick` with the bearer secret | every 15–30 min | Public repository: Actions minutes are free. Private repository: each run bills at least 1 minute against 2,000 free minutes per month. Every 30 minutes is about 1,440 runs, and the default $0 spending limit blocks runs (no bill) if the allowance runs out. GitHub may delay scheduled runs at busy times |
+| Supabase scheduler (`pg_cron` + `pg_net`) calling the tick endpoint | every 5 min | Only if owner check G4 confirms both extensions work on the free plan. Not set up yet |
+| Officer's computer: `npm run jobs:tick` in a loop or Task Scheduler during interview weeks | every 5 min | No external service. Needs the jobs connection string on that computer |
+| Organization → System and usage → **Run jobs now** | manual | Always available to the President and coordinator |
+| Vercel Hobby cron | once a day | Not enough on its own |
+
+Example workflow (add it only once the repository and secrets exist):
+
+```yaml
+name: hub-jobs
+on:
+  schedule: [{ cron: "*/30 * * * *" }]
+  workflow_dispatch: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: curl --fail -sS -X POST -H "Authorization: Bearer ${{ secrets.JOBS_TICK_SECRET }}" "${{ secrets.HUB_URL }}/api/internal/tick"
+```
+
+## After every deploy
+
+1. `GET /api/health` returns `{"ok":true}`.
+2. Sign in as a staff member: the email code arrives and the authenticator step is required.
+3. Organization → System and usage: jobs ran, the email budget shows sensible numbers, and the last backup is recent.
+4. Open a synthetic test application in a separate test chapter, or check in a preview deployment against a non-production database. **Never test with real applicant data.**
+
+## Rolling back
+
+- **App:** redeploy the previous build from the host's deployment list (both Vercel and Netlify keep earlier builds).
+- **Database:** migrations only move forward. If a migration is wrong, write a new one that fixes it. If data is damaged, restore the latest encrypted backup (runbook → "Restore"), then re-apply deletions made after that backup using the tombstone list.
+
+## Running without a host (current mode)
+
+```
+npm install
+cp .env.example .env.local
+npm run dev
+```
+
+Open http://localhost:3000. Everything works with synthetic data: sign-in codes appear on screen, emails wait in the outbox, and jobs run every minute. This is how the Hub is demonstrated and tested until the hosting blockers are cleared.

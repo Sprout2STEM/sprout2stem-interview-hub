@@ -1,0 +1,90 @@
+# Architecture
+
+The Sprout2STEM Interview Hub is one Next.js application backed by one PostgreSQL database. There are no other servers, queues, video services or paid add-ons. Everything that would cost money is either replaced by something built in (email outbox, rate limiting, job runner, backups) or kept outside the Hub (Google Meet).
+
+## The pieces
+
+| Piece | What it is | Where |
+|---|---|---|
+| Web app | Next.js 16.5 (App Router, server components, server actions), React 19, TypeScript, Tailwind CSS 4 | `src/app`, `src/components`, `src/lib` |
+| Database | PostgreSQL 17. Locally an embedded server (`embedded-postgres`, no Docker, no account). In production any PostgreSQL 15+ that allows custom roles and row-level security | `db/migrations` |
+| Job runner | One function, `runTick`, called every few minutes | `src/lib/jobs/tick.ts` |
+| Email | A queue table plus a provider switch: `manual` (default, no service) or `resend` (off until the owner checks its terms) | `src/lib/email` |
+| Video | Google Meet links created by interviewers, gated by the Hub's waiting room | `src/app/api/room`, `hub.admit_applicant` |
+| Backups | Encrypted (age X25519) logical backups made by a read-only role | `scripts/backup-*.ts`, `scripts/lib/backup-lib.ts` |
+| Scripts | Local database, migrations, synthetic seed, jobs, backups, test server | `scripts/` |
+
+## Route map
+
+| Area | Path | Who |
+|---|---|---|
+| Public | `/`, `/start` (age screen), `/start/not-eligible`, `/sign-in`, `/privacy`, `/guardian/[token]` | Anyone |
+| Applicant portal | `/portal`, `/portal/welcome` (profile), `/portal/application`, `/portal/interview` (booking, device check, waiting room), `/portal/decision`, `/portal/notifications`, `/portal/account` | Signed-in applicants |
+| Staff hub | `/hub`, `/hub/interviews/[id]` (kit, scorecard, notes, room), `/hub/scheduling`, `/hub/applicants`, `/hub/deliberation`, `/hub/decisions`, `/hub/analytics`, `/hub/cycles`, `/hub/materials`, `/hub/organization/*`, `/hub/security` | Staff, by role |
+| API | `/api/health`, `/api/applicant/answers` (autosave), `/api/room/[id]` (presence), `/api/internal/tick` (job runner, bearer secret) | As named |
+
+Applicant code may not import staff data access. ESLint enforces this (`eslint.config.mjs`).
+
+## How a request reaches the data
+
+```
+browser ──► Next.js server component / server action / route handler
+              │  1. getViewer(): session cookie → hub_auth.sessions (token hash only)
+              │  2. requireStaff({roles}) / requireApplicant(): redirect if not allowed
+              ▼
+         withApplicant / withStaff / withJobs   (src/lib/db/context.ts)
+              │  opens a transaction on that role's own connection pool and sets
+              │  app.user_id, app.chapter_id, app.actor_kind for this transaction only
+              ▼
+         PostgreSQL ── row-level security on every table (forced, even for the owner)
+                    ── column grants (e.g. applicants can't read applications.stage)
+                    ── SECURITY DEFINER workflow functions re-check identity and role
+                    ── triggers: immutability, launch gate, conflict checks, audit
+```
+
+The checks in the app (step 2) are for good error messages. The database enforces the same rules again, so a bug in a page can't leak another applicant's data. There are four runtime login roles, each with its own connection string:
+
+| Role | Used for | Can read |
+|---|---|---|
+| `hub_auth_rt` | Sign-in codes, sessions, authenticator factors, rate limits | `hub_auth` schema only |
+| `hub_applicant_rt` | Every applicant request | The applicant's own rows, through policies |
+| `hub_staff_rt` | Every staff request | What the staff member's roles, assignments and grants allow |
+| `hub_jobs_rt` | The job runner | Queues, schedules and statuses; never scores, evidence or notes |
+
+None of them can bypass row-level security. The admin connection (`DATABASE_URL_ADMIN`) is used only by migration, seed and restore scripts and must never be configured in the hosting environment. The backup role (`hub_backup_ro`) can read everything but write nothing, and only the backup script uses it.
+
+## Main workflows
+
+- **Application:** age screen (under-13 stores nothing) → email code → profile (+ parent or guardian contact for 13–17) → application with autosave and ranked departments → `hub.submit_application`. Form versions are frozen once published; answers are tied to the version.
+- **Screening and scheduling:** reviews and stage changes (`hub.set_stage`), conflict declarations, availability, `hub.generate_slots`, `hub.pick_panel` (two interviewers, conflicts excluded), applicant booking through `hub.book_interview` / `hub.reschedule_interview` / `hub.cancel_interview`.
+- **Interview:** device check (runs in the browser; only pass/fail is saved), waiting room with presence heartbeats, admission by `hub.admit_applicant`, which refuses unless two assigned interviewers have sent a heartbeat in the last 45 seconds or an override with a written reason is logged and the President notified (`hub.override_admission`). The applicant receives the Meet link only after admission (`hub.applicant_meeting_link`).
+- **Scoring:** each interviewer scores alone (`hub.start_scorecard`, `hub.submit_scorecard`); evidence is required for every score; panel scorecards and panel notes stay hidden until the viewer has submitted their own; submitted scorecards change only by recorded amendment (`hub.amend_scorecard`).
+- **Deliberation and decisions:** department leads propose, the President finalizes (`hub.finalize_decision`) with a written rationale; later changes go through `hub.change_decision` and keep history. Decisions are released together by a scheduled batch (`hub.schedule_release`, `hub.release_due_batches`) or "Release now". Accepted applicants get an offer with a response deadline (`hub.respond_offer`).
+- **Privacy:** consent records per notice version, guardian acknowledgment page (it records a name; it does not verify guardianship), deletion requests executed by `hub.execute_deletion` (data removed, activity log pseudonymized, tombstone kept so restores re-delete), retention report in report-only mode.
+
+## Job runner
+
+`runTick` (`src/lib/jobs/tick.ts`) performs, in order: release due decision batches, queue decision emails, interview reminders, assignment emails, overdue-scorecard reminders and escalation, the daily retention report (report-only), and the email queue. Every job is idempotent; emails carry idempotency keys, so a retry can never send a second copy. It runs:
+
+- every minute inside `npm run dev`;
+- on demand with `npm run jobs:tick` or the "Run jobs now" button (Organization → System and usage);
+- in production, from an external scheduler calling `POST /api/internal/tick` with `Authorization: Bearer $JOBS_TICK_SECRET` (see `docs/DEPLOYMENT.md`).
+
+## Email
+
+Messages are written to `hub.outbound_emails` with a priority (0 sign-in codes, 1 interview logistics and guardian emails, 2 decision notices, 3 staff assignment and overdue reminders), an idempotency key and a status. The sender respects the Hub's own caps (90 per day, 2,700 per month by default); the last 30 messages of each day are held back for sign-in codes. With `EMAIL_PROVIDER=manual`, messages wait in **Organization → Email outbox** for a coordinator to send by hand and mark as sent. A message is only marked `sent` when the provider accepts it (Resend) or a person confirms it (manual); the Hub never claims delivery.
+
+Sign-in codes are never stored in plain text, so they can't go through the manual outbox. In development they are shown on screen (`APP_ENV=development`, `EMAIL_PROVIDER=manual`, `DEV_SHOW_SIGNIN_CODES=true`). **In production, sign-in needs a working email provider**; with `manual`, the sign-in page says email is unavailable.
+
+## Video
+
+The first release uses Google Meet links that an interviewer creates from their own Google account and pastes into the Hub. Links are stored encrypted. The Hub does not run video servers and has no recording code. Embedded video (Daily or LiveKit) is not integrated because neither has been confirmed as $0 for this use (`docs/FREE_TIER_REGISTER.md`).
+
+## Design system
+
+Tokens live in `src/app/globals.css`: cool paper background, evergreen ink, leaf green actions, sky blue links and focus, pollen yellow for notices. The type is Atkinson Hyperlegible Next. Shared components are in `src/components/ui.tsx`. Every page in synthetic-data mode shows the demonstration banner.
+
+## Tests
+
+- `npm test`: Vitest against a real, temporary PostgreSQL 17 with all migrations applied. Covers the security catalog (RLS forced everywhere, no bypass roles, pinned `search_path`), applicant isolation, independent scoring, staff scoping and chapter isolation, decisions, the two-interviewer rule, integrity triggers, the launch gate, and a real encrypted backup → restore with tombstone re-scrub.
+- `npm run test:e2e`: Playwright against a production build with its own seeded database: applicant journey, under-13 path, guardian requirement, staff sign-in with authenticator, role restrictions, the waiting room with three separate browsers, scorecard independence, automated accessibility checks (axe, WCAG 2.2 A/AA) and phone/tablet layouts.

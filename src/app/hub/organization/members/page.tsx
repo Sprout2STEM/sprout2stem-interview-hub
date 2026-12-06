@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { deactivateMemberAction, grantAccessAction, inviteMemberAction, revokeAccessAction, revokeRoleAction } from "../actions";
+import { deactivateMemberAction, grantAccessAction, inviteMemberAction, resetMfaAction, revokeAccessAction, revokeRoleAction } from "../actions";
 import { ActionForm } from "@/components/action-form";
 import { Badge, Field, Input, PageHeader, Panel, Select, Table, td, th } from "@/components/ui";
 import { hasRole, requireStaff, roleLabel, type Role } from "@/lib/auth/viewer";
@@ -47,8 +47,12 @@ export default async function MembersPage() {
               ))}</ul>
             </td>
             <td className={td}><Badge tone={m.status === "active" ? "leaf" : "neutral"}>{m.status}</Badge></td>
-            <td className={td}>{hasRole(viewer, "super_admin", "president") && m.status === "active" && m.id !== viewer.staff.staffMemberId &&
-              <ActionForm action={deactivateMemberAction} submitLabel="Deactivate" variant="quiet" className="contents" hidden={{ id: m.id }} />}</td>
+            <td className={td}>{hasRole(viewer, "super_admin", "president") && m.status === "active" && m.id !== viewer.staff.staffMemberId && (
+              <div className="flex flex-wrap gap-2">
+                <ActionForm action={resetMfaAction} submitLabel="Reset authenticator" variant="quiet" className="contents" hidden={{ id: m.id }} />
+                <ActionForm action={deactivateMemberAction} submitLabel="Deactivate" variant="quiet" className="contents" hidden={{ id: m.id }} />
+              </div>
+            )}</td>
           </tr>
         ))}</tbody>
       </Table>
