@@ -67,3 +67,43 @@ test("an interviewer can't see a panelist's scorecard before submitting their ow
   expect(await maya.content()).not.toContain("Synthetic evidence 1");
   await mayaCtx.close();
 });
+
+test("the panel and the admitted applicant see each other in the Hub's own video call", async ({ browser, browserName }) => {
+  test.skip(browserName !== "chromium", "Uses Chromium's fake camera and microphone");
+  test.slow(); // three browsers with live video
+  const interview = { id: await resetCaseyInterview() };
+  const hubPage = `/hub/interviews/${interview.id}`;
+  const media = { permissions: ["camera", "microphone"] };
+  const [noahCtx, mayaCtx, caseyCtx] = await Promise.all([browser.newContext(media), browser.newContext(media), browser.newContext(media)]);
+  const [noah, maya, casey] = await Promise.all([noahCtx.newPage(), mayaCtx.newPage(), caseyCtx.newPage()]);
+  const connected = (page: typeof noah) => page.locator('[data-call-tile="remote"][data-state="connected"]');
+
+  // The two interviewers join the room and start the call: they see each other before admitting anyone.
+  for (const [page, email] of [[noah, `noah@${DOMAIN}`], [maya, `maya@${DOMAIN}`]] as const) {
+    await signIn(page, email);
+    await page.goto(hubPage);
+    await page.getByRole("button", { name: "Join the room" }).click();
+    await page.getByRole("button", { name: "Start the video call" }).click();
+  }
+  await expect(connected(noah)).toHaveCount(1, { timeout: 20_000 });
+  await expect(connected(maya)).toHaveCount(1, { timeout: 20_000 });
+
+  // The applicant waits outside: the call refuses them until they're admitted.
+  await signIn(casey, `casey@${DOMAIN}`);
+  await casey.goto(`/portal/interview/room/${interview.id}`);
+  await expect(casey.getByText("Your interviewers are here", { exact: false })).toBeVisible();
+  expect((await casey.request.get(`/api/call/${interview.id}?after=0`)).status()).toBe(403);
+  await expect(casey.getByRole("button", { name: "Join the video call" })).toHaveCount(0);
+
+  await noah.getByRole("button", { name: "Admit applicant" }).click();
+  await casey.getByRole("button", { name: "Join the video call" }).click();
+  await expect(connected(casey)).toHaveCount(2, { timeout: 20_000 });
+  await expect(connected(noah)).toHaveCount(2, { timeout: 20_000 });
+  await expect(casey.getByText(/In the call: .*Noah/)).toBeVisible();
+
+  // Leaving takes you out of everyone else's call.
+  await casey.getByRole("button", { name: "Leave the video call" }).click();
+  await expect(noah.locator('[data-call-tile="remote"]')).toHaveCount(1, { timeout: 15_000 });
+
+  await Promise.all([noahCtx.close(), mayaCtx.close(), caseyCtx.close()]);
+});

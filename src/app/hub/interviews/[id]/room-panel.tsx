@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, useTransition } from "react";
 import { roomAction } from "../actions";
 import { Alert, Badge, Button } from "@/components/ui";
+import { VideoCall } from "@/components/video-call";
 
 interface State {
   present: number;
@@ -62,8 +63,15 @@ export function RoomPanel({ interviewId, canJoin, meetingUrl, isOnline }: { inte
       {canJoin && !joined && <Button onClick={() => act("enter")} disabled={pending}>Join the room</Button>}
       {joined && (
         <div className="flex flex-wrap gap-2">
-          {isOnline && meetingUrl && <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-leaf px-4 font-semibold text-white no-underline hover:bg-leaf-dark">Open Google Meet</a>}
+          {isOnline && meetingUrl && <a href={meetingUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center rounded-[var(--radius-control)] border border-line-strong bg-surface px-4 font-semibold text-ink no-underline hover:bg-sunken">Open Google Meet (backup)</a>}
           <Button variant="secondary" onClick={() => act("leave")} disabled={pending}>Leave the room</Button>
+        </div>
+      )}
+      {joined && isOnline && (
+        <div className="rounded-[var(--radius-control)] border border-line p-3">
+          <p className="mb-2 font-semibold">Video call</p>
+          <VideoCall interviewId={interviewId} backupUrl={meetingUrl} joinLabel="Start the video call" />
+          <p className="mt-2 text-sm text-ink-3">Your panel can talk here before you admit the applicant. The applicant can join only after you admit them.</p>
         </div>
       )}
 

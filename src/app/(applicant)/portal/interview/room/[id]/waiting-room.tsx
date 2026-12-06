@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Alert } from "@/components/ui";
+import { VideoCall } from "@/components/video-call";
 
 interface State { present: number; required: number; status: string | null; meetingUrl: string | null }
 
@@ -54,16 +55,17 @@ export function WaitingRoom({ interviewId }: { interviewId: string }) {
   if (problem) return <Alert tone="warning">{problem}</Alert>;
   if (!state) return <p className="text-ink-2">Connecting…</p>;
 
-  if (state.status === "admitted" && state.meetingUrl) {
+  if (state.status === "admitted") {
     return (
       <div className="space-y-5 rounded-[var(--radius-panel)] border border-leaf/40 bg-surface p-6">
         <p className="text-xl font-bold">You&apos;re in. Your interviewers are ready.</p>
-        <p className="text-ink-2">Your interview happens in Google Meet. It opens in a new tab — keep this tab open too.</p>
-        <a href={state.meetingUrl} target="_blank" rel="noopener noreferrer"
-          className="inline-flex min-h-12 items-center rounded-[var(--radius-control)] bg-leaf px-6 text-lg font-semibold text-white no-underline hover:bg-leaf-dark">
-          Open Google Meet
-        </a>
-        <p className="text-sm text-ink-3">If Meet asks you to wait, your interviewers will let you in. If the link doesn&apos;t work, stay on this page and your interviewers will contact the recruitment team.</p>
+        <p className="text-ink-2">Your interview happens right here. Join the video call and allow your camera and microphone when your browser asks.</p>
+        <VideoCall interviewId={interviewId} backupUrl={state.meetingUrl} joinLabel="Join the video call" />
+        {state.meetingUrl && (
+          <p className="text-sm text-ink-3">
+            Video not working? <a href={state.meetingUrl} target="_blank" rel="noopener noreferrer">Open Google Meet</a> instead (it opens in a new tab; keep this one open).
+          </p>
+        )}
       </div>
     );
   }

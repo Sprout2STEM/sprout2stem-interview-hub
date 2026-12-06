@@ -11,6 +11,7 @@ const SECTIONS: { label?: string; items: { href: string; label: string; roles?: 
     items: [
       { href: "/hub", label: "Home" },
       { href: "/hub/interviews", label: "My interviews" },
+      { href: "/hub/meetings", label: "Meetings" },
       { href: "/hub/scheduling", label: "Scheduling" },
     ],
   },

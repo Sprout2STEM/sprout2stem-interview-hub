@@ -7,7 +7,7 @@ import { cx } from "@/components/ui";
 const ITEMS = [
   { href: "/portal", label: "Home" },
   { href: "/portal/application", label: "Application" },
-  { href: "/portal/interview", label: "Interview" },
+  { href: "/portal/interview", label: "Interview & meeting" },
   { href: "/portal/notifications", label: "Messages" },
   { href: "/portal/account", label: "Account" },
 ];

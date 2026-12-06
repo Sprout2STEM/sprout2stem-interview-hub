@@ -25,7 +25,12 @@ export default defineConfig({
   // run every chromiumOnlySpecs test; they need `npx playwright install webkit firefox` once. Run a
   // single engine with `npx playwright test --project=desktop`.
   projects: [
-    { name: "desktop", use: { ...devices["Desktop Chrome"], channel }, testIgnore: /responsive\.spec/ },
+    {
+      name: "desktop",
+      // A fake camera and microphone, so the video call test can run without real devices.
+      use: { ...devices["Desktop Chrome"], channel, launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] } },
+      testIgnore: /responsive\.spec/,
+    },
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: chromiumOnlySpecs },
     ...(withFirefox ? [{ name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: chromiumOnlySpecs }] : []),
     { name: "phone", use: { ...devices["Pixel 7"], channel }, testMatch: /responsive\.spec/ },
