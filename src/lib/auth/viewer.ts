@@ -1,6 +1,7 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { cache } from "react";
+import { config } from "@/lib/config";
 import { authSql, withApplicant, withStaff } from "@/lib/db/context";
 import { readSession, type SessionRecord } from "./session";
 
@@ -57,8 +58,14 @@ export function hasRole(viewer: Viewer | null, ...roles: Role[]): boolean {
   return !!viewer?.staff?.roles.some((r) => roles.includes(r.role));
 }
 
+/** True when this person must use an authenticator app (leaders, unless STAFF_TWO_STEP=off). */
 export function requiresMfa(viewer: Viewer): boolean {
-  return hasRole(viewer, ...MFA_ROLES);
+  return config().STAFF_TWO_STEP === "required" && hasRole(viewer, ...MFA_ROLES);
+}
+
+/** True when this session has done every sign-in step the site requires for this person. */
+export function twoStepSatisfied(viewer: Viewer): boolean {
+  return !requiresMfa(viewer) || !!viewer.session.mfaVerifiedAt;
 }
 
 /** Server-side gate for every staff page and action. The database enforces the same rules again. */

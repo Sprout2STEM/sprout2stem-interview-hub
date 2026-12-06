@@ -35,6 +35,9 @@ const schema = z.object({
   // mode and email is manual. Stops automatically when the data mode is switched to real.
   DEMO_SHOW_SIGNIN_CODES: z.string().optional().transform((v) => v === "true"),
   VIDEO_PROVIDER: z.enum(["meet"]).default("meet"),
+  // Authenticator-app step for leaders (Super Admin, President, coordinator, department leads).
+  // "required" (default) or "off" (owner's decision for the live site; sign-in is then password + emailed code).
+  STAFF_TWO_STEP: z.enum(["required", "off"]).default("required"),
 });
 
 export type AppConfig = z.infer<typeof schema>;

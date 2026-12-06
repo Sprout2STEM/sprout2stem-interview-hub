@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getViewer, hasRole } from "@/lib/auth/viewer";
+import { getViewer, hasRole, twoStepSatisfied } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 
 /**
@@ -9,7 +9,8 @@ import { withStaff } from "@/lib/db/context";
  */
 export async function GET() {
   const viewer = await getViewer();
-  if (!viewer?.staff || !hasRole(viewer, "president", "super_admin") || !viewer.session.mfaVerifiedAt) {
+  if (!viewer?.staff || !hasRole(viewer, "president", "super_admin") || !twoStepSatisfied(viewer)
+      || !viewer.staff.confidentialityAcknowledged) {
     return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   }
   const rows = await withStaff(viewer.userId, (tx) => tx<{ subject_hash: string }[]>`select subject_hash from hub.list_tombstones()`);

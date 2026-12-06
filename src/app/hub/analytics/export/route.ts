@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { getViewer, hasRole } from "@/lib/auth/viewer";
+import { getViewer, hasRole, twoStepSatisfied } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 import { toCsv } from "@/lib/staff/applicants";
 import { cycleReport } from "@/lib/staff/reports";
@@ -8,7 +8,8 @@ import { cycleReport } from "@/lib/staff/reports";
 /** Aggregate report CSV (counts only — no personal information). */
 export async function GET(request: Request) {
   const viewer = await getViewer();
-  if (!viewer?.staff || !hasRole(viewer, "president", "coordinator", "department_lead") || !viewer.session.mfaVerifiedAt) {
+  if (!viewer?.staff || !hasRole(viewer, "president", "coordinator", "department_lead") || !twoStepSatisfied(viewer)
+      || !viewer.staff.confidentialityAcknowledged) {
     return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   }
   const cycle = z.uuid().safeParse(new URL(request.url).searchParams.get("cycle"));

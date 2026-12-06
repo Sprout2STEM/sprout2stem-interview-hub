@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { getViewer, hasRole } from "@/lib/auth/viewer";
+import { getViewer, hasRole, twoStepSatisfied } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 import { listApplicants, STAGE_LABEL, toCsv } from "@/lib/staff/applicants";
 
@@ -12,7 +12,8 @@ export async function GET(request: Request) {
   if (!viewer?.staff || !hasRole(viewer, "president", "coordinator", "department_lead")) {
     return NextResponse.json({ error: "Not allowed" }, { status: 403 });
   }
-  if (!viewer.session.mfaVerifiedAt) return NextResponse.json({ error: "Two-step sign-in required" }, { status: 403 });
+  if (!twoStepSatisfied(viewer)) return NextResponse.json({ error: "Two-step sign-in required" }, { status: 403 });
+  if (!viewer.staff.confidentialityAcknowledged) return NextResponse.json({ error: "Accept the confidentiality agreement first" }, { status: 403 });
   const sp = new URL(request.url).searchParams;
   const csv = await withStaff(viewer.userId, async (tx) => {
     const cycles = await tx<{ id: string }[]>`select id from hub.cycles where chapter_id = hub.chapter() order by created_at desc`;
