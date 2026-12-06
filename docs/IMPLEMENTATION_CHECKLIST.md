@@ -31,7 +31,7 @@ Status as of 2026-12-06. Synthetic data only. Public demonstration at https://sp
 | Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7, iPhone 13 (WebKit) and 768 px tablet sizes |
 | Docs | Architecture, Security, Database, Deployment, Operations runbook, Handover, Known limitations, Free-tier register | — |
 
-Latest results: `npm test` 91/91, `npm run test:e2e` 51/51 (Edge, WebKit, phone, iPhone, tablet) and 24/24 in production mode, `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
+Latest results (2026-12-06): `npm test` 94/94. `npm run test:e2e`: the full run gave 50/51. The failure was a race in a test, not the app: the WebKit forgot-password test typed into the sign-in page's email field before the reset page had loaded. With the fix, the applicant tests passed 36/36 (each run twice in Edge and WebKit). Production mode passed 24/24 on 2026-12-05. `npm run lint` 0 problems, `npm run typecheck` clean, and the Vercel production build succeeds.
 
 ## Not built
 

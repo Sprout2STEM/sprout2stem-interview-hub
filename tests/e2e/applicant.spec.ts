@@ -146,6 +146,8 @@ test("forgot password: a code, then a new password; the old one stops working", 
   const email = `quinn@${DOMAIN}`;
   await page.goto("/sign-in");
   await page.getByRole("link", { name: "Forgot your password?" }).click();
+  // The sign-in page has an "Email address" field too: wait for the reset page before typing.
+  await expect(page.getByRole("heading", { name: "Reset your password" })).toBeVisible();
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
   await page.getByLabel("Verification code").fill(await shownCode(page));
