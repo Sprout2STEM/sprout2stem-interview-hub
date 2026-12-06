@@ -9,7 +9,7 @@
 | Node.js host for a Next.js 16 app (Node 22.12+) | Vercel Hobby, or Netlify Free as fallback | **Blocked** until Vercel confirms in writing that a student organization's non-commercial tool qualifies for Hobby (or Netlify's terms are confirmed) |
 | PostgreSQL 15+ with custom roles and RLS | Supabase Free (no card) | Conditional: the owner confirms the plan page and creates the project with no card |
 | Email for sign-in codes | Resend Free (`EMAIL_PROVIDER=resend`), or the organization's own Google account (`EMAIL_PROVIDER=smtp`) | Resend: needs a domain Sprout2STEM controls and confirmation that no card is needed. Gmail: needs only the organization's Google account with 2-Step Verification |
-| Scheduler for the job runner | See "Job runner in production" below | Owner decision |
+| Scheduler for the job runner | Vercel Schedules every 30 minutes (`vercel.json`); see "Job runner in production" below | In use on the hosted demonstration |
 | Video | Google Meet links from interviewers' own accounts | Ready; test guest joining on real devices before launch |
 
 **Do not start production until the adult adviser has approved the privacy notices, the guardian process and the retention policy.** The launch gate in the database also refuses to open a cycle in real-data mode until that approval is recorded (Organization → Privacy and launch).
@@ -56,7 +56,11 @@ These steps need account access only the owner has. Never add a payment method. 
 
 ## Job runner in production
 
-Jobs must run every few minutes for reminders and the email queue. Releases also need jobs: a release scheduled for 7:00 PM happens at the first tick after 7:00 PM. The President can always press **Release now** at the announced time instead. Options, all $0 if used as described:
+Jobs must run every few minutes for reminders and the email queue. Releases also need jobs: a release scheduled for 7:00 PM happens at the first tick after 7:00 PM. The President can always press **Release now** at the announced time instead.
+
+**In use (since 2026-12-06): Vercel Schedules.** `vercel.json` declares the schedule `jobs-tick`, which sends `POST /api/internal/tick` every 30 minutes with `Authorization: Bearer $CRON_SECRET`. `CRON_SECRET` is a random sensitive Production variable, separate from `JOBS_TICK_SECRET`. It's free on Hobby: at most 5,000 runs per billing period and at most every 15 minutes. Every 30 minutes is about 1,490 runs a month. Over the limit, Vercel skips runs until the next period; it doesn't bill (<https://vercel.com/docs/schedules/limits>). Hobby adds up to 15 minutes of random delay to each run. Every 30 minutes still never misses the "in about an hour" interview reminder, and it lets the free Neon database sleep between runs. Check runs with `vercel schedules executions list jobs-tick`.
+
+Other options, all $0 if used as described:
 
 | Option | Cadence | Notes |
 |---|---|---|
@@ -64,7 +68,7 @@ Jobs must run every few minutes for reminders and the email queue. Releases also
 | Supabase scheduler (`pg_cron` + `pg_net`) calling the tick endpoint | every 5 min | Only if owner check G4 confirms both extensions work on the free plan. Not set up yet |
 | Officer's computer: `npm run jobs:tick` in a loop or Task Scheduler during interview weeks | every 5 min | No external service. Needs the jobs connection string on that computer |
 | Organization → System and usage → **Run jobs now** | manual | Always available to the President and coordinator |
-| Vercel Hobby cron | once a day | Not enough on its own |
+| Vercel Cron Jobs (legacy) on Hobby | once a day | Not enough on its own; replaced by Vercel Schedules above |
 
 The GitHub option is ready in `.github/workflows/jobs-tick.yml`. It is manual-only until you add the `HUB_URL` and `JOBS_TICK_SECRET` repository secrets and uncomment its `schedule`, so it uses no minutes before deployment.
 

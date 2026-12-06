@@ -21,6 +21,8 @@ Evidence levels:
 | Neon Free (via Vercel Marketplace) | PostgreSQL for the hosted demonstration | **In use for the demo** — provisioned by the owner on the free plan with no card (2026-12-05); limits and inactivity behaviour to be recorded from the Neon dashboard | Yes (demo database; connected to the Vercel project's development environment only) |
 | Supabase Free | Production PostgreSQL | **Conditional** — no card required and hard limits, but no backups and 7-day inactivity pause | Code is provider-neutral PostgreSQL; nothing Supabase-specific |
 | Vercel Hobby | Production hosting | **Owner's decision, confirmation pending** — Hobby can't be billed, but eligibility for a student organization is still unconfirmed in writing (G2) | Public demo deployed on the owner's instruction (2026-12-05); no real data |
+| Vercel Schedules (Hobby, beta) | Job runner every 30 minutes | **In use (2026-12-06)** — included in Hobby: at most 5,000 runs per billing period, at most every 15 minutes, 15-minute jitter; over the limit, runs are skipped, not billed (Official: <https://vercel.com/docs/schedules/limits>). Runs count as ordinary function invocations (1,000,000 included). Limits "may change before general availability" | Yes (`vercel.json`, schedule `jobs-tick`) |
+| Gmail (organization's Google account) | Sending email over SMTP | **In use (2026-12-06)** — the organization's own free account with an app password; no outside company | Yes (`EMAIL_PROVIDER=smtp`) |
 | Netlify Free | Fallback hosting | **Conditional** — current commercial/organizational terms unconfirmed | No deployment made |
 | Daily | Embedded video | **Not compatible today** — no hard cap; card requirement contradictory | **Not integrated** |
 | LiveKit Cloud Build | Embedded video (alternative) | **Conditional** — no card + hard cap (official), production-use terms unconfirmed, single user | **Not integrated** |
@@ -75,7 +77,7 @@ Sources: <https://vercel.com/docs/plans/hobby>, <https://vercel.com/docs/limits/
 7. Members: one member per Hobby team. Private repositories owned by a GitHub organization cannot be deployed (community reports).
 8. Handles applicant data: request logs only.
 
-Also: Hobby cron jobs run at most **once per day** (Official) — the Hub does not rely on Vercel cron.
+Also: legacy Hobby Cron Jobs run at most **once per day** (Official). The Hub uses Vercel Schedules instead (every 30 minutes; see the table above).
 
 **Conclusion: Blocked.** Do not deploy until the owner receives written confirmation from Vercel support (template in the runbook). Until then the application is deployable but runs locally.
 
@@ -171,4 +173,5 @@ No external service. Messages that cannot be sent automatically appear in **Hub 
 
 - 2026-12-04 — Register created from provider research carried out the same day.
 - 2026-12-05 — Public demonstration deployed to Vercel Hobby on the owner's instruction, with a Neon Free database provisioned by the owner (no card). Vercel's written confirmation (G2) still pending.
+- 2026-12-06 — Email switched on for the demo through the organization's Gmail (app password stored by the owner in Vercel). Scheduled jobs switched on with Vercel Schedules every 30 minutes, after checking the Hobby limits page (skipped, not billed, over 5,000 runs).
 - 2026-12-05 — Gmail SMTP integrated behind a switch (no new service: it uses the organization's own Google account). Request drafts for the owner checks added in `docs/OWNER_REQUESTS.md`. GitHub Actions workflows added (inactive until the repository is on GitHub).

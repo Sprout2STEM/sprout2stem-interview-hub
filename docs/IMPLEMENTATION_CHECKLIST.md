@@ -19,7 +19,7 @@ Status as of 2026-12-06. Synthetic data only. Public demonstration at https://sp
 | Setup | Cycles (dates, tracks, form builder, approval), kits, rubrics and question bank | Manual browser checks |
 | Reports | Funnel, departments, interviews, decisions, workload; aggregate CSV | Manual browser checks |
 | Organization admin | Members and roles, evaluation access grants and break-glass, email outbox, data requests with deletion and tombstone download, activity log, system and usage, privacy and launch settings | Database tests; e2e; manual browser checks |
-| Jobs | Release batches, decision emails, reminders, assignment emails, overdue scorecards with escalation, retention, email queue with caps and idempotency | Unit/database tests; manual run; tick endpoint checked with and without its secret |
+| Jobs | Release batches, decision emails, reminders, assignment emails, overdue scorecards with escalation, retention, email queue with caps and idempotency | Unit/database tests, `tests/unit/tick-auth.test.ts`; live: Vercel Schedules run every 30 minutes, a manual run succeeded, and the endpoint refuses callers without a secret (2026-12-06) |
 | Email providers | Manual outbox (default), Resend (idempotency key), organization Gmail over SMTP (retries only when certainly unsent); reserved test domains never sent to with a real provider | `tests/unit/smtp.test.ts` against a local fake mail server, `tests/unit/reserved-addresses.test.ts`; live: a real verification code accepted by Gmail (2026-12-06) |
 | Retention | Daily report; automatic deletion per rule, refused by the database until the adviser's approval is recorded, Super Admin only, drafts counted from the deadline, every run logged | `tests/db/retention.test.ts` |
 | Key rotation | `FIELD_ENCRYPTION_KEY_PREVIOUS` read fallback and `npm run keys:rotate-field` (transactional, idempotent, refuses on unreadable values) | `tests/db/rotation.test.ts`, `tests/unit/field-key-transition.test.ts`; dry run on the dev database |
@@ -35,8 +35,8 @@ Latest results: `npm test` 91/91, `npm run test:e2e` 51/51 (Edge, WebKit, phone,
 
 ## Not built
 
-See `docs/KNOWN_LIMITATIONS.md`: embedded video, delivery tracking, per-department panel sizes, chapter switcher; production job scheduling is ready but not switched on.
+See `docs/KNOWN_LIMITATIONS.md`: embedded video, delivery tracking, per-department panel sizes, chapter switcher.
 
 ## Blocked on people
 
-See the blocker list in `docs/HANDOVER.md`: adult adviser review, Vercel written confirmation, domain DNS and a no-card email provider, account creation and ownership (GitHub, Bitwarden, Supabase), Meet guest test, optional Daily or LiveKit confirmation, and the job scheduler decision.
+See the blocker list in `docs/HANDOVER.md`: adult adviser review, Vercel written confirmation, account creation and ownership (GitHub, Bitwarden, Supabase), Meet guest test, and optional Daily or LiveKit confirmation.

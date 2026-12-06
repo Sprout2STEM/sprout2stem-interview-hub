@@ -71,7 +71,7 @@ None of them can bypass row-level security. The admin connection (`DATABASE_URL_
 
 - every minute inside `npm run dev`;
 - on demand with `npm run jobs:tick` or the "Run jobs now" button (Organization → System and usage);
-- in production, from an external scheduler calling `POST /api/internal/tick` with `Authorization: Bearer $JOBS_TICK_SECRET` (see `docs/DEPLOYMENT.md`).
+- in production, every 30 minutes by Vercel Schedules (`jobs-tick` in `vercel.json`), which calls `POST /api/internal/tick` with `Authorization: Bearer $CRON_SECRET`; any other scheduler can use `Bearer $JOBS_TICK_SECRET` (see `docs/DEPLOYMENT.md`).
 
 ## Email
 

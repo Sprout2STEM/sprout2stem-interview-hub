@@ -65,6 +65,7 @@ This document describes the protections the Interview Hub has, how each one is t
 | `FIELD_ENCRYPTION_KEY` | AES-256-GCM key for sensitive fields | Hosting environment variables, password manager |
 | `TOMBSTONE_PEPPER` | Deletion tombstones (needed for restores) | Hosting environment variables, password manager |
 | `JOBS_TICK_SECRET` | Authorizes `POST /api/internal/tick` | Hosting environment and the scheduler only |
+| `CRON_SECRET` | Authorizes Vercel Schedules' calls to `POST /api/internal/tick` | Vercel Production environment only (random, sensitive; regenerate rather than store) |
 | `RESEND_API_KEY` | Email provider (only if enabled) | Hosting environment variables |
 | `SMTP_PASSWORD` | App password for the organization's Google account (only if `smtp` is enabled) | Hosting environment variables, password manager |
 | `FIELD_ENCRYPTION_KEY_PREVIOUS` | Old key, only during a rotation | Hosting environment, removed afterwards |

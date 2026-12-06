@@ -12,7 +12,7 @@ Honest list as of 2026-12-06. "By design" items are deliberate rules from the PR
 
 - **Embedded video** (Daily or LiveKit). Neither is confirmed $0 for this use. Interviews use Google Meet links behind the Hub's waiting room. Free Meet group calls end at 60 minutes, and whether guests without Google accounts, or with school-managed accounts, can join must be tested on real devices (owner check G6).
 - **Email delivery tracking.** A message is "sent" when the provider accepts it. Bounces and deliveries are not tracked (no provider webhook).
-- **Production job scheduling** isn't switched on. A ready GitHub workflow (`.github/workflows/jobs-tick.yml`) and other options are in `docs/DEPLOYMENT.md`. Until one is running, reminders, scheduled releases and retention happen only when someone presses "Run jobs now" or "Release now".
+- **Scheduled jobs run every 30 minutes, not every minute** (Vercel Schedules on Hobby, which also adds up to 15 minutes of random delay). A decision release scheduled for 7:00 PM can go out up to about 45 minutes late, so press **Release now** at the announced time if timing matters. Interview reminders aren't affected.
 - **`TOMBSTONE_PEPPER` can't be rotated** (tombstones are one-way hashes of deleted accounts). `FIELD_ENCRYPTION_KEY` rotation is supported (runbook).
 - **Per-department panel sizes.** The cycle setting shows "per department (later release)". Every interview uses the cycle's panel size (2).
 - **Several chapters in one deployment.** The database isolates chapters and is tested for it, but each deployment serves one chapter (`DEFAULT_CHAPTER_SLUG`); there's no chapter switcher.
