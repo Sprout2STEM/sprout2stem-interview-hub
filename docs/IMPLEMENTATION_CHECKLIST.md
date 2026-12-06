@@ -27,6 +27,7 @@ Status as of 2026-12-06. Open to real applicants at https://sprout2stem-intervie
 | Adviser and owner paperwork | Adviser review packet with sign-off; message drafts for owner checks G1–G3 | — |
 | Backups | age-encrypted logical backup by a read-only role; restore with checksum, migration-level check and tombstone re-scrub | `tests/db/backup.test.ts`: a real restore into a fresh database; live: daily scheduled backup of the hosted database, and a restore drill of it on 2026-12-06 (68 tables, row counts matched) |
 | Demo removal | `npm run demo:remove`: removes every invented person and their data, keeps the setup, real accounts and the activity log, and turns the round into a draft; dry run by default; refuses in real-data mode | `tests/db/remove-demo.test.ts` (full seed → removal → checks); live: dry run, then applied (14 people, 6 applications) on 2026-12-06 |
+| Video calls in the Hub | Browser-to-browser video (WebRTC) for assigned interviewers in the room and the admitted applicant; setup messages through definer functions, deleted after a day; Meetings tab; Google Meet as backup | `tests/db/calls.test.ts` (who may join, direct messages, no direct table access, cleanup, in-person closed); e2e in Edge with fake cameras (panel connects, applicant refused before admission, three-way call after, leaving) |
 | Content Security Policy | Nonce per request via `src/proxy.ts`, `'strict-dynamic'`, no unsafe sources in production, no third-party origins, SVG bars instead of inline styles | Unit tests; e2e (header and nonces, injected handlers blocked, no violations on 22 pages) |
 | Accessibility | Atkinson Hyperlegible Next, visible focus, skip link, labelled forms, keyboard-scrollable tables | e2e: axe WCAG 2.2 A/AA rules on 33 pages |
 | Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7, iPhone 13 (WebKit) and 768 px tablet sizes |
@@ -36,7 +37,7 @@ Latest results (2026-12-06): `npm test` 97/97. `npm run test:e2e` 53/53 in one f
 
 ## Not built
 
-See `docs/KNOWN_LIMITATIONS.md`: embedded video, delivery tracking, per-department panel sizes, chapter switcher.
+See `docs/KNOWN_LIMITATIONS.md`: a video relay (TURN) server, delivery tracking, per-department panel sizes, chapter switcher.
 
 ## Blocked on people
 

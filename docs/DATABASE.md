@@ -14,6 +14,7 @@ PostgreSQL 17 locally (embedded), any PostgreSQL 15 or newer in production, as l
 | `0006_backup_support.sql` | Read access for the backup role, `hub.scrub_restored_subject` |
 | `0007_cascade_safe_triggers.sql` | Immutability triggers allow cascaded deletes from an authorized deletion |
 | `0008_tombstone_export_and_mfa_reset.sql` | `hub.list_tombstones()` and `hub.reset_staff_mfa()`, both President or Super Admin only, both logged |
+| `0011_video_calls.sql` | `hub.call_signals` (no direct access; RLS forced) and `hub.call_member` / `hub.call_send` / `hub.call_fetch` for the in-Hub video call; messages deleted after a day |
 | `0010_passwords_and_interview_requests.sql` | Password hashes and login challenges for sign-in, sign-up and reset; interview requests with `hub.request_interview` / `hub.decide_interview_request`; `hub.set_notification_emails`; the hear-back note; up to 10 department choices |
 | `0009_retention_enforcement.sql` | `hub.enforce_retention()` (job runner only), the activation guard on retention rules, and the report counting drafts from the deadline |
 

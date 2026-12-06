@@ -154,7 +154,8 @@ Approved notices are kept unchanged for the record. To change the wording:
 | Problem | What to do |
 |---|---|
 | Only one interviewer has arrived | Wait up to 10 minutes. Ask the coordinator to find a substitute (Scheduling shows who's free). Overriding is a last resort: it requires a written reason and the President is notified |
-| Applicant can't see the Meet link | They see it only after admission. Check the interviewer page shows them "Waiting", then admit |
+| Applicant can't join the video call | The **Join the video call** button appears only after admission. Check the interviewer page shows them "Waiting", then admit |
+| Video says it isn't connecting | The network blocks direct connections. Use the **Google Meet (backup)** link on the interview page, or ask the applicant to try a phone hotspot |
 | Applicant can't use camera or mic | Device check page; offer audio-only or reschedule as in-person |
 | Meet ends at 60 minutes | Interviews are 45 minutes or less; start a new Meet link if needed and update it in the Hub |
 | Applicant no-show | Mark attendance on the interview page after 15 minutes |

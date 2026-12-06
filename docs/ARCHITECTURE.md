@@ -81,7 +81,7 @@ Sign-in codes are never stored in plain text, so they can't go through the manua
 
 ## Video
 
-The first release uses Google Meet links that an interviewer creates from their own Google account and pastes into the Hub. Links are stored encrypted. The Hub does not run video servers and has no recording code. Embedded video (Daily or LiveKit) is not integrated because neither has been confirmed as $0 for this use (`docs/FREE_TIER_REGISTER.md`).
+Online interviews run in the Hub's own video call (since 2026-12-06): `src/components/video-call.tsx`. Browsers send audio and video straight to each other (WebRTC, a mesh of up to four people) and find a route with Google's public STUN servers. The Hub only relays the small setup messages through `/api/call/[id]` → `hub.call_send` / `hub.call_fetch` (migration 0011). The database allows only the interview's assigned interviewers while they are in its waiting room, and the applicant once admitted, so the two-interviewer rule still decides when the applicant can join. Setup messages are deleted after a day. There is no media server and no recording. There is no TURN relay either (none is free without an account), so a network that blocks direct connections can't connect. After 25 seconds the call points to the interview's Google Meet link, which stays available as a backup (stored encrypted). Staff reach meetings from **Meetings**; applicants from **Interview & meeting**.
 
 ## Design system
 
