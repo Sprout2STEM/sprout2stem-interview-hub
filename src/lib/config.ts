@@ -16,6 +16,8 @@ const schema = z.object({
   FIELD_ENCRYPTION_KEY_PREVIOUS: z.string().min(40).optional().or(z.literal("").transform(() => undefined)),
   TOMBSTONE_PEPPER: z.string().min(24),
   JOBS_TICK_SECRET: z.string().min(16).optional(),
+  // Sent by Vercel Schedules (path target) as `Authorization: Bearer <CRON_SECRET>`.
+  CRON_SECRET: z.string().min(16).optional(),
   EMAIL_PROVIDER: z.enum(["manual", "resend", "smtp"]).default("manual"),
   EMAIL_FROM: z.string().default("Sprout2STEM Recruitment <recruitment@example.invalid>"),
   EMAIL_REPLY_TO: z.string().optional(),

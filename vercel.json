@@ -1,5 +1,12 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["iad1"]
+  "regions": ["iad1"],
+  "schedules": {
+    "jobs-tick": {
+      "schedule": "*/30 * * * *",
+      "path": "/api/internal/tick",
+      "requestMethod": "POST"
+    }
+  }
 }
