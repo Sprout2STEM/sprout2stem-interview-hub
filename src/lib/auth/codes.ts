@@ -65,6 +65,8 @@ export async function requestEmailCode(rawEmail: string, clientKey: string, purp
   await withJobs(chapterId, async (tx) => {
     if (res.status === "sent") {
       await tx`update hub.outbound_emails set status = 'sent', sent_at = now(), provider = ${res.provider}, provider_message_id = ${res.providerMessageId} where idempotency_key = ${key}`;
+    } else if (res.status === "skipped") {
+      await tx`update hub.outbound_emails set status = 'cancelled', last_error = ${res.reason} where idempotency_key = ${key}`;
     } else {
       await tx`update hub.outbound_emails set status = 'failed', last_error = ${res.status === "failed" ? res.error : "not sent"} where idempotency_key = ${key}`;
     }

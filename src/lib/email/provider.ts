@@ -13,7 +13,27 @@ export interface OutgoingEmail {
 export type SendResult =
   | { status: "sent"; provider: string; providerMessageId: string }
   | { status: "manual" }
+  | { status: "skipped"; reason: string }
   | { status: "failed"; error: string; retryable: boolean };
+
+/** Domains reserved for testing and documentation (RFC 2606, RFC 6761). Mail to them can never arrive. */
+const RESERVED_TLDS = new Set(["test", "example", "invalid", "localhost"]);
+const RESERVED_DOMAINS = ["example.com", "example.net", "example.org"];
+
+export const RESERVED_ADDRESS_REASON =
+  "Not sent: the address uses a domain reserved for testing (such as the invented demo accounts), so it can't receive email.";
+
+/**
+ * True for addresses that can never receive mail, such as the hosted demonstration's invented
+ * @demo.sprout2stem.test accounts. Sending to them through a real mailbox would only produce bounces,
+ * use up the daily sending limit and hurt the organization account's reputation.
+ */
+export function isReservedAddress(address: string): boolean {
+  const domain = (address.trim().toLowerCase().split("@").pop() ?? "").replace(/\.+$/, "");
+  const tld = domain.split(".").pop() ?? "";
+  if (RESERVED_TLDS.has(tld)) return true;
+  return RESERVED_DOMAINS.some((d) => domain === d || domain.endsWith(`.${d}`));
+}
 
 export interface SmtpSettings {
   host: string;
@@ -33,10 +53,12 @@ export interface SmtpSettings {
  * - resend: Resend's REST API with an Idempotency-Key header, so a retried job cannot send twice.
  * - smtp: the organization's own mail account (Gmail with an app password).
  * An email is only reported as sent when the provider accepts it and returns a message id.
+ * With a real provider, addresses on reserved test domains are never sent to ("skipped").
  */
 export async function sendEmail(email: OutgoingEmail): Promise<SendResult> {
   const c = config();
   if (c.EMAIL_PROVIDER === "manual") return { status: "manual" };
+  if (isReservedAddress(email.to)) return { status: "skipped", reason: RESERVED_ADDRESS_REASON };
   if (c.EMAIL_PROVIDER === "smtp") {
     return sendViaSmtp(
       { host: c.SMTP_HOST, port: c.SMTP_PORT, secure: c.SMTP_SECURE, user: c.SMTP_USER, password: c.SMTP_PASSWORD, from: c.EMAIL_FROM, replyTo: c.EMAIL_REPLY_TO || undefined },

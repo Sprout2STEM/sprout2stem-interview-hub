@@ -1,7 +1,7 @@
 import "server-only";
 import { config } from "@/lib/config";
 import { withJobs, type Tx } from "@/lib/db/context";
-import { sendEmail } from "./provider";
+import { isReservedAddress, RESERVED_ADDRESS_REASON, sendEmail } from "./provider";
 import type { Rendered } from "./templates";
 
 /** Priority 0 = security/sign-in, 1 = interview logistics, 2 = decisions, 3 = digests and reminders. */
@@ -48,8 +48,8 @@ function allowed(b: BudgetState, priority: number): boolean {
  * Rows are locked (SKIP LOCKED) and moved to "sending" before the provider call, so two workers
  * can never send the same message; the provider idempotency key covers crashes mid-send.
  */
-export async function processEmailQueue(chapterId: string, maxBatch = 20): Promise<{ sent: number; manual: number; deferred: number; failed: number }> {
-  const result = { sent: 0, manual: 0, deferred: 0, failed: 0 };
+export async function processEmailQueue(chapterId: string, maxBatch = 20): Promise<{ sent: number; manual: number; deferred: number; failed: number; skipped: number }> {
+  const result = { sent: 0, manual: 0, deferred: 0, failed: 0, skipped: 0 };
   const claimed = await withJobs(chapterId, async (tx) => {
     const budget = await emailBudget(tx);
     const rows = await tx<{ id: string; to_email: string; subject: string; body_text: string; priority: number; idempotency_key: string; attempts: number }[]>`
@@ -62,6 +62,12 @@ export async function processEmailQueue(chapterId: string, maxBatch = 20): Promi
     const toSend: Array<(typeof rows)[number]> = [];
     let projected = { ...budget };
     for (const r of rows) {
+      // With a real provider, never send to invented test addresses (the demonstration's accounts).
+      if (config().EMAIL_PROVIDER !== "manual" && isReservedAddress(r.to_email)) {
+        await tx`update hub.outbound_emails set status = 'cancelled', last_error = ${RESERVED_ADDRESS_REASON} where id = ${r.id}`;
+        result.skipped++;
+        continue;
+      }
       if (config().EMAIL_PROVIDER !== "manual" && !allowed(projected, r.priority)) {
         await tx`update hub.outbound_emails set status = 'deferred', scheduled_for = date_trunc('day', now()) + interval '1 day' + interval '7 hours' where id = ${r.id}`;
         result.deferred++;
@@ -83,6 +89,9 @@ export async function processEmailQueue(chapterId: string, maxBatch = 20): Promi
       } else if (res.status === "manual") {
         await tx`update hub.outbound_emails set status = 'manual', provider = 'manual' where id = ${r.id}`;
         result.manual++;
+      } else if (res.status === "skipped") {
+        await tx`update hub.outbound_emails set status = 'cancelled', last_error = ${res.reason} where id = ${r.id}`;
+        result.skipped++;
       } else {
         const giveUp = !res.retryable || r.attempts + 1 >= 3;
         await tx`update hub.outbound_emails
