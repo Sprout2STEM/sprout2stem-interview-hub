@@ -8,10 +8,12 @@ export interface Rendered {
   text: string;
 }
 
-export function signInCode(code: string): Rendered {
+export function verificationCode(code: string, purpose: "sign_in" | "sign_up" | "password_reset" | "step_up", ttlSeconds: number): Rendered {
+  const what = { sign_in: "sign in", sign_up: "finish creating your account", password_reset: "reset your password", step_up: "confirm this request" }[purpose];
+  const lasts = ttlSeconds < 120 ? `${ttlSeconds} seconds` : `${Math.round(ttlSeconds / 60)} minutes`;
   return {
-    subject: `Your Sprout2STEM sign-in code: ${code}`,
-    text: `Your sign-in code is ${code}.\n\nIt expires in 10 minutes and can be used once. If you didn't try to sign in, you can ignore this email.${SIGNATURE}`,
+    subject: `Your Sprout2STEM verification code: ${code}`,
+    text: `Use this code to ${what}: ${code}\n\nIt expires in ${lasts} and can be used once. If it expires, choose "Resend verification code" to get a new one.\n\nIf you didn't ask for this, you can ignore this email. Nobody can sign in without your password and this code.${SIGNATURE}`,
   };
 }
 
@@ -83,4 +85,41 @@ export function guardianRequest(applicantFirstName: string, url: string, expires
 
 export function adminAlert(title: string, body: string, url: string): Rendered {
   return { subject: `[Interview Hub] ${title}`, text: `${body}\n\n${url}${SIGNATURE}` };
+}
+
+const FORMAT_LABEL: Record<string, string> = { online: "Online (Google Meet)", in_person: "In person", either: "Either is fine" };
+
+/** To the team's notification addresses when an applicant asks for an interview. */
+export function interviewRequestToTeam(r: {
+  name: string; email: string; ageGroup: string; departments: string[]; preferred: string; format: string; notes: string | null; url: string;
+}): Rendered {
+  return {
+    subject: `New interview request: ${r.name}`,
+    text: [
+      `${r.name} submitted an application and asked for an interview.`,
+      "",
+      `Email: ${r.email}`,
+      `Age group: ${r.ageGroup === "13_17" ? "13 to 17" : "18 or older"}`,
+      `Departments (in order of preference): ${r.departments.join(", ") || "none chosen"}`,
+      `When they're available: ${r.preferred}`,
+      `Interview format: ${FORMAT_LABEL[r.format] ?? r.format}`,
+      ...(r.notes ? [`Anything else: ${r.notes}`] : []),
+      "",
+      `Review the application and approve or decline the request in the admin portal:\n${r.url}`,
+    ].join("\n") + SIGNATURE,
+  };
+}
+
+export function interviewRequestReceived(name: string, url: string): Rendered {
+  return {
+    subject: "We received your interview request",
+    text: `Hi ${name},\n\nThanks for applying to Sprout2STEM! We received your application and your interview request. The recruitment team will review it and email you when you can choose an interview time.\n\nYou can check your status any time:\n${url}${SIGNATURE}`,
+  };
+}
+
+export function interviewRequestDeclined(name: string, note: string | null, url: string): Rendered {
+  return {
+    subject: "About your Sprout2STEM interview request",
+    text: `Hi ${name},\n\nThank you for applying. We aren't able to offer you an interview this round.${note ? `\n\nA note from the team: ${note}` : ""}\n\nWe hope you'll apply again next time.\n${url}${SIGNATURE}`,
+  };
 }

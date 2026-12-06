@@ -2,7 +2,13 @@ import { expect, test } from "@playwright/test";
 import { DOMAIN, adminSql, expectNoA11yViolations, signIn, signInStaffWithMfa } from "./helpers";
 
 test("public pages pass automated accessibility checks", async ({ page }) => {
-  for (const path of ["/", "/start", "/start/not-eligible", "/sign-in", "/privacy"]) {
+  // The sign-up page comes after the age screen.
+  await page.goto("/start");
+  await page.getByLabel("18 or older").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/sign-up/);
+  await expectNoA11yViolations(page);
+  for (const path of ["/", "/start", "/start/not-eligible", "/sign-in", "/forgot-password", "/privacy"]) {
     await page.goto(path);
     await expectNoA11yViolations(page);
   }
@@ -26,7 +32,7 @@ test("staff pages pass automated accessibility checks", async ({ page }) => {
   const [cycle] = await sql<{ id: string }[]>`select id from hub.cycles limit 1`;
   await sql.end();
   const paths = [
-    "/hub", "/hub/applicants", `/hub/applicants/${devon!.id}`, "/hub/interviews", `/hub/interviews/${interview!.id}`,
+    "/hub", "/hub/requests", "/hub/applicants", `/hub/applicants/${devon!.id}`, "/hub/interviews", `/hub/interviews/${interview!.id}`,
     "/hub/scheduling", "/hub/deliberation", `/hub/deliberation/${devon!.id}`, "/hub/decisions", "/hub/analytics",
     "/hub/cycles", `/hub/cycles/${cycle!.id}`, "/hub/cycles/new", "/hub/materials",
     "/hub/organization/members", "/hub/organization/outbox", "/hub/organization/deletions", "/hub/organization/activity",

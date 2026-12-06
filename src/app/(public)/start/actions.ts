@@ -16,5 +16,5 @@ export async function chooseAgeGroup(_prev: { error: string | null }, form: Form
   if (value !== "13_17" && value !== "18_plus") return { error: "Choose your age group to continue." };
   const jar = await cookies();
   jar.set(AGE_COOKIE, value, { httpOnly: true, sameSite: "lax", secure: config().APP_ENV === "production", path: "/", maxAge: 60 * 60 });
-  redirect("/sign-in?next=/portal/welcome&new=1");
+  redirect("/sign-up?next=/portal/welcome");
 }

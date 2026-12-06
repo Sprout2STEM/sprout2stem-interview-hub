@@ -12,6 +12,10 @@ if (process.env.APP_ENV === "production") {
 }
 const { encryptField } = await import("../src/lib/crypto");
 const { generateTotpSecret } = await import("../src/lib/auth/totp");
+const { hashPassword } = await import("../src/lib/auth/password");
+const { DEMO_ACCOUNT_PASSWORD } = await import("../src/lib/constants");
+// Every invented account shares the public demo password (synthetic data only).
+const demoPasswordHash = await hashPassword(DEMO_ACCOUNT_PASSWORD);
 
 const sql = postgres(requireEnv("DATABASE_URL_ADMIN"), { max: 1, onnotice: () => {} });
 const slug = process.env.DEFAULT_CHAPTER_SLUG ?? "sprout2stem";
@@ -95,7 +99,7 @@ const [{ id: cycle }] = await sql<[{ id: string }]>`
                           decision_release_at, max_department_choices, approved_at)
   values (${chapter}, 'Spring 2027 recruitment (demo)', 'spring-2027-demo',
           'We''re recruiting students who want to teach, design and organize STEM programs for younger students.',
-          'open', ${at(-7, 12)}, ${at(21, 23, 59)}, ${at(-3, 12)}, ${at(35, 23)}, ${at(42, 22)}, 2, now()) returning id`;
+          'open', ${at(-7, 12)}, ${at(21, 23, 59)}, ${at(-3, 12)}, ${at(35, 23)}, null, 4, now()) returning id`;
 const track: Record<string, string> = {};
 for (const [s] of departments) {
   track[s] = (await sql<[{ id: string }]>`
@@ -120,7 +124,7 @@ await sql`update hub.form_versions set status = 'published', published_at = now(
 const accounts: string[] = [];
 async function staff(first: string, last: string, roles: [string, string | null][]) {
   const email = `${first.toLowerCase()}@${DOMAIN}`;
-  const [{ id: userId }] = await sql<[{ id: string }]>`insert into hub_auth.users (email) values (${email}) returning id`;
+  const [{ id: userId }] = await sql<[{ id: string }]>`insert into hub_auth.users (email, password_hash, password_changed_at, email_verified_at) values (${email}, ${demoPasswordHash}, now(), now()) returning id`;
   const [{ id }] = await sql<[{ id: string }]>`insert into hub.staff_members (chapter_id, user_id, display_name, email, confidentiality_ack_at) values (${chapter}, ${userId}, ${first + " " + last}, ${email}, now()) returning id`;
   for (const [role, d] of roles) await sql`insert into hub.role_assignments (chapter_id, staff_member_id, role, department_id) values (${chapter}, ${id}, ${role}, ${d})`;
   let secret = "";
@@ -163,7 +167,7 @@ await sql.begin(async (tx) => {
 // Synthetic applicants in different stages.
 async function applicant(first: string, last: string, age: "13_17" | "18_plus", choices: string[], stage: string, status = "submitted") {
   const email = `${first.toLowerCase()}@${DOMAIN}`;
-  const [{ id: userId }] = await sql<[{ id: string }]>`insert into hub_auth.users (email) values (${email}) returning id`;
+  const [{ id: userId }] = await sql<[{ id: string }]>`insert into hub_auth.users (email, password_hash, password_changed_at, email_verified_at) values (${email}, ${demoPasswordHash}, now(), now()) returning id`;
   await sql`insert into hub.applicant_profiles (user_id, first_name, last_name, age_group, contact_email, school, grade_level, privacy_notice_version, privacy_accepted_at)
             values (${userId}, ${first}, ${last}, ${age}, ${email}, 'Westfield High School (fictional)', ${age === "13_17" ? "10th grade" : "College or university"}, 'draft-2026-12', now())`;
   if (age === "13_17") {

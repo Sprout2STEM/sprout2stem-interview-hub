@@ -60,18 +60,23 @@ export default async function LandingPage() {
                 steps={[
                   {
                     title: "Apply",
-                    detail: <>Tell us about yourself and choose up to {cycle.max_department_choices} {cycle.max_department_choices === 1 ? "department" : "departments"}.{cycle.closes_at && <> Closes {formatDate(cycle.closes_at, tz)}.</>}</>,
+                    detail: <>Create an account, tell us about yourself and apply to the departments you&apos;d like to join.{cycle.closes_at && <> Closes {formatDate(cycle.closes_at, tz)}.</>}</>,
                     state: stepState(cycle.opens_at, cycle.closes_at),
                   },
                   {
+                    title: "Request an interview",
+                    detail: <>After you submit, tell us when you&apos;re free. We&apos;ll email you to choose a time.</>,
+                    state: stepState(cycle.opens_at, cycle.interviews_end),
+                  },
+                  {
                     title: "Interview",
-                    detail: <>About 40 minutes with two student interviewers, online or in person.{cycle.interviews_start && <> From {formatDate(cycle.interviews_start, tz)}.</>}</>,
+                    detail: <>About 40 minutes with two student interviewers, online or in person.</>,
                     state: stepState(cycle.interviews_start, cycle.interviews_end),
                   },
                   {
                     title: "Hear back",
-                    detail: <>Everyone hears at the same time.{cycle.decision_release_at && <> Decisions on {formatDate(cycle.decision_release_at, tz)}.</>}</>,
-                    state: stepState(cycle.decision_release_at, null),
+                    detail: cycle.hear_back_note,
+                    state: "upcoming",
                   },
                 ]}
               />

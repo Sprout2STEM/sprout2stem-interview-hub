@@ -27,7 +27,8 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
       ? (await tx<{ n: number }[]>`select count(*)::int as n from hub.deletion_requests where chapter_id = hub.chapter() and status = 'received'`)[0]?.n ?? 0 : 0;
     const manualEmails = hasRole(viewer, "super_admin", "president", "coordinator")
       ? (await tx<{ n: number }[]>`select count(*)::int as n from hub.outbound_emails where chapter_id = hub.chapter() and status in ('manual', 'failed')`)[0]?.n ?? 0 : 0;
-    return { mine, stages, drafts, notifications, deletionsDue, manualEmails };
+    const requests = leader ? (await tx<{ n: number }[]>`select count(*)::int as n from hub.interview_requests where chapter_id = hub.chapter() and status = 'pending'`)[0]?.n ?? 0 : 0;
+    return { mine, stages, drafts, notifications, deletionsDue, manualEmails, requests };
   });
   const now = requestNow();
   const today = data.mine.filter((i) => i.ends_at.getTime() > now && i.starts_at.getTime() < now + 36 * 3_600_000 && i.status !== "completed");
@@ -37,6 +38,7 @@ export default async function HubHome({ searchParams }: { searchParams: Promise<
     <div className="space-y-6">
       <PageHeader title={`Hello, ${viewer.staff.displayName.split(" ")[0]}`} description="Here's what needs your attention." />
       {sp.denied && <Alert tone="warning">Your role doesn&apos;t include that page.</Alert>}
+      {data.requests > 0 && <Alert tone="info" title={`${data.requests} interview ${data.requests === 1 ? "request is" : "requests are"} waiting`}><Link href="/hub/requests">Review interview requests</Link></Alert>}
       {data.deletionsDue > 0 && <Alert tone="warning" title={`${data.deletionsDue} data deletion ${data.deletionsDue === 1 ? "request is" : "requests are"} waiting`}><Link href="/hub/organization/deletions">Review requests</Link> — they must be completed within 30 days.</Alert>}
       {data.manualEmails > 0 && <Alert tone="info" title={`${data.manualEmails} ${data.manualEmails === 1 ? "email needs" : "emails need"} to be sent by hand`}><Link href="/hub/organization/outbox">Open the email outbox</Link></Alert>}
 

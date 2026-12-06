@@ -4,6 +4,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
 import postgres from "postgres";
 import { currentStep, totpAt } from "../../src/lib/auth/totp";
+import { DEMO_ACCOUNT_PASSWORD } from "../../src/lib/constants";
+
+export { DEMO_ACCOUNT_PASSWORD };
 
 // Matches scripts/e2e-server.ts: a disposable database with SYNTHETIC data only.
 const ADMIN_URL = `postgres://postgres:postgres@127.0.0.1:${process.env.E2E_DB_PORT ?? 54339}/hub`;
@@ -24,20 +27,44 @@ export async function resetRateLimits(): Promise<void> {
   await sql.end();
 }
 
-/** Passwordless sign-in. In this environment the code is shown on screen (manual email provider). */
-export async function signIn(page: Page, email: string, startAt = "/sign-in") {
-  await resetRateLimits();
-  if (startAt) await page.goto(startAt);
-  await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send me a code" }).click();
+/** The code shown on screen for invented @demo.sprout2stem.test addresses (they can't receive email). */
+export async function shownCode(page: Page): Promise<string> {
   const notice = page.getByText(/so the code is shown here/);
   await expect(notice).toBeVisible();
   const code = (await notice.textContent())?.match(/\d{6}/)?.[0];
-  expect(code, "development sign-in code").toBeTruthy();
-  await page.getByLabel("6-digit code").fill(code!);
+  expect(code, "on-screen verification code").toBeTruthy();
+  return code!;
+}
+
+/** Email + password, then the emailed (here: on-screen) verification code. */
+export async function signIn(page: Page, email: string, password = DEMO_ACCOUNT_PASSWORD) {
+  await resetRateLimits();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Continue" }).click();
+  const code = await shownCode(page);
+  await page.getByLabel("Verification code").fill(code);
   await page.getByRole("button", { name: "Sign in" }).click();
   // Wait for the session cookie and redirect before the caller navigates anywhere else.
   await expect(page).not.toHaveURL(/\/sign-in/);
+}
+
+/** A brand-new applicant: age screen, then account with a password, then the verification code. */
+export async function signUp(page: Page, email: string, age: "18 or older" | "13 to 17" = "18 or older", password = "my long e2e password") {
+  await resetRateLimits();
+  await page.goto("/start");
+  await page.getByLabel(age).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page).toHaveURL(/\/sign-up/);
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByLabel("Confirm password").fill(password);
+  await page.getByRole("button", { name: "Continue" }).click();
+  const code = await shownCode(page);
+  await page.getByLabel("Verification code").fill(code);
+  await page.getByRole("button", { name: "Create my account" }).click();
+  await expect(page).toHaveURL(/\/portal\/welcome/);
 }
 
 function totpSecret(email: string): string {
@@ -68,6 +95,8 @@ export async function signInStaffWithMfa(page: Page, email: string) {
   await expect(page).toHaveURL(/\/hub\/security\/verify/);
   await page.getByLabel("Code").fill(await freshTotp(email));
   await page.getByRole("button", { name: "Continue" }).click();
+  // Wait until the code was accepted and the redirect finished (the verify page is itself under /hub).
+  await expect(page).not.toHaveURL(/\/hub\/security\/verify/);
   await expect(page).toHaveURL(/\/hub(\/|$|\?)/);
 }
 

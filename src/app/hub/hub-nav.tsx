@@ -17,6 +17,7 @@ const SECTIONS: { label?: string; items: { href: string; label: string; roles?: 
   {
     label: "Recruitment",
     items: [
+      { href: "/hub/requests", label: "Interview requests", roles: ["president", "coordinator", "department_lead"] },
       { href: "/hub/applicants", label: "Applicants", roles: ["president", "coordinator", "department_lead"] },
       { href: "/hub/deliberation", label: "Deliberation", roles: ["president", "department_lead", "coordinator"] },
       { href: "/hub/decisions", label: "Decisions", roles: ["president", "coordinator"] },
@@ -26,7 +27,8 @@ const SECTIONS: { label?: string; items: { href: string; label: string; roles?: 
   {
     label: "Setup",
     items: [
-      { href: "/hub/cycles", label: "Cycles and forms", roles: ["president", "coordinator", "department_lead"] },
+      { href: "/hub/application-form", label: "Application form", roles: ["president", "coordinator", "department_lead"] },
+      { href: "/hub/cycles", label: "Cycles and settings", roles: ["president", "coordinator", "department_lead"] },
       { href: "/hub/materials", label: "Kits and rubrics", roles: ["president", "coordinator", "department_lead"] },
     ],
   },

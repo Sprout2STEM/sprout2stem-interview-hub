@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { DOMAIN, adminSql, resetRateLimits, signIn } from "./helpers";
+import { expect, test, type Page } from "@playwright/test";
+import { DEMO_ACCOUNT_PASSWORD, DOMAIN, adminSql, resetRateLimits, shownCode, signIn, signUp } from "./helpers";
 
 async function storedCounts() {
   const sql = adminSql();
@@ -10,6 +10,14 @@ async function storedCounts() {
            (select count(*)::int from hub_auth.email_codes) as codes`;
   await sql.end();
   return row;
+}
+
+async function createProfile(page: Page, first: string, last: string) {
+  await page.getByLabel("First name").fill(first);
+  await page.getByLabel("Last name").fill(last);
+  await page.getByLabel(/I've read the privacy notice/).check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page).toHaveURL(/\/portal(\?|$)/);
 }
 
 test("an applicant under 13 is turned away and nothing about them is stored", async ({ page, context }) => {
@@ -23,20 +31,13 @@ test("an applicant under 13 is turned away and nothing about them is stored", as
   expect(await storedCounts()).toEqual(before);
 });
 
-test("an applicant can create a profile, fill in the application and submit it", async ({ page }) => {
+test("a new applicant creates an account, applies, and requests an interview, which reaches the team", async ({ page }) => {
+  const sql = adminSql();
+  await sql`insert into hub.platform_settings (chapter_id, key, value) select id, 'notification_emails', ${sql.json(["team@example.org", "president@example.org"])} from hub.chapters
+            on conflict (chapter_id, key) do update set value = excluded.value`;
   const email = `e2e.applicant.${Date.now()}@${DOMAIN}`;
-  await page.goto("/start");
-  await page.getByLabel("18 or older").check();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page).toHaveURL(/\/sign-in/);
-  await signIn(page, email, "");
-
-  await expect(page).toHaveURL(/\/portal\/welcome/);
-  await page.getByLabel("First name").fill("Jamie");
-  await page.getByLabel("Last name").fill("Rivera");
-  await page.getByLabel(/I've read the privacy notice/).check();
-  await page.getByRole("button", { name: "Save and continue" }).click();
-  await expect(page).toHaveURL(/\/portal(\?|$)/);
+  await signUp(page, email);
+  await createProfile(page, "Jamie", "Rivera");
 
   await page.goto("/portal/application");
   await page.getByRole("button", { name: "Start application" }).click();
@@ -45,7 +46,6 @@ test("an applicant can create a profile, fill in the application and submit it",
   await page.getByLabel(/Curriculum Design/).check();
   await page.getByRole("button", { name: "Move Curriculum Design up" }).click();
   await expect(page.locator("ol > li").first()).toContainText("Curriculum Design");
-
   await page.getByLabel("Why do you want to join Sprout2STEM?").fill("I want to help younger students enjoy science. (Synthetic e2e answer.)");
   await page.getByLabel("Tell us about something you've built, taught or organized.").fill("I ran a weekend coding club. (Synthetic.)");
   await page.getByLabel("How many hours a week could you give?").selectOption("3–4 hours");
@@ -53,44 +53,127 @@ test("an applicant can create a profile, fill in the application and submit it",
   await page.getByLabel("Describe a hands-on activity that made something click for you.").fill("Building a paper bridge. (Synthetic.)");
   await page.getByLabel("Describe a hands-on activity that made something click for you.").blur();
   await expect(page.getByText("All changes saved")).toBeVisible();
-
-  const submit = page.getByRole("button", { name: "Submit application" });
-  await expect(submit).toBeEnabled();
-  await submit.click();
+  await page.getByRole("button", { name: "Submit application" }).click();
   await expect(page.getByText("Your application is submitted.")).toBeVisible();
 
+  // Next step: the interview request, which goes to the admin portal and the team's addresses.
+  await page.getByRole("link", { name: "Next: request an interview" }).click();
+  await page.getByLabel("When are you available?").fill("Weekday evenings after 5 PM (synthetic)");
+  await page.getByLabel("How would you like to interview?").selectOption("online");
+  await page.getByRole("button", { name: "Send interview request" }).click();
+  await expect(page.getByText(/Interview request sent/).first()).toBeVisible();
   await page.goto("/portal");
-  await expect(page.getByText(/^Submitted /)).toBeVisible();
+  await expect(page.getByText("Interview request sent")).toBeVisible();
+  await expect(page.getByText(/Released together/)).toHaveCount(0);
 
-  // The first choice is stored in the order the applicant set.
-  const sql = adminSql();
-  const choices = await sql<{ name: string; rank: number }[]>`
-    select d.name, c.rank from hub.application_choices c join hub.tracks t on t.id = c.track_id join hub.departments d on d.id = t.department_id
-    join hub.applications a on a.id = c.application_id join hub_auth.users u on u.id = a.applicant_user_id
-    where u.email = ${email} order by c.rank`;
+  const emails = await sql<{ to_email: string; template: string }[]>`
+    select e.to_email, e.template from hub.outbound_emails e
+    join hub.interview_requests r on e.idempotency_key in ('interview-request-received:' || r.id, 'interview-request:' || r.id || ':' || e.to_email)
+    join hub.applications a on a.id = r.application_id join hub_auth.users u on u.id = a.applicant_user_id
+    where u.email = ${email}`;
+  const choices = await sql<{ name: string }[]>`
+    select d.name from hub.application_choices c join hub.tracks t on t.id = c.track_id join hub.departments d on d.id = t.department_id
+    join hub.applications a on a.id = c.application_id join hub_auth.users u on u.id = a.applicant_user_id where u.email = ${email} order by c.rank`;
   await sql.end();
+  expect(emails.map((e) => `${e.template} → ${e.to_email}`).sort()).toEqual([
+    `interview.request_received → ${email}`, "interview.request_team → president@example.org", "interview.request_team → team@example.org",
+  ]);
   expect(choices.map((c) => c.name)).toEqual(["Curriculum Design", "Tutoring & Mentoring"]);
 });
 
 test("an applicant aged 13 to 17 must give a parent or guardian contact", async ({ page }) => {
-  const email = `e2e.teen.${Date.now()}@${DOMAIN}`;
-  await page.goto("/start");
-  await page.getByLabel("13 to 17").check();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await signIn(page, email, "");
-  await expect(page).toHaveURL(/\/portal\/welcome/);
+  await signUp(page, `e2e.teen.${Date.now()}@${DOMAIN}`, "13 to 17");
   await page.getByLabel("First name").fill("Sky");
   await page.getByLabel("Last name").fill("Ito");
   await page.getByLabel(/I've read the privacy notice/).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL(/\/portal\/welcome/);
   await expect(page.locator("#guardian_name-error")).toBeVisible();
-
   await page.getByLabel("Their name").fill("Robin Ito");
   await page.getByLabel("Their email").fill(`guardian.e2e.${Date.now()}@${DOMAIN}`);
   await page.getByLabel(/I've read the privacy notice/).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL(/\/portal(\?|$)/);
+});
+
+test("a wrong email or password says it's invalid, and repeated guessing is locked out", async ({ page }) => {
+  await resetRateLimits();
+  await page.goto("/sign-in");
+  // Each attempt waits for its own answer (the form clears the password when the server replies).
+  const attempt = async (email: string, password: string) => {
+    await page.getByLabel("Email address").fill(email);
+    await page.getByLabel("Password", { exact: true }).fill(password);
+    await page.getByRole("button", { name: "Continue" }).click();
+    await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
+  };
+  await attempt(`devon@${DOMAIN}`, "not-the-password");
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  await attempt(`nobody.here@${DOMAIN}`, DEMO_ACCOUNT_PASSWORD);
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  for (let i = 0; i < 11; i++) await attempt(`blake@${DOMAIN}`, `guess-${i}`);
+  await expect(page.getByText("Too many sign-in attempts.", { exact: false })).toBeVisible();
+  // Even the right password is refused until the window passes.
+  await attempt(`blake@${DOMAIN}`, DEMO_ACCOUNT_PASSWORD);
+  await expect(page.getByText("Too many sign-in attempts.", { exact: false })).toBeVisible();
+  await resetRateLimits();
+});
+
+test("an expired verification code is refused, and a resent code signs in", async ({ page }) => {
+  await resetRateLimits();
+  await page.goto("/sign-in");
+  await page.getByLabel("Email address").fill(`riley@${DOMAIN}`);
+  await page.getByLabel("Password", { exact: true }).fill(DEMO_ACCOUNT_PASSWORD);
+  await page.getByRole("button", { name: "Continue" }).click();
+  const first = await shownCode(page);
+  await expect(page.getByText(/Code expires in 0:\d\d/)).toBeVisible();
+  // Jump past the one-minute window.
+  const sql = adminSql();
+  await sql`update hub_auth.email_codes set expires_at = now() - interval '1 second' where email = ${`riley@${DOMAIN}`} and consumed_at is null`;
+  await sql.end();
+  await page.getByLabel("Verification code").fill(first);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page.getByText("That code has expired.", { exact: false })).toBeVisible();
+  await page.getByRole("button", { name: "Resend verification code" }).click();
+  const second = await shownCode(page);
+  expect(second).not.toBe(first);
+  await page.getByLabel("Verification code").fill(second);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(page).toHaveURL(/\/portal/);
+});
+
+test("forgot password: a code, then a new password; the old one stops working", async ({ page }) => {
+  await resetRateLimits();
+  const email = `quinn@${DOMAIN}`;
+  await page.goto("/sign-in");
+  await page.getByRole("link", { name: "Forgot your password?" }).click();
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await page.getByLabel("Verification code").fill(await shownCode(page));
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("New password", { exact: true }).fill("a brand new demo password");
+  await page.getByLabel("Confirm new password").fill("a brand new demo password");
+  await page.getByRole("button", { name: "Save new password" }).click();
+  await expect(page).toHaveURL(/\/sign-in\?reset=1/);
+  await expect(page.getByText("Your password was changed.", { exact: false })).toBeVisible();
+
+  await page.getByLabel("Email address").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(DEMO_ACCOUNT_PASSWORD);
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  await signIn(page, email, "a brand new demo password");
+  await expect(page).toHaveURL(/\/portal/);
+});
+
+test("signing up with an email that already has an account says so", async ({ page }) => {
+  await resetRateLimits();
+  await page.goto("/start");
+  await page.getByLabel("18 or older").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Email address").fill(`devon@${DOMAIN}`);
+  await page.getByLabel("Password", { exact: true }).fill("another long password");
+  await page.getByLabel("Confirm password").fill("another long password");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByText("An account with this email already exists.", { exact: false })).toBeVisible();
 });
 
 test("applicants can't open staff pages", async ({ page }) => {
@@ -101,34 +184,10 @@ test("applicants can't open staff pages", async ({ page }) => {
   expect(res.status()).not.toBe(200);
 });
 
-test("sign-in codes are rate-limited per email address", async ({ page }) => {
-  await resetRateLimits();
-  const email = `e2e.ratelimit.${Date.now()}@${DOMAIN}`;
-  for (let i = 0; i < 5; i++) {
-    await page.goto("/sign-in");
-    await page.getByLabel("Email address").fill(email);
-    await page.getByRole("button", { name: "Send me a code" }).click();
-    await expect(page.getByText(/so the code is shown here/)).toBeVisible();
-  }
-  await page.goto("/sign-in");
-  await page.getByLabel("Email address").fill(email);
-  await page.getByRole("button", { name: "Send me a code" }).click();
-  await expect(page.getByText("Too many codes were requested.", { exact: false })).toBeVisible();
-  await resetRateLimits();
-});
-
 test("submitting straight after typing the last answer saves it first", async ({ page }) => {
   const email = `e2e.quick.${Date.now()}@${DOMAIN}`;
-  await page.goto("/start");
-  await page.getByLabel("18 or older").check();
-  await page.getByRole("button", { name: "Continue" }).click();
-  await signIn(page, email, "");
-  await page.getByLabel("First name").fill("Quinn");
-  await page.getByLabel("Last name").fill("Quick");
-  await page.getByLabel(/I've read the privacy notice/).check();
-  await page.getByRole("button", { name: "Save and continue" }).click();
-  await expect(page).toHaveURL(/\/portal(\?|$)/);
-
+  await signUp(page, email);
+  await createProfile(page, "Quinn", "Quick");
   await page.goto("/portal/application");
   await page.getByRole("button", { name: "Start application" }).click();
   await page.getByLabel(/Tutoring & Mentoring/).check();

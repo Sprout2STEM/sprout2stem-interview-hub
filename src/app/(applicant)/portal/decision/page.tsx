@@ -19,7 +19,7 @@ export default async function DecisionPage() {
     return (
       <div>
         <h1 className="mb-6 text-[2rem]">Your decision</h1>
-        <EmptyState title="Decisions aren't out yet">Everyone hears at the same time. We&apos;ll email you when your decision is ready.</EmptyState>
+        <EmptyState title="No decision yet">We&apos;ll email you when your decision is ready.</EmptyState>
       </div>
     );
   }

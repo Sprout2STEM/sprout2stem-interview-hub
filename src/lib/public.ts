@@ -15,6 +15,7 @@ export interface PublicCycle {
   decision_release_at: Date | null;
   max_department_choices: number;
   choices_ranked: boolean;
+  hear_back_note: string;
 }
 
 export interface PublicTrack {
@@ -33,7 +34,7 @@ export const getPublicData = cache(async () => {
       select id, name, timezone from hub.chapters where id = hub.chapter()`;
     const cycles = await tx<PublicCycle[]>`
       select id, name, slug, description, status, opens_at, closes_at, interviews_start, interviews_end,
-             decision_release_at, max_department_choices, choices_ranked
+             decision_release_at, max_department_choices, choices_ranked, hear_back_note
       from hub.cycles where chapter_id = hub.chapter() order by opens_at nulls last`;
     const tracks = await tx<PublicTrack[]>`
       select t.id, t.cycle_id, t.name, t.description, d.name as department_name, d.description as department_description

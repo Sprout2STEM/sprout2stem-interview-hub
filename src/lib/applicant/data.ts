@@ -176,5 +176,9 @@ export function friendlyDbError(message: string): string {
   if (message.includes("not_invited")) return "You'll be able to book once you're invited to interview.";
   if (message.includes("already_booked")) return "You already have an interview booked.";
   if (message.includes("rate_limited")) return "Please wait before trying again.";
+  if (message.includes("submit your application first")) return "Submit your application before requesting an interview.";
+  if (message.includes("already been answered")) return "The recruitment team already answered your interview request.";
+  const validation = message.match(/validation: (.+)$/)?.[1];
+  if (validation && /^(tell us|choose online)/.test(validation)) return validation.charAt(0).toUpperCase() + validation.slice(1) + ".";
   return "Something went wrong. Try again, and contact the recruitment team if it keeps happening.";
 }

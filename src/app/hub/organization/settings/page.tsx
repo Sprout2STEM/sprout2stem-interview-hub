@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { approveNoticeAction, recordAdviserApprovalAction, setDataModeAction, setRetentionModeAction } from "../actions";
+import { approveNoticeAction, recordAdviserApprovalAction, setDataModeAction, setNotificationEmailsAction, setRetentionModeAction } from "../actions";
 import { ActionForm } from "@/components/action-form";
 import { Alert, Badge, Checkbox, Field, Input, PageHeader, Panel, Select } from "@/components/ui";
 import { hasRole, requireStaff } from "@/lib/auth/viewer";
@@ -18,6 +18,8 @@ export default async function SettingsPage() {
       select data_class, description, keep_days, mode from hub.retention_policies where chapter_id = hub.chapter() order by data_class`,
   }));
   const mode = (d.settings.find((s) => s.key === "data_mode")?.value as string | undefined) ?? "synthetic";
+  const notificationValue = d.settings.find((s) => s.key === "notification_emails")?.value;
+  const notificationEmails = Array.isArray(notificationValue) ? (notificationValue as string[]) : [];
   const approval = d.settings.find((s) => s.key === "adviser_launch_approval")?.value as { approved?: boolean; reference?: string; adviser?: string; recorded_at?: string } | undefined;
 
   return (
@@ -50,6 +52,14 @@ export default async function SettingsPage() {
           </ActionForm>
         </Panel>
       )}
+
+      <Panel title="Notifications" description="When an applicant requests an interview, the request is emailed to these addresses (and always appears under Interview requests).">
+        <ActionForm action={setNotificationEmailsAction} submitLabel="Save addresses">
+          <Field label="Email addresses" htmlFor="emails" hint="Up to 5, separated by commas.">
+            <Input id="emails" name="emails" defaultValue={notificationEmails.join(", ")} />
+          </Field>
+        </ActionForm>
+      </Panel>
 
       <Panel title="Privacy notices">
         <ul className="divide-y divide-line">{d.notices.map((n) => (

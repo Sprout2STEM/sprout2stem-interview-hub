@@ -72,3 +72,71 @@ test("an interviewer sees only their own work and can't open admin pages or othe
   expect(res?.status()).toBe(404);
   expect((await page.request.get("/hub/organization/deletions/tombstones")).status()).toBe(403);
 });
+
+test("the team approves an interview request, and the applicant can then choose a time", async ({ page, browser }) => {
+  // Blake's application is submitted; give it a fresh pending request (the suite runs once per browser).
+  const sql = adminSql();
+  const [blake] = await sql<{ app: string }[]>`
+    select a.id as app from hub.applications a join hub_auth.users u on u.id = a.applicant_user_id where u.email = ${`blake@${DOMAIN}`}`;
+  await sql.begin(async (tx) => {
+    await tx`set local session_replication_role = replica`;
+    await tx`delete from hub.interview_requests where application_id = ${blake!.app}`;
+    await tx`update hub.applications set stage = 'screening' where id = ${blake!.app}`;
+    await tx`insert into hub.interview_requests (chapter_id, application_id, preferred_times, format)
+             select chapter_id, id, 'Saturday mornings (synthetic)', 'online' from hub.applications where id = ${blake!.app}`;
+  });
+
+  await signInStaffWithMfa(page, `priya@${DOMAIN}`);
+  await expect(page.getByText(/interview requests? (is|are) waiting/)).toBeVisible();
+  await page.goto("/hub/requests");
+  const card = page.locator("section").filter({ hasText: "Saturday mornings (synthetic)" });
+  await expect(card).toContainText("Blake Morgan");
+  await card.getByRole("button", { name: "Approve and invite to choose a time" }).click();
+  await expect(page.getByText("Approved. The applicant was emailed", { exact: false })).toBeVisible();
+
+  const invited = await sql`select 1 from hub.outbound_emails where template = 'interview.invited' and idempotency_key = ${`invited:${blake!.app}`}`;
+  await sql.end();
+  expect(invited).toHaveLength(1);
+
+  const ctx = await browser.newContext();
+  const applicant = await ctx.newPage();
+  await signIn(applicant, `blake@${DOMAIN}`);
+  await applicant.goto("/portal/interview");
+  await expect(applicant.getByRole("heading", { name: "Choose a time" })).toBeVisible();
+  await ctx.close();
+});
+
+test("admins can change the application form: draft, add and edit questions, publish", async ({ page }) => {
+  await signInStaffWithMfa(page, `priya@${DOMAIN}`);
+  await page.goto("/hub/application-form");
+  await expect(page).toHaveURL(/\/hub\/cycles\/[0-9a-f-]+/);
+  const startDraft = page.getByRole("button", { name: "Start a new draft" });
+  if (await startDraft.isVisible()) {
+    await startDraft.click();
+    await expect(page.getByText(/^Draft version \d+$/)).toBeVisible();
+  }
+  const label = `What STEM topic would you love to teach? (e2e ${Date.now()})`;
+  const addForm = page.locator("form").filter({ has: page.locator("#label") });
+  await addForm.locator("#label").fill(label);
+  await addForm.getByLabel("Required").uncheck();
+  await addForm.getByRole("button", { name: "Add question" }).click();
+  await expect(page.getByText("Question added.")).toBeVisible();
+
+  const item = page.locator("li").filter({ hasText: label });
+  await item.getByText("Edit this question").click();
+  await item.getByLabel("Help text").fill("Any subject is fine.");
+  await item.getByRole("button", { name: "Save question" }).click();
+  await expect(page.getByText("Question saved.")).toBeVisible();
+
+  await page.getByRole("button", { name: /Publish version \d+/ }).click();
+  // The draft section goes away once it's live; the panel then says which version is live.
+  await expect(page.getByText(/Version \d+ is live/)).toBeVisible();
+  await expect(page.getByRole("button", { name: "Start a new draft" })).toBeVisible();
+
+  const sql = adminSql();
+  const [q] = await sql<{ help_text: string; required: boolean }[]>`
+    select q.help_text, q.required from hub.form_questions q join hub.form_versions v on v.id = q.form_version_id
+    where v.status = 'published' and q.label = ${label}`;
+  await sql.end();
+  expect(q).toEqual({ help_text: "Any subject is fine.", required: false });
+});

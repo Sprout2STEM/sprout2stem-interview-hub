@@ -277,3 +277,19 @@ export async function runJobsNowAction(): Promise<S> {
   revalidatePath("/hub/organization/health");
   return { error: null, ok: `Jobs ran: ${r.emails.sent} sent, ${r.emails.manual} waiting for manual sending, ${r.released} releases, ${r.reminders} reminders.` };
 }
+
+export async function setNotificationEmailsAction(_prev: S, form: FormData): Promise<S> {
+  const viewer = await requireStaff({ roles: ["super_admin", "president"] });
+  const raw = String(form.get("emails") ?? "");
+  const emails = raw.split(/[\s,;]+/).map((e) => e.trim().toLowerCase()).filter(Boolean);
+  if (emails.length > 5) return { error: "Add up to 5 addresses." };
+  const bad = emails.find((e) => !z.email().safeParse(e).success);
+  if (bad) return { error: `${bad} isn't a valid email address.` };
+  try {
+    await withStaff(viewer.userId, (tx) => tx`select hub.set_notification_emails(${emails})`);
+  } catch (e) {
+    return { error: staffError(e) };
+  }
+  revalidatePath("/hub/organization/settings");
+  return { error: null, ok: emails.length ? "Saved. New interview requests will be emailed to these addresses." : "Saved. Interview requests won't be emailed to anyone." };
+}

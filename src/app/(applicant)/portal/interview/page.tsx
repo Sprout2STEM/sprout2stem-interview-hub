@@ -1,9 +1,11 @@
 import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
-import { bookAction, cancelAction, rescheduleAction } from "./actions";
+import Link from "next/link";
+import { bookAction, cancelAction, requestInterviewAction, rescheduleAction } from "./actions";
 import { SlotPicker, type SlotOption } from "./slot-picker";
 import { ActionForm } from "@/components/action-form";
-import { Alert, Checkbox, EmptyState, KeyValue, LinkButton, Panel } from "@/components/ui";
+import { Alert, Checkbox, EmptyState, Field, KeyValue, LinkButton, Panel, Select, Textarea } from "@/components/ui";
+import type { InterviewRequest } from "@/lib/applicant/portal";
 import { getPortalState } from "@/lib/applicant/portal";
 import { requireApplicant } from "@/lib/auth/viewer";
 import { withApplicant } from "@/lib/db/context";
@@ -29,9 +31,17 @@ export default async function InterviewPage() {
 
   if (!application || !["interview_invited", "interview_scheduled", "interview_completed", "decision_released"].includes(status ?? "")) {
     return (
-      <div>
-        <h1 className="mb-6 text-[2rem]">Your interview</h1>
-        <EmptyState title="No interview yet">We&apos;ll email you if you&apos;re invited to interview. You&apos;ll choose a time here.</EmptyState>
+      <div className="space-y-6">
+        <h1 className="text-[2rem]">Your interview</h1>
+        {!application || application.status === "draft" ? (
+          <EmptyState title="Finish your application first">
+            Submit your application, then come back here to request an interview. <Link href="/portal/application">Go to your application</Link>
+          </EmptyState>
+        ) : application.status === "withdrawn" ? (
+          <EmptyState title="Application withdrawn">You withdrew your application, so there&apos;s no interview to request.</EmptyState>
+        ) : (
+          <RequestSection request={state.request} hearBack={state.cycle?.hear_back_note} tz={tz} />
+        )}
       </div>
     );
   }
@@ -109,6 +119,43 @@ export default async function InterviewPage() {
       )}
 
       {status === "interview_completed" && <Alert tone="info" title="Thanks for interviewing">Everyone hears back at the same time. We&apos;ll email you when your decision is ready.</Alert>}
+    </div>
+  );
+}
+
+const FORMAT_LABEL = { online: "Online (Google Meet)", in_person: "In person", either: "Either is fine" } as const;
+
+function RequestSection({ request, hearBack, tz }: { request: InterviewRequest | null; hearBack?: string; tz: string }) {
+  if (request?.status === "declined") {
+    return (
+      <Alert tone="info" title="About your interview request">
+        We aren&apos;t able to offer you an interview this round.{request.decision_note && <> A note from the team: {request.decision_note}</>}
+      </Alert>
+    );
+  }
+  return (
+    <div className="space-y-6">
+      {request && (
+        <Alert tone="success" title={`Interview request sent ${formatDateTime(request.created_at, tz)}`}>
+          The recruitment team will review your application and email you when you can choose a time. {hearBack}
+        </Alert>
+      )}
+      <Panel title={request ? "Change your request" : "Request an interview"}
+        description={request ? "You can update your availability until the team answers." : "Your application is submitted. Tell us when you're free and we'll get back to you."}>
+        <ActionForm action={requestInterviewAction} submitLabel={request ? "Update my request" : "Send interview request"}>
+          <Field label="When are you available?" htmlFor="preferred_times" hint="For example: weekday evenings after 5 PM, or Saturday mornings.">
+            <Textarea id="preferred_times" name="preferred_times" required maxLength={1000} className="min-h-24" defaultValue={request?.preferred_times} />
+          </Field>
+          <Field label="How would you like to interview?" htmlFor="format">
+            <Select id="format" name="format" defaultValue={request?.format ?? "either"} className="max-w-xs">
+              {Object.entries(FORMAT_LABEL).map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+            </Select>
+          </Field>
+          <Field label="Anything else we should know?" htmlFor="notes" optional hint="For example: accommodations, or a time you definitely can't do.">
+            <Textarea id="notes" name="notes" maxLength={1000} className="min-h-20" defaultValue={request?.notes ?? ""} />
+          </Field>
+        </ActionForm>
+      </Panel>
     </div>
   );
 }

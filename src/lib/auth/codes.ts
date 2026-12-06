@@ -5,36 +5,47 @@ import { hashCode, safeEqual, sixDigitCode } from "@/lib/crypto";
 import { authSql, defaultChapterId, withJobs } from "@/lib/db/context";
 import { emailBudget } from "@/lib/email/queue";
 import { sendEmail } from "@/lib/email/provider";
-import { signInCode } from "@/lib/email/templates";
+import { verificationCode } from "@/lib/email/templates";
 import { allow } from "./rate-limit";
 
-export const CODE_TTL_MINUTES = 10;
+export type CodePurpose = "sign_in" | "sign_up" | "password_reset" | "step_up";
+
+/** Sign-in, sign-up and password-reset codes last one minute; the account-deletion check, ten. */
+export const CODE_TTL_SECONDS: Record<CodePurpose, number> = { sign_in: 60, sign_up: 60, password_reset: 60, step_up: 600 };
 export const MAX_ATTEMPTS = 5;
 
 export type RequestCodeResult =
-  | { ok: true; devCode?: string }
+  | { ok: true; devCode?: string; expiresAt: number }
   | { ok: false; reason: "rate_limited" | "email_unavailable" | "budget_exhausted" };
+
+export type VerifyCodeResult = { ok: true } | { ok: false; reason: "invalid" | "expired" | "locked" };
 
 export function normalizeEmail(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
 /**
- * Creates a single-use sign-in code. The plaintext code is never stored: only an HMAC is kept,
- * and the email itself is sent directly (not left in the outbox) so staff can never read codes.
+ * Creates a single-use code and emails it. The plaintext code is never stored: only an HMAC is kept,
+ * and the email is sent directly (not left in the outbox) so staff can never read codes. A new code
+ * replaces any earlier unused one for the same purpose.
  */
-export async function requestSignInCode(rawEmail: string, clientKey: string, purpose: "sign_in" | "step_up" = "sign_in"): Promise<RequestCodeResult> {
+export async function requestEmailCode(rawEmail: string, clientKey: string, purpose: CodePurpose): Promise<RequestCodeResult> {
   const email = normalizeEmail(rawEmail);
-  const okEmail = await allow(`code:email:${email}`, 5, 3600);
-  const okClient = await allow(`code:client:${clientKey}`, 20, 3600);
+  const okEmail = await allow(`code:email:${email}`, 10, 3600);
+  const okClient = await allow(`code:client:${clientKey}`, 30, 3600);
   if (!okEmail || !okClient) return { ok: false, reason: "rate_limited" };
 
   const code = sixDigitCode();
-  await authSql()`
+  const ttl = CODE_TTL_SECONDS[purpose];
+  const sql = authSql();
+  await sql`update hub_auth.email_codes set consumed_at = now() where email = ${email} and purpose = ${purpose} and consumed_at is null`;
+  const [row] = await sql<{ expires_at: Date }[]>`
     insert into hub_auth.email_codes (email, purpose, code_hash, expires_at)
-    values (${email}, ${purpose}, ${hashCode(email, code)}, now() + make_interval(mins => ${CODE_TTL_MINUTES}))`;
+    values (${email}, ${purpose}, ${hashCode(email, code)}, now() + make_interval(secs => ${ttl}))
+    returning expires_at`;
+  const expiresAt = row!.expires_at.getTime();
 
-  if (await canShowSignInCodes()) return { ok: true, devCode: code };
+  if (await canShowSignInCodes(email)) return { ok: true, devCode: code, expiresAt };
   if (config().EMAIL_PROVIDER === "manual") return { ok: false, reason: "email_unavailable" };
 
   const chapterId = await defaultChapterId();
@@ -43,13 +54,13 @@ export async function requestSignInCode(rawEmail: string, clientKey: string, pur
     const b = await emailBudget(tx);
     if (b.sentToday >= b.dailyLimit || b.sentMonth >= b.monthlyLimit) return false;
     // Record the send for budget accounting WITHOUT the code itself.
-    await tx`select hub.enqueue_email(${email}, null, 'auth.code', 'Sign-in code', '(sign-in code — content not stored)', 0, ${key}, now())`;
+    await tx`select hub.enqueue_email(${email}, null, 'auth.code', 'Verification code', '(verification code — content not stored)', 0, ${key}, now())`;
     await tx`update hub.outbound_emails set status = 'sending' where idempotency_key = ${key}`;
     return true;
   });
   if (!budgetOk) return { ok: false, reason: "budget_exhausted" };
 
-  const rendered = signInCode(code);
+  const rendered = verificationCode(code, purpose, ttl);
   const res = await sendEmail({ to: email, subject: rendered.subject, text: rendered.text, idempotencyKey: key });
   await withJobs(chapterId, async (tx) => {
     if (res.status === "sent") {
@@ -58,12 +69,11 @@ export async function requestSignInCode(rawEmail: string, clientKey: string, pur
       await tx`update hub.outbound_emails set status = 'failed', last_error = ${res.status === "failed" ? res.error : "not sent"} where idempotency_key = ${key}`;
     }
   });
-  return res.status === "sent" ? { ok: true } : { ok: false, reason: "email_unavailable" };
+  return res.status === "sent" ? { ok: true, expiresAt } : { ok: false, reason: "email_unavailable" };
 }
 
-export type VerifyResult = { ok: true; userId: string; email: string; created: boolean } | { ok: false; reason: "invalid" | "expired" | "locked" };
-
-export async function verifySignInCode(rawEmail: string, rawCode: string, purpose: "sign_in" | "step_up" = "sign_in"): Promise<VerifyResult> {
+/** Checks the newest unused code for this email and purpose, and uses it up if it matches. */
+export async function verifyEmailCode(rawEmail: string, rawCode: string, purpose: CodePurpose): Promise<VerifyCodeResult> {
   const email = normalizeEmail(rawEmail);
   const code = rawCode.replace(/\D/g, "");
   const sql = authSql();
@@ -81,16 +91,20 @@ export async function verifySignInCode(rawEmail: string, rawCode: string, purpos
     return { ok: false, reason: row.attempts + 1 >= MAX_ATTEMPTS ? "locked" : "invalid" };
   }
   const consumed = await sql`update hub_auth.email_codes set consumed_at = now() where id = ${row.id} and consumed_at is null returning id`;
-  if (consumed.length === 0) return { ok: false, reason: "invalid" };
+  return consumed.length ? { ok: true } : { ok: false, reason: "invalid" };
+}
 
-  const existing = await sql<{ id: string; disabled_at: Date | null }[]>`select id, disabled_at from hub_auth.users where email = ${email}`;
-  if (existing[0]) {
-    if (existing[0].disabled_at) return { ok: false, reason: "locked" };
-    return { ok: true, userId: existing[0].id, email, created: false };
-  }
-  if (purpose === "step_up") return { ok: false, reason: "invalid" };
-  const [created] = await sql<{ id: string }[]>`insert into hub_auth.users (email) values (${email}) on conflict (email) do update set email = excluded.email returning id`;
-  return { ok: true, userId: created!.id, email, created: true };
+/** Account-deletion check for a signed-in applicant (a fresh code to their own email). */
+export async function requestSignInCode(rawEmail: string, clientKey: string, purpose: "step_up" = "step_up"): Promise<RequestCodeResult> {
+  return requestEmailCode(rawEmail, clientKey, purpose);
+}
+
+export async function verifySignInCode(rawEmail: string, rawCode: string, purpose: "step_up" = "step_up"): Promise<{ ok: true; userId: string } | { ok: false; reason: "invalid" | "expired" | "locked" }> {
+  const res = await verifyEmailCode(rawEmail, rawCode, purpose);
+  if (!res.ok) return res;
+  const [u] = await authSql()<{ id: string; disabled_at: Date | null }[]>`select id, disabled_at from hub_auth.users where email = ${normalizeEmail(rawEmail)}`;
+  if (!u || u.disabled_at) return { ok: false, reason: "invalid" };
+  return { ok: true, userId: u.id };
 }
 
 export async function ensureUser(rawEmail: string): Promise<string> {

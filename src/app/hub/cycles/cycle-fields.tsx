@@ -2,7 +2,7 @@ import { Checkbox, Field, Input, Select, Textarea } from "@/components/ui";
 
 export interface CycleValues {
   name?: string; description?: string; opens_at?: string; closes_at?: string; interviews_start?: string; interviews_end?: string; decision_release_at?: string;
-  max_department_choices?: number; choices_ranked?: boolean; interview_structure?: string; screening_enabled?: boolean; min_interviewers?: number;
+  max_department_choices?: number; hear_back_note?: string; choices_ranked?: boolean; interview_structure?: string; screening_enabled?: boolean; min_interviewers?: number;
   interview_minutes?: number; reschedule_limit?: number; reschedule_cutoff_hours?: number;
 }
 
@@ -14,18 +14,21 @@ export function CycleFields({ v = {} }: { v?: CycleValues }) {
         <Field label="Name" htmlFor="name"><Input id="name" name="name" defaultValue={v.name} required /></Field>
         <Field label="Description for applicants" htmlFor="description" optional><Textarea id="description" name="description" defaultValue={v.description} className="min-h-16" /></Field>
       </div>
+      <Field label="When applicants will hear back" htmlFor="hear_back_note" hint="Shown on the home page and in every applicant's portal.">
+        <Input id="hear_back_note" name="hear_back_note" maxLength={500} defaultValue={v.hear_back_note ?? "We'll email you after your interview, usually within two weeks."} />
+      </Field>
       <fieldset className="grid gap-4 sm:grid-cols-3">
         <legend className="mb-2 font-bold">Dates (chapter time zone)</legend>
         <Field label="Applications open" htmlFor="opens_at"><Input id="opens_at" name="opens_at" type="datetime-local" defaultValue={v.opens_at} /></Field>
         <Field label="Applications close" htmlFor="closes_at"><Input id="closes_at" name="closes_at" type="datetime-local" defaultValue={v.closes_at} /></Field>
-        <Field label="Decisions released" htmlFor="decision_release_at"><Input id="decision_release_at" name="decision_release_at" type="datetime-local" defaultValue={v.decision_release_at} /></Field>
+        <Field label="Target decision date" htmlFor="decision_release_at" optional hint="For the team only; applicants don't see it."><Input id="decision_release_at" name="decision_release_at" type="datetime-local" defaultValue={v.decision_release_at} /></Field>
         <Field label="Interviews start" htmlFor="interviews_start"><Input id="interviews_start" name="interviews_start" type="datetime-local" defaultValue={v.interviews_start} /></Field>
         <Field label="Interviews end" htmlFor="interviews_end"><Input id="interviews_end" name="interviews_end" type="datetime-local" defaultValue={v.interviews_end} /></Field>
       </fieldset>
       <fieldset className="grid gap-4 sm:grid-cols-3">
         <legend className="mb-2 font-bold">Structure</legend>
         <Field label="Departments an applicant can choose" htmlFor="max_department_choices">
-          <Select id="max_department_choices" name="max_department_choices" defaultValue={String(v.max_department_choices ?? 2)}>{[1, 2, 3].map((n) => <option key={n}>{n}</option>)}</Select>
+          <Input id="max_department_choices" name="max_department_choices" type="number" min={1} max={10} defaultValue={v.max_department_choices ?? 4} />
         </Field>
         <Field label="Interview structure" htmlFor="interview_structure" hint="Combined keeps video and interviewer load lowest.">
           <Select id="interview_structure" name="interview_structure" defaultValue={v.interview_structure ?? "combined"}>

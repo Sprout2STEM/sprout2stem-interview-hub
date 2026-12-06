@@ -19,7 +19,8 @@ const cycleFields = z.object({
   name: z.string().trim().min(3, "Enter a name.").max(120),
   description: z.string().trim().max(1000).optional().default(""),
   opens_at: optDate, closes_at: optDate, interviews_start: optDate, interviews_end: optDate, decision_release_at: optDate,
-  max_department_choices: z.coerce.number().int().min(1).max(3),
+  max_department_choices: z.coerce.number().int().min(1).max(10),
+  hear_back_note: z.string().trim().min(1, "Tell applicants when they'll hear back.").max(500).optional(),
   choices_ranked: z.string().optional().transform((v) => v === "on"),
   interview_structure: z.enum(["combined", "per_department"]),
   screening_enabled: z.string().optional().transform((v) => v === "on"),
@@ -76,6 +77,7 @@ export async function updateCycleAction(_prev: S, form: FormData): Promise<S> {
         screening_enabled = ${d.screening_enabled}, min_interviewers = ${d.min_interviewers}, interview_minutes = ${d.interview_minutes},
         reschedule_limit = ${d.reschedule_limit}, reschedule_cutoff_hours = ${d.reschedule_cutoff_hours}
         where id = ${id.data}`;
+      if (d.hear_back_note) await tx`update hub.cycles set hear_back_note = ${d.hear_back_note} where id = ${id.data}`;
       await tx`select hub.audit('cycle.updated', 'cycle', ${id.data}, ${tx.json({ min_interviewers: d.min_interviewers })})`;
     });
   } catch (e) {
@@ -240,4 +242,32 @@ export async function publishFormAction(_prev: S, form: FormData): Promise<S> {
   }
   revalidatePath(`/hub/cycles/${p.data.cycle_id}`);
   return { error: null, ok: "Form published. Existing applications keep the version they started with." };
+}
+
+export async function updateQuestionAction(_prev: S, form: FormData): Promise<S> {
+  const viewer = await requireStaff({ roles: ["president", "coordinator", "department_lead"] });
+  const p = z.object({
+    cycle_id: z.uuid(), id: z.uuid(), track_id: z.uuid().optional().or(z.literal("")),
+    kind: z.enum(["short_text", "long_text", "single_choice", "multi_choice", "yes_no", "url"]),
+    label: z.string().trim().min(3, "Write the question.").max(500), help_text: z.string().trim().max(500).optional().default(""),
+    required: z.string().optional().transform((v) => v === "on"),
+    options: z.string().optional().default(""), max_length: z.coerce.number().int().min(1).max(10000).optional().or(z.literal("")),
+    position: z.coerce.number().int().min(1).max(999),
+  }).safeParse(Object.fromEntries(form));
+  if (!p.success) return { error: p.error.issues[0]!.message };
+  const d = p.data;
+  const options = d.options.split(/\n|,/).map((o) => o.trim()).filter(Boolean).slice(0, 20);
+  if ((d.kind === "single_choice" || d.kind === "multi_choice") && options.length < 2) return { error: "Add at least two options, one per line." };
+  try {
+    const rows = await withStaff(viewer.userId, (tx) =>
+      tx`update hub.form_questions set track_id = ${d.track_id || null}, position = ${d.position}, kind = ${d.kind}, label = ${d.label},
+           help_text = ${d.help_text}, required = ${d.required}, options = ${tx.json(options)},
+           max_length = ${d.max_length === "" || d.max_length === undefined ? null : d.max_length}
+         where id = ${d.id} returning id`);
+    if (!rows.length) return { error: "Question not found." };
+  } catch (e) {
+    return { error: staffError(e) };
+  }
+  revalidatePath(`/hub/cycles/${d.cycle_id}`);
+  return { error: null, ok: "Question saved." };
 }

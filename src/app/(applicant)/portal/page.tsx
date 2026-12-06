@@ -35,9 +35,15 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
       state: !application ? "current" : application.status === "draft" ? "current" : application.status === "withdrawn" ? "stopped" : "done",
     },
     {
-      title: "Review",
-      detail: status === "under_review" ? "The recruitment team is reading applications" : undefined,
-      state: status === "under_review" ? "current" : ["interview_invited", "interview_scheduled", "interview_completed", "decision_released"].includes(status ?? "") ? "done" : "upcoming",
+      title: "Interview request",
+      detail:
+        status !== "under_review" ? (state.request?.status === "approved" ? "Approved" : undefined) :
+        !state.request ? "Request an interview when you're ready" :
+        state.request.status === "declined" ? "Not offered this round" :
+        <>Sent {formatDate(state.request.created_at, tz)}. We&apos;ll email you when you can choose a time.</>,
+      state:
+        status === "under_review" ? (state.request?.status === "declined" ? "stopped" : "current") :
+        ["interview_invited", "interview_scheduled", "interview_completed", "decision_released"].includes(status ?? "") ? "done" : "upcoming",
     },
     {
       title: "Interview",
@@ -49,7 +55,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
     },
     {
       title: "Decision",
-      detail: status === "decision_released" ? "Ready to view" : pub.cycles[0]?.decision_release_at ? `Released together on ${formatDate(pub.cycles[0].decision_release_at, tz)}` : undefined,
+      detail: status === "decision_released" ? "Ready to view" : state.cycle?.hear_back_note,
       state: status === "decision_released" ? "done" : "upcoming",
     },
   ];
@@ -113,10 +119,22 @@ function NextStep({ state, openCycleExists, tz }: { state: Awaited<ReturnType<ty
         </div>
       );
     case "under_review":
+      if (!state.request) {
+        return (
+          <div className="mt-2 space-y-3">
+            <p className="text-lg font-semibold">Request an interview</p>
+            <p className="text-ink-2">Your application is submitted. Tell us when you&apos;re free and the recruitment team will get back to you.</p>
+            <LinkButton href="/portal/interview">Request an interview</LinkButton>
+          </div>
+        );
+      }
+      if (state.request.status === "declined") {
+        return <p className="mt-2 text-ink-2">We aren&apos;t able to offer you an interview this round. Thank you for applying, and we hope you&apos;ll apply again.</p>;
+      }
       return (
         <div className="mt-2 space-y-2">
-          <p className="text-lg font-semibold">We&apos;re reviewing applications</p>
-          <p className="text-ink-2">You don&apos;t need to do anything right now. We&apos;ll email you if you&apos;re invited to interview.</p>
+          <p className="text-lg font-semibold">Interview request sent</p>
+          <p className="text-ink-2">The recruitment team is reviewing your application. We&apos;ll email you when you can choose an interview time. {state.cycle?.hear_back_note}</p>
           {state.cycle?.closes_at && new Date(state.cycle.closes_at).getTime() > requestNow() && (
             <p className="text-ink-2">You can still <Link href="/portal/application">edit your answers</Link> until {formatDate(state.cycle.closes_at, tz)}.</p>
           )}
@@ -147,7 +165,7 @@ function NextStep({ state, openCycleExists, tz }: { state: Awaited<ReturnType<ty
       return (
         <div className="mt-2 space-y-2">
           <p className="text-lg font-semibold">Thanks for interviewing</p>
-          <p className="text-ink-2">Every applicant hears back at the same time. We&apos;ll email you when your decision is ready.</p>
+          <p className="text-ink-2">{state.cycle?.hear_back_note ?? "We'll email you when your decision is ready."}</p>
         </div>
       );
     case "decision_released":

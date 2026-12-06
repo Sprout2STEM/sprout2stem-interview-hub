@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   addQuestionAction, addTrackAction, approveCycleAction, deleteQuestionAction, newFormVersionAction,
-  publishFormAction, setStatusAction, updateCycleAction,
+  publishFormAction, setStatusAction, updateCycleAction, updateQuestionAction,
 } from "../actions";
 import { CycleFields } from "../cycle-fields";
 import { ActionForm } from "@/components/action-form";
@@ -29,7 +29,7 @@ export default async function CycleDetailPage({ params }: { params: Promise<{ id
       id: string; name: string; description: string; status: string; opens_at: Date | null; closes_at: Date | null;
       interviews_start: Date | null; interviews_end: Date | null; decision_release_at: Date | null; max_department_choices: number;
       choices_ranked: boolean; interview_structure: string; screening_enabled: boolean; min_interviewers: number; interview_minutes: number;
-      reschedule_limit: number; reschedule_cutoff_hours: number; approved_at: Date | null;
+      reschedule_limit: number; reschedule_cutoff_hours: number; approved_at: Date | null; hear_back_note: string;
     }[]>`select * from hub.cycles where id = ${id}`;
     if (!cycle) return null;
     const [chapter] = await tx<{ timezone: string; mode: string | null; approved: boolean | null }[]>`
@@ -112,6 +112,7 @@ export default async function CycleDetailPage({ params }: { params: Promise<{ id
             )}
           </Panel>
 
+          <div id="application-form" className="scroll-mt-6" />
           <Panel title="Application form" description={published ? `Version ${published.version} is live${published.applications ? ` · ${published.applications} applications use it` : ""}. Published versions never change; edits go into a new draft.` : "No version is published yet."}
             actions={manager && !draft && published && <ActionForm action={newFormVersionAction} submitLabel="Start a new draft" variant="secondary" className="contents" hidden={{ cycle_id: cycle.id }} />}>
             {d.questions.length === 0 ? <p className="mb-4 text-ink-3">No questions yet.</p> : (
@@ -123,6 +124,27 @@ export default async function CycleDetailPage({ params }: { params: Promise<{ id
                       <p className="text-sm text-ink-3">{KINDS.find(([k]) => k === q.kind)?.[1]} · {q.department ? `${q.department} applicants only` : "Everyone"}{q.options.length > 0 && ` · ${q.options.join(", ")}`}</p>
                     </div>
                     {draft && <ActionForm action={deleteQuestionAction} submitLabel="Remove" variant="quiet" className="contents" hidden={{ cycle_id: cycle.id, id: q.id }} />}
+                    {draft && (
+                      <details className="w-full">
+                        <summary className="cursor-pointer text-sm font-semibold text-sky">Edit this question</summary>
+                        <div className="mt-3">
+                          <ActionForm action={updateQuestionAction} submitLabel="Save question" variant="secondary" hidden={{ cycle_id: cycle.id, id: q.id }}>
+                            <Field label="Question" htmlFor={`label-${q.id}`}><Input id={`label-${q.id}`} name="label" defaultValue={q.label} /></Field>
+                            <div className="grid gap-3 sm:grid-cols-3">
+                              <Field label="Answer type" htmlFor={`kind-${q.id}`}><Select id={`kind-${q.id}`} name="kind" defaultValue={q.kind}>{KINDS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</Select></Field>
+                              <Field label="Who sees it" htmlFor={`track-${q.id}`}><Select id={`track-${q.id}`} name="track_id" defaultValue={q.track_id ?? ""}><option value="">Everyone</option>{d.tracks.map((t) => <option key={t.id} value={t.id}>{t.department} applicants</option>)}</Select></Field>
+                              <Field label="Position" htmlFor={`pos-${q.id}`}><Input id={`pos-${q.id}`} name="position" type="number" min={1} defaultValue={q.position} /></Field>
+                            </div>
+                            <Field label="Help text" htmlFor={`help-${q.id}`} optional><Input id={`help-${q.id}`} name="help_text" defaultValue={q.help_text} /></Field>
+                            <div className="grid gap-3 sm:grid-cols-2">
+                              <Field label="Options" htmlFor={`opts-${q.id}`} hint="For choice questions: one per line." optional><Textarea id={`opts-${q.id}`} name="options" className="min-h-20" defaultValue={q.options.join("\n")} /></Field>
+                              <Field label="Character limit" htmlFor={`max-${q.id}`} optional><Input id={`max-${q.id}`} name="max_length" type="number" min={1} max={10000} defaultValue={q.max_length ?? ""} /></Field>
+                            </div>
+                            <Checkbox name="required" defaultChecked={q.required} label="Required" />
+                          </ActionForm>
+                        </div>
+                      </details>
+                    )}
                   </li>
                 ))}
               </ol>

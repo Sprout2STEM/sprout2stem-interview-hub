@@ -66,7 +66,7 @@ export async function submitApplicationAction(applicationId: string): Promise<Ac
   }
   revalidatePath("/portal");
   revalidatePath("/portal/application");
-  return { error: null, ok: "Your application is submitted." };
+  return { error: null, ok: "Your application is submitted. Next, request an interview and tell us when you're free." };
 }
 
 export async function withdrawApplicationAction(_prev: ActionState, form: FormData): Promise<ActionState> {

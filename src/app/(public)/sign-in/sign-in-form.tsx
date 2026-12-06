@@ -1,48 +1,41 @@
 "use client";
 
+import Link from "next/link";
 import { useActionState } from "react";
+import { signInAction, type SignInState } from "./actions";
+import { CodeStep } from "@/components/code-step";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Checkbox, Field, Input } from "@/components/ui";
-import { signInAction, type SignInState } from "./actions";
 
-const initial: SignInState = { step: "email", email: "", error: null };
+const initial: SignInState = { step: "password", email: "", error: null };
 
-export function SignInForm({ next }: { next: string }) {
+export function SignInForm({ next, notice }: { next: string; notice?: string }) {
   const [state, action] = useActionState(signInAction, initial);
 
-  if (state.step === "email") {
+  if (state.step === "code") {
     return (
-      <form action={action} className="space-y-5" noValidate>
-        <input type="hidden" name="intent" value="request" />
-        <Field label="Email address" htmlFor="email" error={state.error}>
-          <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={state.email}
-            aria-invalid={!!state.error} aria-describedby={state.error ? "email-error" : undefined} />
-        </Field>
-        <SubmitButton pendingLabel="Sending code…">Send me a code</SubmitButton>
-      </form>
+      <CodeStep action={action} email={state.email} expiresAt={state.expiresAt} devCode={state.devCode} notice={state.notice}
+        error={state.error} submitLabel="Sign in" hidden={{ next }}
+        extra={<Checkbox name="remember" label="Remember this device for 14 days" hint="Leave unchecked on shared or school computers." />} />
     );
   }
 
   return (
-    <form action={action} className="space-y-5">
-      <input type="hidden" name="intent" value="verify" />
-      <input type="hidden" name="email" value={state.email} />
-      <input type="hidden" name="next" value={next} />
-      {state.notice && <Alert tone="info">{state.notice}</Alert>}
-      {state.devCode && (
-        <Alert tone="warning" title="Demonstration sign-in code">
-          This is a demonstration with invented data and it doesn&apos;t send email, so the code is shown here: <strong className="tracking-widest">{state.devCode}</strong>
-        </Alert>
-      )}
-      <Field label="6-digit code" htmlFor="code" hint={`Sent to ${state.email}`} error={state.error}>
-        <Input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9 ]*" maxLength={7} required autoFocus
-          className="max-w-48 text-lg tracking-[0.3em]" aria-invalid={!!state.error} aria-describedby={state.error ? "code-error" : undefined} />
+    <form action={action} className="space-y-5" noValidate>
+      <input type="hidden" name="intent" value="password" />
+      {notice && <Alert tone="success">{notice}</Alert>}
+      {state.error && <Alert tone="danger">{state.error}</Alert>}
+      <Field label="Email address" htmlFor="email">
+        <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={state.email} />
       </Field>
-      <Checkbox name="remember" label="Remember this device for 14 days" hint="Leave unchecked on shared or school computers." />
-      <div className="flex flex-wrap items-center gap-3">
-        <SubmitButton pendingLabel="Checking…">Sign in</SubmitButton>
-        <a href={`/sign-in${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="text-sm">Use a different email</a>
+      <Field label="Password" htmlFor="password">
+        <Input id="password" name="password" type="password" autoComplete="current-password" required />
+      </Field>
+      <div className="flex flex-wrap items-center gap-4">
+        <SubmitButton pendingLabel="Checking…">Continue</SubmitButton>
+        <Link href="/forgot-password" className="text-sm">Forgot your password?</Link>
       </div>
+      <p className="text-ink-2">New here? <Link href="/start">Create an account</Link></p>
     </form>
   );
 }

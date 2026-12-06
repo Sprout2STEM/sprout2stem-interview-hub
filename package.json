@@ -24,6 +24,8 @@
     "keys:rotate-field": "tsx --conditions=react-server scripts/rotate-field-key.ts",
     "hosted:setup": "tsx --conditions=react-server scripts/hosted-setup.ts",
     "hosted:totp": "tsx scripts/demo-totp.ts",
+    "hosted:set-leader": "tsx --conditions=react-server scripts/hosted-set-leader.ts",
+    "demo:passwords": "tsx --conditions=react-server scripts/set-demo-passwords.ts",
     "jobs:tick": "tsx --conditions=react-server scripts/jobs-tick.ts",
     "backup:keygen": "tsx --conditions=react-server scripts/backup-keygen.ts",
     "backup:create": "tsx --conditions=react-server scripts/backup-create.ts",

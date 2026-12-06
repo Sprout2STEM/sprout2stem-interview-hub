@@ -23,6 +23,16 @@ export interface ApplicantDecision {
   respond_by: Date | null;
 }
 
+export interface InterviewRequest {
+  id: string;
+  status: "pending" | "approved" | "declined";
+  preferred_times: string;
+  format: "online" | "in_person" | "either";
+  notes: string | null;
+  decision_note: string | null;
+  created_at: Date;
+}
+
 export interface PortalState {
   profile: Profile;
   application: ApplicationRow | null;
@@ -31,9 +41,10 @@ export interface PortalState {
   interview: ApplicantInterview | null;
   pastInterviews: number;
   decision: ApplicantDecision | null;
+  request: InterviewRequest | null;
   unread: number;
   deletionPending: boolean;
-  cycle: { name: string; closes_at: Date | null; reschedule_limit: number; reschedule_cutoff_hours: number } | null;
+  cycle: { name: string; closes_at: Date | null; reschedule_limit: number; reschedule_cutoff_hours: number; hear_back_note: string } | null;
 }
 
 export async function getPortalState(userId: string): Promise<PortalState> {
@@ -46,6 +57,7 @@ export async function getPortalState(userId: string): Promise<PortalState> {
     let pastInterviews = 0;
     let decision: ApplicantDecision | null = null;
     let cycle: PortalState["cycle"] = null;
+    let request: InterviewRequest | null = null;
     if (application) {
       const rows = await tx<ApplicantInterview[]>`
         select i.id, i.starts_at, i.ends_at, i.mode, i.status, i.reschedule_count, l.name as location_name, l.details as location_details
@@ -62,11 +74,14 @@ export async function getPortalState(userId: string): Promise<PortalState> {
         where d.application_id = ${application.id}`;
       decision = d[0] ?? null;
       const [c] = await tx<NonNullable<PortalState["cycle"]>[]>`
-        select name, closes_at, reschedule_limit, reschedule_cutoff_hours from hub.cycles where id = ${application.cycle_id}`;
+        select name, closes_at, reschedule_limit, reschedule_cutoff_hours, hear_back_note from hub.cycles where id = ${application.cycle_id}`;
       cycle = c ?? null;
+      const [r] = await tx<InterviewRequest[]>`
+        select id, status, preferred_times, format, notes, decision_note, created_at from hub.interview_requests where application_id = ${application.id}`;
+      request = r ?? null;
     }
     const [u] = await tx<{ n: number }[]>`select count(*)::int as n from hub.notifications where user_id = ${userId} and read_at is null`;
     const del = await tx`select 1 from hub.deletion_requests where subject_user_id = ${userId} and status = 'received'`;
-    return { profile, application, status, guardian: g?.s ?? "not_required", interview, pastInterviews, decision, unread: u?.n ?? 0, deletionPending: del.length > 0, cycle };
+    return { profile, application, status, guardian: g?.s ?? "not_required", interview, pastInterviews, decision, request, unread: u?.n ?? 0, deletionPending: del.length > 0, cycle };
   });
 }

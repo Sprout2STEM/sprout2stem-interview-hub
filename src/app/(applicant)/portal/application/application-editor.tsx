@@ -210,6 +210,11 @@ export function ApplicationEditor(props: {
             </div>
           )}
           {submitMsg && <div className="mt-3"><Alert tone={submitMsg.tone}>{submitMsg.text}</Alert></div>}
+          {submitMsg?.tone === "success" && (
+            <a href="/portal/interview" className="mt-3 inline-flex min-h-11 items-center rounded-[var(--radius-control)] bg-leaf px-4 font-semibold text-white no-underline hover:bg-leaf-dark">
+              Next: request an interview
+            </a>
+          )}
           <Button type="button" className="mt-4" onClick={submit} disabled={pending || choices.length === 0 || missing.length > 0}>
             {pending ? "Submitting…" : props.status === "submitted" ? "Update my submission" : "Submit application"}
           </Button>
