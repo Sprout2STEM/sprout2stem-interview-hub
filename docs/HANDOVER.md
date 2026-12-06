@@ -5,10 +5,12 @@ For whoever looks after the Interview Hub next: an officer, the next technical l
 ## Where things stand (2026-12-05)
 
 - The whole recruitment flow is built and tested locally with **synthetic data**: applications, screening, scheduling, interviews with the two-interviewer waiting room, independent scorecards, deliberation, decisions and offers, notifications, reports, organization admin, privacy requests and encrypted backups.
-- **Public demonstration (invented data only): https://sprout2stem-interview-hub.vercel.app**, on the team's Vercel Hobby plan with a free Neon database the owner created. No payment method was added anywhere; total cost so far $0. Sign-in codes appear on screen there only because the data is synthetic. Demo leader accounts need an authenticator code: `npm run hosted:totp -- priya@demo.sprout2stem.test` (secrets in `.local/hosted-demo-accounts.txt`; the demo's app secrets are in `.local/hosted-secrets.env`, so copy both to the password manager).
+- **Public demonstration (invented data only): https://sprout2stem-interview-hub.vercel.app**, on the team's Vercel Hobby plan with a free Neon database the owner created. No payment method was added anywhere; total cost so far $0. Sign-in is email + password, then a 1-minute emailed code. Invented demo accounts (`casey@demo.sprout2stem.test`, `noah@…`) use the password `sprout-demo-2026` and see their code on screen. The Super Admin and President accounts use the owners' real addresses: they set a password with "Forgot your password?" once email is connected, and also need their authenticator (`npm.cmd run -s hosted:totp -- <email>`; secrets and QR codes in `.local/`, so copy them to the password manager along with `.local/hosted-secrets.env`).
 - Tests: `npm test` (76 database, security and unit tests) and `npm run test:e2e` (41 browser tests in Edge and WebKit/Safari, at desktop, Android phone, iPhone and tablet sizes) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
 
 ## Blockers (need a person, not code)
+
+0. **Connect email** (needed for real sign-ins and team emails): turn on 2-Step Verification on the Sprout2STEM Google account, create an app password, and store it as the `SMTP_PASSWORD` Production variable in Vercel (never in chat or in the repository). Then switch `EMAIL_PROVIDER` to `smtp` and redeploy.
 
 1. **Adult adviser review:** give the adviser `docs/ADVISER_REVIEW.md` (a plain-language packet with a sign-off page). Record the approval in Organization → Privacy and launch. Required before any real applicant data.
 2. **Hosting:** written confirmation from Vercel that a student organization's non-commercial tool may use Hobby (owner check G2), or confirmed Netlify Free terms. Until then the Hub stays local. The message to send is drafted in `docs/OWNER_REQUESTS.md`.
@@ -26,7 +28,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Open http://localhost:3000. On first run it creates a local database and fills it with invented people. The accounts are listed in `.local/demo-accounts.txt`: for example `priya@demo.sprout2stem.test` is the President, `noah@…` and `maya@…` are interviewers, and `casey@…` and `devon@…` are applicants. Sign-in codes appear on screen. Leaders also need an authenticator code: `npm run dev:totp -- priya@demo.sprout2stem.test`.
+Open http://localhost:3000. On first run it creates a local database and fills it with invented people. The accounts are listed in `.local/demo-accounts.txt`: for example `priya@demo.sprout2stem.test` is the President, `noah@…` and `maya@…` are interviewers, and `casey@…` and `devon@…` are applicants. Every demo account uses the password `sprout-demo-2026`, and codes appear on screen locally. Leaders also need an authenticator code: `npm run dev:totp -- priya@demo.sprout2stem.test`.
 
 | Command | What it does |
 |---|---|

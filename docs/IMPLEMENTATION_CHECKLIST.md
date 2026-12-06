@@ -7,7 +7,9 @@ Status as of 2026-12-05. Synthetic data only. Nothing deployed and no external a
 | Area | What exists | How it was verified |
 |---|---|---|
 | Database security | Separate runtime roles with no RLS bypass, RLS forced on every table, column grants, definer workflow functions with pinned `search_path`, immutability triggers, launch gate, chapter isolation (migrations 0001–0008) | `npm test`: catalog and permission tests |
-| Sign-in | Email codes (HMAC, 10 min, 5 attempts, rate limits), sessions with idle and absolute timeouts, staff authenticator with recovery codes, confidentiality agreement, step-up for deletion, authenticator reset by President or Super Admin | Unit and database tests; e2e (wrong code refused, leaders blocked until verified, reset) |
+| Password sign-in | Email + password, 1-minute emailed code with resend, create account, forgot password, login challenge, lockout | Unit and database tests; e2e (wrong password, lockout, expired code + resend, reset, existing account) |
+| Interview requests | Applicant requests after submitting; admin Interview requests page (approve invites to choose a time, decline with note); emails to the team notification addresses and the applicant | Database tests; e2e (request journey with team emails, approval) |
+| Sign-in (earlier) | Email codes (HMAC, 10 min, 5 attempts, rate limits), sessions with idle and absolute timeouts, staff authenticator with recovery codes, confidentiality agreement, step-up for deletion, authenticator reset by President or Super Admin | Unit and database tests; e2e (wrong code refused, leaders blocked until verified, reset) |
 | Public and age screen | Landing page, age screen (under-13 stores nothing), privacy notice | e2e (nothing stored, no cookie) |
 | Applicant portal | Profile (+ guardian contact for 13–17, accommodations), guardian acknowledgment page, application with autosave and ranked departments, booking/reschedule/cancel, device check, waiting room, decision and offer response, messages, withdrawal, deletion request | e2e journey; manual browser checks |
 | Interviewer workspace | Kit, independent scorecard with required evidence, amendments, private and panel notes, attendance, Meet link, waiting room with two-interviewer rule and logged override | Database tests; e2e with three separate browsers; manual browser checks |
@@ -29,7 +31,7 @@ Status as of 2026-12-05. Synthetic data only. Nothing deployed and no external a
 | Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7, iPhone 13 (WebKit) and 768 px tablet sizes |
 | Docs | Architecture, Security, Database, Deployment, Operations runbook, Handover, Known limitations, Free-tier register | — |
 
-Latest results: `npm test` 76/76, `npm run test:e2e` 41/41 (Edge and WebKit; run twice in a row), `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
+Latest results: `npm test` 87/87, `npm run test:e2e` 51/51 (Edge, WebKit, phone, iPhone, tablet) and 24/24 in production mode, `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
 
 ## Not built
 

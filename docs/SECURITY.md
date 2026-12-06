@@ -37,10 +37,13 @@ This document describes the protections the Interview Hub has, how each one is t
 
 ### 3. Sign-in and sessions
 
-- **Passwordless email codes.** Six digits, valid 10 minutes, at most 5 attempts, stored only as an HMAC (`SESSION_PEPPER`). Rate limits: 5 codes per email per hour and 20 per client per hour, kept in the database.
+- **Password, then an emailed code.** Sign-in is email + password ("Invalid email or password." for any mismatch, with no hint which part was wrong), then a 6-digit code emailed to that address, valid **1 minute**, at most 5 attempts, stored only as an HMAC (`SESSION_PEPPER`); an expired code needs "Resend verification code". Passwords are stored only as salted scrypt hashes (N=2^17, r=8, p=1); a dummy comparison runs when an account doesn't exist so timing doesn't reveal it. Password guessing is limited to 10 tries per email (and 30 per client) per 15 minutes; codes to 10 per email and 30 per client per hour.
+- **Login challenge.** After the password step the server stores a challenge (only the hash of a random token; the token sits in an `httpOnly` cookie for 15 minutes). A code can be sent, resent or used only with that challenge, so the email code can never replace the password. Sign-up keeps the new password's hash in the challenge until the email is verified; password reset marks the challenge verified after the code and allows 10 minutes to choose a new password, then signs the account out everywhere. "Forgot password" behaves the same whether or not the account exists.
+- **Demo codes.** On the hosted demonstration, codes appear on screen only for invented `@demo.sprout2stem.test` addresses while the data mode is synthetic. Real addresses always get a real email, so nobody can use the demo screen to get into a real account.
 - **Sessions.** Random 256-bit token in an `httpOnly`, `SameSite=Lax` cookie (`__Host-hub_session` with `Secure` in production). Only an HMAC of the token is stored. Staff: 1-hour idle and 12-hour absolute timeout. Applicants: 2-hour idle, optional "remember this device" for 14 days.
 - **Staff two-step sign-in.** The President, Recruitment Coordinator, department leads and Super Admin must set up an authenticator app (RFC 6238 TOTP, secret encrypted at rest, codes can't be reused within their 30-second window, 10 attempts per 15 minutes) and get one-time recovery codes. Staff also accept a confidentiality agreement before seeing applicant data.
 - **Step-up.** Deleting an account asks for a fresh email code (valid 10 minutes).
+- **Interview requests** are written only through `hub.request_interview` (the applicant's own submitted application) and answered only through `hub.decide_interview_request` (President, coordinator, or the lead of a chosen department, without a conflict). The team notification addresses are set only through `hub.set_notification_emails` (President or Super Admin) and are invisible to applicants.
 
 ### 4. Data protection
 
