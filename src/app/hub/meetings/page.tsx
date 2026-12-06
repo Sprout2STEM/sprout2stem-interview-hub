@@ -23,7 +23,7 @@ interface Meeting {
 /**
  * Online interviews, today and coming up. Each one's meeting room is its interview page: the
  * assigned interviewers join the waiting room, start the Hub's video call, and admit the applicant
- * once two of them are there. The President and coordinator see every meeting; others see theirs.
+ * once the round's panel size is present. The President and coordinator see every meeting; others see theirs.
  */
 export default async function MeetingsPage() {
   const viewer = await requireStaff();
@@ -53,9 +53,9 @@ export default async function MeetingsPage() {
       <PageHeader title="Meetings" description="Online interviews run in the Hub's own video call. Nothing is recorded." />
       <Panel title="How a meeting works">
         <ol className="list-decimal space-y-1 pl-5 text-ink-2">
-          <li>The room opens 15 minutes before the interview. Both assigned interviewers open it and click <strong>Join the room</strong>.</li>
+          <li>The room opens 15 minutes before the interview. The assigned interviewers open it and click <strong>Join the room</strong>.</li>
           <li>Click <strong>Start the video call</strong> to see and hear each other.</li>
-          <li>When the applicant is waiting and both interviewers are in, click <strong>Admit applicant</strong>. They then join the video call from their portal.</li>
+          <li>When the applicant is waiting and enough interviewers are in (the round&apos;s <em>interviewers per panel</em>), click <strong>Admit applicant</strong>. They then join the video call from their portal.</li>
         </ol>
       </Panel>
       {meetings.length === 0 ? (

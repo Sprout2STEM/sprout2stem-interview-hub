@@ -11,6 +11,7 @@ import { requireApplicant } from "@/lib/auth/viewer";
 import { withApplicant } from "@/lib/db/context";
 import { formatDateTime, formatDay, formatTime } from "@/lib/format";
 import { getPublicData } from "@/lib/public";
+import { panelWho, panelWords } from "@/lib/panel";
 
 export const metadata: Metadata = { title: "Your interview" };
 export const dynamic = "force-dynamic";
@@ -61,7 +62,7 @@ export default async function InterviewPage() {
       {status === "interview_invited" && (
         <section aria-labelledby="choose">
           <h2 id="choose" className="text-xl">Choose a time</h2>
-          <p className="mt-1 mb-5 text-ink-2">Interviews last about 40 minutes with two student interviewers. Times are shown in {tz.replace("_", " ")} time.</p>
+          <p className="mt-1 mb-5 text-ink-2">Interviews last about 40 minutes with {panelWords(state.cycle?.min_interviewers)}. Times are shown in {tz.replace("_", " ")} time.</p>
           {options.length === 0 ? (
             <EmptyState title="No times are available right now">New times are added regularly. Check back soon, or contact the recruitment team.</EmptyState>
           ) : <SlotPicker slots={options} action={bookAction} submitLabel="Book this time" />}
@@ -87,7 +88,7 @@ export default async function InterviewPage() {
 
           <Panel title="What to expect">
             <ul className="list-disc space-y-1.5 pl-5 text-ink-2">
-              <li>Two interviewers will ask everyone in your department the same core questions, then a question about your department.</li>
+              <li>{panelWho(state.cycle?.min_interviewers)} will ask everyone in your department the same core questions, then a question about your department.</li>
               <li>There are no trick questions. Specific examples from school, clubs, jobs or home all count.</li>
               <li>You&apos;ll have time to ask your own questions at the end.</li>
               <li>The interview is not recorded.</li>

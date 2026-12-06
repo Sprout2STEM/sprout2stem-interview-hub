@@ -11,6 +11,7 @@ import { getPortalState } from "@/lib/applicant/portal";
 import { requireApplicant } from "@/lib/auth/viewer";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { getPublicData, openCycle } from "@/lib/public";
+import { panelWords } from "@/lib/panel";
 
 export const metadata: Metadata = { title: "Your portal" };
 export const dynamic = "force-dynamic";
@@ -144,7 +145,7 @@ function NextStep({ state, openCycleExists, tz }: { state: Awaited<ReturnType<ty
       return (
         <div className="mt-2 space-y-3">
           <p className="text-lg font-semibold">Choose your interview time</p>
-          <p className="text-ink-2">Pick a time that works for you. You&apos;ll meet two student interviewers for about 40 minutes.</p>
+          <p className="text-ink-2">Pick a time that works for you. You&apos;ll meet {panelWords(state.cycle?.min_interviewers)} for about 40 minutes.</p>
           <LinkButton href="/portal/interview">Choose a time</LinkButton>
         </div>
       );

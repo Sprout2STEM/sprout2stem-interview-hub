@@ -44,7 +44,7 @@ export interface PortalState {
   request: InterviewRequest | null;
   unread: number;
   deletionPending: boolean;
-  cycle: { name: string; closes_at: Date | null; reschedule_limit: number; reschedule_cutoff_hours: number; hear_back_note: string } | null;
+  cycle: { name: string; closes_at: Date | null; reschedule_limit: number; reschedule_cutoff_hours: number; hear_back_note: string; min_interviewers: number } | null;
 }
 
 export async function getPortalState(userId: string): Promise<PortalState> {
@@ -74,7 +74,7 @@ export async function getPortalState(userId: string): Promise<PortalState> {
         where d.application_id = ${application.id}`;
       decision = d[0] ?? null;
       const [c] = await tx<NonNullable<PortalState["cycle"]>[]>`
-        select name, closes_at, reschedule_limit, reschedule_cutoff_hours, hear_back_note from hub.cycles where id = ${application.cycle_id}`;
+        select name, closes_at, reschedule_limit, reschedule_cutoff_hours, hear_back_note, min_interviewers from hub.cycles where id = ${application.cycle_id}`;
       cycle = c ?? null;
       const [r] = await tx<InterviewRequest[]>`
         select id, status, preferred_times, format, notes, decision_note, created_at from hub.interview_requests where application_id = ${application.id}`;

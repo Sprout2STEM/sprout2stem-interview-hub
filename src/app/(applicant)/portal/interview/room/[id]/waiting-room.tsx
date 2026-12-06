@@ -76,8 +76,8 @@ export function WaitingRoom({ interviewId }: { interviewId: string }) {
         <p className="text-xl font-bold">{state.status === "admitted" ? "Admitted — waiting for the meeting link" : "Waiting for your interviewers"}</p>
         <p className="mt-2 text-ink-2">
           {state.present >= state.required
-            ? "Your interviewers are here and will let you in shortly."
-            : `${state.present} of ${state.required} interviewers have joined. You'll be let in once both are here.`}
+            ? (state.required === 1 ? "Your interviewer is here and will let you in shortly." : "Your interviewers are here and will let you in shortly.")
+            : `${state.present} of ${state.required} interviewer${state.required === 1 ? " has" : "s have"} joined. You'll be let in once ${state.required === 2 ? "both are" : state.required === 1 ? "they're" : "they're all"} here.`}
         </p>
       </div>
       <p className="text-sm text-ink-3">While you wait: <Link href="/portal/interview/check">test your camera and microphone</Link> (opens on this tab — come back afterwards).</p>

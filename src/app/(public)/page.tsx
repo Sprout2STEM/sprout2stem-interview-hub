@@ -3,6 +3,7 @@ import { GrowthTimeline, type TimelineStep } from "@/components/growth-timeline"
 import { LinkButton } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { getPublicData, openCycle } from "@/lib/public";
+import { panelPromise, panelWords } from "@/lib/panel";
 
 export const dynamic = "force-dynamic";
 
@@ -70,7 +71,7 @@ export default async function LandingPage() {
                   },
                   {
                     title: "Interview",
-                    detail: <>About 40 minutes with two student interviewers, online or in person.</>,
+                    detail: <>About 40 minutes with {panelWords(cycle.min_interviewers)}, online or in person.</>,
                     state: stepState(cycle.interviews_start, cycle.interviews_end),
                   },
                   {
@@ -103,7 +104,7 @@ export default async function LandingPage() {
         <div>
           <h2 id="expect-title" className="text-xl">What to expect in an interview</h2>
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-ink-2">
-            <li>Two interviewers are always present. You&apos;ll never interview one-on-one.</li>
+            <li>{panelPromise(cycle?.min_interviewers)}</li>
             <li>Every applicant is asked questions from the same department kit and scored on the same rubric.</li>
             <li>Interviews are not recorded.</li>
             <li>You can ask for accommodations, such as extra time or captions.</li>

@@ -128,7 +128,7 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
 
         <div className="space-y-6">
           {assigned && iv.mode === "online" && (
-            <Panel title="Waiting room" description={`At least ${iv.min_interviewers} assigned interviewers must be present before admitting the applicant.`}>
+            <Panel title="Waiting room" description={`At least ${iv.min_interviewers} assigned interviewer${iv.min_interviewers === 1 ? "" : "s"} must be present before admitting the applicant.`}>
               {!meetingUrl && <div className="mb-3"><Alert tone="info">The interview runs in the Hub&apos;s own video call. A Google Meet link below is optional, as a backup.</Alert></div>}
               <RoomPanel interviewId={id} canJoin={canJoin} meetingUrl={meetingUrl} isOnline />
             </Panel>
