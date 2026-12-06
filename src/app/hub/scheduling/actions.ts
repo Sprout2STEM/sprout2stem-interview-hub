@@ -50,16 +50,53 @@ export async function generateSlotsAction(_prev: S, form: FormData): Promise<S> 
   const p = z.object({
     track_id: z.uuid({ error: "Choose a department." }), from: z.string().min(10, "Choose a start."), to: z.string().min(10, "Choose an end."),
     mode: z.enum(["online", "in_person"]), location_id: z.uuid().optional().or(z.literal("")), buffer: z.coerce.number().int().min(0).max(60),
+    add_me: z.literal("on").optional(),
   }).safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]!.message };
   const tz = await chapterTz(viewer.userId);
+  const from = zonedLocalToUtc(p.data.from, tz);
+  const to = zonedLocalToUtc(p.data.to, tz);
+  if (to <= from) return { error: "The end must be after the start." };
   try {
-    const [r] = await withStaff(viewer.userId, (tx) =>
-      tx<{ n: number }[]>`select hub.generate_slots(${p.data.track_id}, ${zonedLocalToUtc(p.data.from, tz)}, ${zonedLocalToUtc(p.data.to, tz)},
-                                                  ${p.data.mode}, ${p.data.location_id || null}, ${p.data.buffer}) as n`);
+    const result = await withStaff(viewer.userId, async (tx) => {
+      const [track] = await tx<{ cycle_id: string; department_id: string; department: string; need: number; minutes: number }[]>`
+        select t.cycle_id, t.department_id, d.name as department, c.min_interviewers as need, c.interview_minutes as minutes
+        from hub.tracks t join hub.departments d on d.id = t.department_id join hub.cycles c on c.id = t.cycle_id
+        where t.id = ${p.data.track_id}`;
+      if (!track) throw new Error("not_found");
+      // One person can run the whole thing: mark yourself available for exactly these times first.
+      if (p.data.add_me) {
+        await tx`insert into hub.availability (chapter_id, cycle_id, staff_member_id, starts_at, ends_at, mode)
+                 select hub.chapter(), ${track.cycle_id}, ${viewer.staff.staffMemberId}, ${from}, ${to}, ${p.data.mode}
+                 where not exists (select 1 from hub.availability av where av.staff_member_id = ${viewer.staff.staffMemberId}
+                                   and av.cycle_id = ${track.cycle_id} and av.starts_at <= ${from} and av.ends_at >= ${to}
+                                   and av.mode in ('either', ${p.data.mode}))`;
+      }
+      const [r] = await tx<{ n: number }[]>`select hub.generate_slots(${p.data.track_id}, ${from}, ${to}, ${p.data.mode}, ${p.data.location_id || null}, ${p.data.buffer}) as n`;
+      if (r!.n > 0) return { n: r!.n, track };
+      // Explain why nothing could be created.
+      const [why] = await tx<{ eligible: number; available: number }[]>`
+        select count(distinct sm.id)::int as eligible,
+               count(distinct sm.id) filter (where exists (
+                 select 1 from hub.availability av where av.staff_member_id = sm.id and av.cycle_id = ${track.cycle_id}
+                   and av.starts_at < ${to} and av.ends_at > ${from} and av.mode in ('either', ${p.data.mode})))::int as available
+        from hub.staff_members sm join hub.role_assignments ra on ra.staff_member_id = sm.id
+        where sm.chapter_id = hub.chapter() and sm.status = 'active' and ra.revoked_at is null
+          and ((ra.role = 'interviewer' and (ra.department_id is null or ra.department_id = ${track.department_id}))
+               or (ra.role = 'department_lead' and ra.department_id = ${track.department_id}))`;
+      return { n: 0, track, why: why! };
+    });
     revalidatePath("/hub/scheduling");
-    return r!.n > 0 ? { error: null, ok: `${r!.n} bookable ${r!.n === 1 ? "slot" : "slots"} created.` }
-      : { error: "No slots were created. Slots need at least two eligible interviewers available for the whole interview, with no clash." };
+    if (result.n > 0) return { error: null, ok: `${result.n} bookable ${result.n === 1 ? "slot" : "slots"} created for ${result.track.department}.` };
+    const { need, minutes, department } = result.track;
+    const people = (n: number) => `${n} interviewer${n === 1 ? "" : "s"}`;
+    if (!result.why || result.why.eligible === 0) {
+      return { error: `No slots were created: nobody can interview for ${department} yet. Give someone the Interviewer role in Organization → Members and roles.` };
+    }
+    if (result.why.available < need) {
+      return { error: `No slots were created: each slot needs ${people(need)} available, and ${result.why.available === 0 ? "nobody has" : `only ${people(result.why.available)} ${result.why.available === 1 ? "has" : "have"}`} added availability for this time. Tick "Add me as available for these times", or add availability first.` };
+    }
+    return { error: `No slots were created: each slot needs ${people(need)} free for the whole ${minutes} minutes, and this time is already taken by other slots or interviews, or is shorter than one interview.` };
   } catch (e) {
     return { error: staffError(e) };
   }

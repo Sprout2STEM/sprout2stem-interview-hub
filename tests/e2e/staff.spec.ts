@@ -199,3 +199,38 @@ test("the President can rename, remove and restore departments, but not remove o
   await sql`update hub.departments set active = false where id = ${dep!.id}`;
   await sql.end();
 });
+
+test("one admin can make bookable slots alone when the round needs one interviewer", async ({ page }) => {
+  const ADMIN = PRIYA;
+  const sql = adminSql();
+  const [m] = await sql<{ id: string; chapter_id: string }[]>`
+    select sm.id, sm.chapter_id from hub.staff_members sm join hub_auth.users u on u.id = sm.user_id where u.email = ${ADMIN}`;
+  const [granted] = await sql<{ id: string }[]>`insert into hub.role_assignments (chapter_id, staff_member_id, role) values (${m!.chapter_id}, ${m!.id}, 'interviewer') returning id`;
+  await sql`update hub.cycles set min_interviewers = 1 where status = 'open'`;
+  try {
+    await signInStaffWithMfa(page, ADMIN);
+    await page.goto("/hub/scheduling");
+    await expect(page.getByText("1 interviewer per panel", { exact: false })).toBeVisible();
+    const day = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Create slots" }) });
+    await form.getByLabel("Department").selectOption({ label: "Communications" });
+    await form.getByLabel("From").fill(`${day}T07:00`);
+    await form.getByLabel("To").fill(`${day}T08:30`);
+
+    // Without availability, it explains why instead of failing silently.
+    await form.getByLabel("Add me as available for these times").uncheck();
+    await form.getByRole("button", { name: "Create slots" }).click();
+    await expect(page.getByText(/No slots were created: each slot needs 1 interviewer available, and nobody has added availability/)).toBeVisible();
+
+    // Ticking the box makes it one step.
+    await form.getByLabel("Add me as available for these times").check();
+    await form.getByRole("button", { name: "Create slots" }).click();
+    await expect(page.getByText("2 bookable slots created for Communications.")).toBeVisible();
+  } finally {
+    await sql`update hub.interview_slots set status = 'cancelled' where created_at > now() - interval '5 minutes' and status = 'open'`;
+    await sql`delete from hub.availability where staff_member_id = ${m!.id}`;
+    await sql`update hub.role_assignments set revoked_at = now() where id = ${granted!.id}`;
+    await sql`update hub.cycles set min_interviewers = 2 where status = 'open'`;
+    await sql.end();
+  }
+});

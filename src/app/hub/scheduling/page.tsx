@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { addAvailabilityAction, addLocationAction, cancelSlotAction, generateSlotsAction, removeAvailabilityAction } from "./actions";
 import { ActionForm } from "@/components/action-form";
-import { Badge, EmptyState, Field, Input, PageHeader, Panel, Select, Table, td, th } from "@/components/ui";
+import { Badge, Checkbox, EmptyState, Field, Input, PageHeader, Panel, Select, Table, td, th } from "@/components/ui";
 import { hasRole, requireStaff } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 import { formatDateTime, formatTime } from "@/lib/format";
@@ -13,6 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function SchedulingPage() {
   const viewer = await requireStaff();
   const manager = hasRole(viewer, "president", "coordinator", "department_lead");
+  const interviewer = hasRole(viewer, "interviewer", "department_lead");
   const data = await withStaff(viewer.userId, async (tx) => {
     const [cycle] = await tx<{ id: string; name: string; interview_minutes: number; min_interviewers: number }[]>`
       select id, name, interview_minutes, min_interviewers from hub.cycles where chapter_id = hub.chapter() and status not in ('draft', 'archived') order by created_at desc limit 1`;
@@ -53,10 +54,10 @@ export default async function SchedulingPage() {
 
   return (
     <div className="space-y-8">
-      <PageHeader title="Scheduling" description={`${cycle.name} · ${cycle.interview_minutes}-minute interviews · ${cycle.min_interviewers} interviewers per panel · times in ${tz.replace("_", " ")}`} />
+      <PageHeader title="Scheduling" description={`${cycle.name} · ${cycle.interview_minutes}-minute interviews · ${cycle.min_interviewers} interviewer${cycle.min_interviewers === 1 ? "" : "s"} per panel · times in ${tz.replace("_", " ")}`} />
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <Panel title="My availability" description="Add the times you can interview. Applicants can only book times when a full panel is free.">
+        <Panel title="My availability" description={`Add the times you can interview. Slots can only be created where ${cycle.min_interviewers === 1 ? "an interviewer is" : `${cycle.min_interviewers} interviewers are`} available.`}>
           {data.mine.length === 0 ? <p className="mb-4 text-ink-3">You haven&apos;t added any availability yet.</p> : (
             <ul className="mb-5 divide-y divide-line">
               {data.mine.map((a) => (
@@ -93,6 +94,10 @@ export default async function SchedulingPage() {
                   <Field label="Location" htmlFor="location_id" hint="In person only"><Select id="location_id" name="location_id"><option value="">—</option>{data.locations.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}</Select></Field>
                   <Field label="Break (min)" htmlFor="buffer"><Input id="buffer" name="buffer" type="number" min={0} max={60} defaultValue={10} /></Field>
                 </div>
+                {interviewer && (
+                  <Checkbox name="add_me" defaultChecked label="Add me as available for these times"
+                    hint="Saves you adding the same times under My availability first. You're then booked as the interviewer for these slots." />
+                )}
               </ActionForm>
             )}
           </Panel>
