@@ -1,6 +1,6 @@
 # Deployment
 
-**Current status (2026-12-05): public demonstration live at https://sprout2stem-interview-hub.vercel.app** (synthetic data only), deployed on the owner's instruction to the team's Vercel Hobby plan with a free Neon database from the Vercel Marketplace. Vercel's written confirmation of Hobby eligibility (G2) is still outstanding, so that risk was accepted by the owner. The full real-data production setup below has **not** been done: no adviser approval, no email provider, no backups yet.
+**Current status (2026-12-05): public demonstration live at https://sprout2stem-interview-hub.vercel.app** (synthetic data only), deployed on the owner's instruction to the team's Vercel Hobby plan with a free Neon database from the Vercel Marketplace. Vercel's written confirmation of Hobby eligibility (G2) is still outstanding, so that risk was accepted by the owner. Email sends through the Sprout2STEM Gmail account (since 2026-12-06). The full real-data production setup below has **not** been done: no adviser approval and no backups yet.
 
 ## What production needs
 
@@ -86,7 +86,7 @@ Once the repository is on GitHub, `.github/workflows/ci.yml` runs the typecheck,
 
 ## Hosted public demonstration (synthetic data)
 
-A way to show the Hub online before the blockers clear. It's the production build with all production protections (secure cookies, Content Security Policy, two-step sign-in for leaders), plus one demo-only behaviour: because no email provider is set up, **sign-in codes are shown on screen**, and only while the database says the Hub is in synthetic-data mode. Switching the data mode to real (which needs the adviser's approval) stops this immediately. Pages also send `X-Robots-Tag: noindex` so the demo stays out of search results. Anyone with the link can sign in as an applicant or interviewer of the invented data; leaders also need the authenticator code.
+A way to show the Hub online before the blockers clear. It's the production build with all production protections (secure cookies, Content Security Policy, two-step sign-in for leaders), plus one demo-only behaviour: the invented `@demo.sprout2stem.test` accounts can't receive email, so **their sign-in codes are shown on screen**, and only while the database says the Hub is in synthetic-data mode. Real addresses always get their code by email. Switching the data mode to real (which needs the adviser's approval) stops this immediately. Pages also send `X-Robots-Tag: noindex` so the demo stays out of search results. Anyone with the link can sign in as an applicant or interviewer of the invented data; leaders also need the authenticator code.
 
 1. `vercel link` the project (Hobby plan; it can't be billed).
 2. Create a free Neon database from the Vercel Marketplace, connected to the **development** environment only, so the owner password never reaches the live site:
@@ -97,6 +97,7 @@ A way to show the Hub online before the blockers clear. It's the production buil
 3. Pull the owner connection to a file outside the project: `vercel env pull <path>/neon.env --environment development --yes`.
 4. `npm run hosted:setup -- --owner-env <path>/neon.env` (migrations, role passwords, secrets in `.local/hosted-secrets.env`, demo data, Production environment variables). Then delete `neon.env`.
 5. `vercel deploy --prod`.
+6. Email through the organization's Gmail: turn on 2-Step Verification on that Google account and create an app password at https://myaccount.google.com/apppasswords. In the project folder, the owner runs `vercel env add SMTP_PASSWORD --environment production --sensitive` and pastes it at the prompt (never in chat or a file). Then set `SMTP_USER` (the Gmail address), `EMAIL_FROM` (`Sprout2STEM Recruitment <that address>`) and `EMAIL_PROVIDER=smtp` with `vercel env add <NAME> --environment production --no-sensitive --force --value <value>`, and deploy again. Without `SMTP_PASSWORD`, `EMAIL_PROVIDER=smtp` stops the site from starting, so set it first.
 
 ## Running without a host (current mode)
 

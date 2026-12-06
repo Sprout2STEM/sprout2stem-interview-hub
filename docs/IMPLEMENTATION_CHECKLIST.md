@@ -1,6 +1,6 @@
 # Implementation Checklist
 
-Status as of 2026-12-05. Synthetic data only. Nothing deployed and no external accounts created.
+Status as of 2026-12-06. Synthetic data only. Public demonstration at https://sprout2stem-interview-hub.vercel.app, sending email through the Sprout2STEM Gmail account.
 
 ## Built and verified
 
@@ -20,7 +20,7 @@ Status as of 2026-12-05. Synthetic data only. Nothing deployed and no external a
 | Reports | Funnel, departments, interviews, decisions, workload; aggregate CSV | Manual browser checks |
 | Organization admin | Members and roles, evaluation access grants and break-glass, email outbox, data requests with deletion and tombstone download, activity log, system and usage, privacy and launch settings | Database tests; e2e; manual browser checks |
 | Jobs | Release batches, decision emails, reminders, assignment emails, overdue scorecards with escalation, retention, email queue with caps and idempotency | Unit/database tests; manual run; tick endpoint checked with and without its secret |
-| Email providers | Manual outbox (default), Resend (idempotency key), organization Gmail over SMTP (retries only when certainly unsent) | `tests/unit/smtp.test.ts` against a local fake mail server |
+| Email providers | Manual outbox (default), Resend (idempotency key), organization Gmail over SMTP (retries only when certainly unsent); reserved test domains never sent to with a real provider | `tests/unit/smtp.test.ts` against a local fake mail server, `tests/unit/reserved-addresses.test.ts`; live: a real verification code accepted by Gmail (2026-12-06) |
 | Retention | Daily report; automatic deletion per rule, refused by the database until the adviser's approval is recorded, Super Admin only, drafts counted from the deadline, every run logged | `tests/db/retention.test.ts` |
 | Key rotation | `FIELD_ENCRYPTION_KEY_PREVIOUS` read fallback and `npm run keys:rotate-field` (transactional, idempotent, refuses on unreadable values) | `tests/db/rotation.test.ts`, `tests/unit/field-key-transition.test.ts`; dry run on the dev database |
 | GitHub workflows | CI (typecheck, lint, tests, build; browser tests on pull requests) and the job-runner schedule, actions pinned to exact versions, inactive until the repository is on GitHub | Build verified with no database reachable; tick endpoint verified |
@@ -31,7 +31,7 @@ Status as of 2026-12-05. Synthetic data only. Nothing deployed and no external a
 | Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7, iPhone 13 (WebKit) and 768 px tablet sizes |
 | Docs | Architecture, Security, Database, Deployment, Operations runbook, Handover, Known limitations, Free-tier register | — |
 
-Latest results: `npm test` 87/87, `npm run test:e2e` 51/51 (Edge, WebKit, phone, iPhone, tablet) and 24/24 in production mode, `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
+Latest results: `npm test` 91/91, `npm run test:e2e` 51/51 (Edge, WebKit, phone, iPhone, tablet) and 24/24 in production mode, `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
 
 ## Not built
 

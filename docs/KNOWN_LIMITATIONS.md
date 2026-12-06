@@ -1,12 +1,12 @@
 # Known Limitations
 
-Honest list as of 2026-12-05. "By design" items are deliberate rules from the PRD, not gaps.
+Honest list as of 2026-12-06. "By design" items are deliberate rules from the PRD, not gaps.
 
 ## Blocked on people, not code
 
-- **Only a demonstration is online.** https://sprout2stem-interview-hub.vercel.app runs the invented data on Vercel Hobby, deployed on the owner's instruction before Vercel confirmed in writing that a student organization qualifies (G2). Anyone with the link can sign in to the demo as an applicant or interviewer. It is not for real applicants, has no email provider and no backups.
+- **Only a demonstration is online.** https://sprout2stem-interview-hub.vercel.app runs the invented data on Vercel Hobby, deployed on the owner's instruction before Vercel confirmed in writing that a student organization qualifies (G2). Anyone with the link can sign in to the demo as an applicant or interviewer. It is not for real applicants and has no backups.
 - **No real data until an adult adviser approves** the privacy notices, the parent and guardian process and the retention policy. The notices in the seed are drafts. The database refuses to open a cycle in real-data mode until approval is recorded.
-- **Real email isn't connected yet.** Verification codes and interview-request emails to real addresses need the Sprout2STEM Google account connected (`EMAIL_PROVIDER=smtp` with an app password set by the owner). Until then, real addresses (including the two admin accounts) can't sign in, and team emails wait in Organization → Email outbox. Messages queued while email was manual stay in the outbox; they aren't sent automatically later.
+- **Email goes through a regular Gmail account** (the Sprout2STEM Google account, connected 2026-12-06). The Hub caps itself at 90 messages a day, well under Google's own limit, and Gmail may still put first messages in spam until recipients mark them "not spam". There's no Sprout2STEM domain, so mail comes from the gmail.com address. Invented test addresses are never emailed. Messages queued before email was connected stay in Organization → Email outbox as "Send by hand"; they aren't sent automatically.
 
 ## Not built (yet)
 

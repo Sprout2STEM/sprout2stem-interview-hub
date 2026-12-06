@@ -2,15 +2,14 @@
 
 For whoever looks after the Interview Hub next: an officer, the next technical lead, or the adult adviser. Read this first, then the documents it points to.
 
-## Where things stand (2026-12-05)
+## Where things stand (2026-12-06)
 
 - The whole recruitment flow is built and tested locally with **synthetic data**: applications, screening, scheduling, interviews with the two-interviewer waiting room, independent scorecards, deliberation, decisions and offers, notifications, reports, organization admin, privacy requests and encrypted backups.
-- **Public demonstration (invented data only): https://sprout2stem-interview-hub.vercel.app**, on the team's Vercel Hobby plan with a free Neon database the owner created. No payment method was added anywhere; total cost so far $0. Sign-in is email + password, then a 1-minute emailed code. Invented demo accounts (`casey@demo.sprout2stem.test`, `noah@…`) use the password `sprout-demo-2026` and see their code on screen. The Super Admin and President accounts use the owners' real addresses: they set a password with "Forgot your password?" once email is connected, and also need their authenticator (`npm.cmd run -s hosted:totp -- <email>`; secrets and QR codes in `.local/`, so copy them to the password manager along with `.local/hosted-secrets.env`).
-- Tests: `npm test` (76 database, security and unit tests) and `npm run test:e2e` (41 browser tests in Edge and WebKit/Safari, at desktop, Android phone, iPhone and tablet sizes) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
+- **Public demonstration (invented data only): https://sprout2stem-interview-hub.vercel.app**, on the team's Vercel Hobby plan with a free Neon database the owner created. No payment method was added anywhere; total cost so far $0. Sign-in is email + password, then a 1-minute emailed code. Invented demo accounts (`casey@demo.sprout2stem.test`, `noah@…`) use the password `sprout-demo-2026` and see their code on screen. The Super Admin and President accounts use the owners' real addresses: they set a password with "Forgot your password?", and also need their authenticator (`npm.cmd run -s hosted:totp -- <email>`; secrets and QR codes in `.local/`, so copy them to the password manager along with `.local/hosted-secrets.env`).
+- **Email is connected (2026-12-06):** the live site sends through the Sprout2STEM Gmail account (`EMAIL_PROVIDER=smtp`, with an app password stored only in Vercel as the sensitive `SMTP_PASSWORD`). A real verification code was sent and accepted by Gmail. Invented test addresses (`@demo.sprout2stem.test`, example domains) are never emailed; those messages show as cancelled in the outbox. To change the app password, see the runbook (Email).
+- Tests: `npm test` (91 database, security and unit tests) and `npm run test:e2e` (51 browser tests in Edge and WebKit/Safari, at desktop, Android phone, iPhone and tablet sizes) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
 
 ## Blockers (need a person, not code)
-
-0. **Connect email** (needed for real sign-ins and team emails): turn on 2-Step Verification on the Sprout2STEM Google account, create an app password, and store it as the `SMTP_PASSWORD` Production variable in Vercel (never in chat or in the repository). Then switch `EMAIL_PROVIDER` to `smtp` and redeploy.
 
 1. **Adult adviser review:** give the adviser `docs/ADVISER_REVIEW.md` (a plain-language packet with a sign-off page). Record the approval in Organization → Privacy and launch. Required before any real applicant data.
 2. **Hosting:** written confirmation from Vercel that a student organization's non-commercial tool may use Hobby (owner check G2), or confirmed Netlify Free terms. Until then the Hub stays local. The message to send is drafted in `docs/OWNER_REQUESTS.md`.
