@@ -1,5 +1,6 @@
 import "server-only";
-import { canShowDevCodes, config } from "@/lib/config";
+import { config } from "@/lib/config";
+import { canShowSignInCodes } from "@/lib/auth/demo";
 import { hashCode, safeEqual, sixDigitCode } from "@/lib/crypto";
 import { authSql, defaultChapterId, withJobs } from "@/lib/db/context";
 import { emailBudget } from "@/lib/email/queue";
@@ -33,7 +34,7 @@ export async function requestSignInCode(rawEmail: string, clientKey: string, pur
     insert into hub_auth.email_codes (email, purpose, code_hash, expires_at)
     values (${email}, ${purpose}, ${hashCode(email, code)}, now() + make_interval(mins => ${CODE_TTL_MINUTES}))`;
 
-  if (canShowDevCodes()) return { ok: true, devCode: code };
+  if (await canShowSignInCodes()) return { ok: true, devCode: code };
   if (config().EMAIL_PROVIDER === "manual") return { ok: false, reason: "email_unavailable" };
 
   const chapterId = await defaultChapterId();

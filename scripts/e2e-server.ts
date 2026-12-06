@@ -30,7 +30,10 @@ const url = (role: string) => `postgres://${role}:${PASSWORDS[role]}@127.0.0.1:$
 // (EMAIL_PROVIDER=manual); never use these settings for a real deployment.
 const env: NodeJS.ProcessEnv = {
   ...process.env,
-  APP_ENV: "development",
+  // E2E_APP_ENV=production runs the suite exactly like the hosted demonstration (secure cookies,
+  // production checks, on-screen codes only because the data is synthetic).
+  APP_ENV: process.env.E2E_APP_ENV === "production" ? "production" : "development",
+  DEMO_SHOW_SIGNIN_CODES: "true",
   APP_BASE_URL: `http://localhost:${PORT}`,
   DEFAULT_CHAPTER_SLUG: "sprout2stem",
   DATABASE_URL_AUTH: url("hub_auth_rt"),
@@ -54,7 +57,8 @@ const env: NodeJS.ProcessEnv = {
 const tsx = path.join(ROOT, "node_modules", "tsx", "dist", "cli.mjs");
 const next = path.join(ROOT, "node_modules", "next", "dist", "bin", "next");
 
-const seeded = spawnSync(process.execPath, [tsx, "--conditions=react-server", "scripts/seed.ts"], { env, stdio: ["ignore", "ignore", "inherit"] });
+// The seed refuses APP_ENV=production on purpose; this database is throwaway and synthetic.
+const seeded = spawnSync(process.execPath, [tsx, "--conditions=react-server", "scripts/seed.ts"], { env: { ...env, APP_ENV: "development" }, stdio: ["ignore", "ignore", "inherit"] });
 if (seeded.status !== 0) {
   await pg.stop();
   throw new Error("Seeding the end-to-end database failed.");

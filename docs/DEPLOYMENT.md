@@ -84,6 +84,20 @@ Once the repository is on GitHub, `.github/workflows/ci.yml` runs the typecheck,
 - **App:** redeploy the previous build from the host's deployment list (both Vercel and Netlify keep earlier builds).
 - **Database:** migrations only move forward. If a migration is wrong, write a new one that fixes it. If data is damaged, restore the latest encrypted backup (runbook → "Restore"), then re-apply deletions made after that backup using the tombstone list.
 
+## Hosted public demonstration (synthetic data)
+
+A way to show the Hub online before the blockers clear. It's the production build with all production protections (secure cookies, Content Security Policy, two-step sign-in for leaders), plus one demo-only behaviour: because no email provider is set up, **sign-in codes are shown on screen**, and only while the database says the Hub is in synthetic-data mode. Switching the data mode to real (which needs the adviser's approval) stops this immediately. Pages also send `X-Robots-Tag: noindex` so the demo stays out of search results. Anyone with the link can sign in as an applicant or interviewer of the invented data; leaders also need the authenticator code.
+
+1. `vercel link` the project (Hobby plan; it can't be billed).
+2. Create a free Neon database from the Vercel Marketplace, connected to the **development** environment only, so the owner password never reaches the live site:
+   ```
+   vercel install neon --name sprout2stem-hub-db --meta region=iad1 -e development --no-env-pull
+   ```
+   Pick the free plan if asked, and accept Neon's terms yourself. Never add a card.
+3. Pull the owner connection to a file outside the project: `vercel env pull <path>/neon.env --environment development --yes`.
+4. `npm run hosted:setup -- --owner-env <path>/neon.env` (migrations, role passwords, secrets in `.local/hosted-secrets.env`, demo data, Production environment variables). Then delete `neon.env`.
+5. `vercel deploy --prod`.
+
 ## Running without a host (current mode)
 
 ```

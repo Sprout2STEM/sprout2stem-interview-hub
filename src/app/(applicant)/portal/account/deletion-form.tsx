@@ -14,7 +14,7 @@ export function DeletionForm() {
     return (
       <form action={action} className="space-y-4">
         <input type="hidden" name="intent" value="confirm" />
-        {state.devCode && <Alert tone="warning" title="Development code">Email is off locally. Your code is <strong>{state.devCode}</strong>.</Alert>}
+        {state.devCode && <Alert tone="warning" title="Demonstration code">This demonstration doesn&apos;t send email. Your code is <strong>{state.devCode}</strong>.</Alert>}
         <Field label="Confirmation code" htmlFor="del-code" hint="We sent a 6-digit code to your email." error={state.error}>
           <Input id="del-code" name="code" inputMode="numeric" maxLength={7} className="max-w-40 tracking-[0.3em]" required />
         </Field>

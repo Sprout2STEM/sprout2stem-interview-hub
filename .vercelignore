@@ -1,0 +1,17 @@
+# Never upload local secrets, the local database, backups or build/test output.
+.local
+.env
+.env.*
+!.env.example
+*.age
+*.agekey
+age-identity*.txt
+backups
+node_modules
+.next
+.next-e2e
+test-results
+playwright-report
+blob-report
+coverage
+*.log

@@ -6,6 +6,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "camera=(self), microphone=(self), display-capture=(self), geolocation=()" },
   { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+  // A hosted demonstration should never appear in search results.
+  ...(process.env.DEMO_SHOW_SIGNIN_CODES === "true" ? [{ key: "X-Robots-Tag", value: "noindex, nofollow" }] : []),
 ];
 
 const nextConfig: NextConfig = {

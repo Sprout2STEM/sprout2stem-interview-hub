@@ -29,6 +29,9 @@ const schema = z.object({
   EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).max(100).default(90),
   EMAIL_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(3000).default(2700),
   DEV_SHOW_SIGNIN_CODES: z.string().optional().transform((v) => v === "true"),
+  // Hosted public demonstration only: show sign-in codes on screen while the Hub is in synthetic-data
+  // mode and email is manual. Stops automatically when the data mode is switched to real.
+  DEMO_SHOW_SIGNIN_CODES: z.string().optional().transform((v) => v === "true"),
   VIDEO_PROVIDER: z.enum(["meet"]).default("meet"),
 });
 

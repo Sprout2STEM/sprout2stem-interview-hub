@@ -30,8 +30,8 @@ export function SignInForm({ next }: { next: string }) {
       <input type="hidden" name="next" value={next} />
       {state.notice && <Alert tone="info">{state.notice}</Alert>}
       {state.devCode && (
-        <Alert tone="warning" title="Development sign-in code">
-          Email sending is turned off in this local environment, so the code is shown here: <strong className="tracking-widest">{state.devCode}</strong>
+        <Alert tone="warning" title="Demonstration sign-in code">
+          This is a demonstration with invented data and it doesn&apos;t send email, so the code is shown here: <strong className="tracking-widest">{state.devCode}</strong>
         </Alert>
       )}
       <Field label="6-digit code" htmlFor="code" hint={`Sent to ${state.email}`} error={state.error}>
