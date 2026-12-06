@@ -7,6 +7,7 @@ import { sendGuardianRequest } from "@/lib/applicant/guardian";
 import { requireApplicant } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { defaultChapterId, withApplicant, withJobs } from "@/lib/db/context";
+import { sendQueuedSoon } from "@/lib/email/notify-team";
 import { enqueueEmail } from "@/lib/email/queue";
 import { applicationSubmitted } from "@/lib/email/templates";
 import { getPublicData, openCycle } from "@/lib/public";
@@ -50,7 +51,8 @@ export async function submitApplicationAction(applicationId: string): Promise<Ac
       return { firstSubmit: before?.status === "draft", profile: profile!, cycleName: cycle?.name ?? "Sprout2STEM recruitment" };
     });
     if (info.firstSubmit) {
-      await withJobs(await defaultChapterId(), (tx) =>
+      const chapterId = await defaultChapterId();
+      await withJobs(chapterId, (tx) =>
         enqueueEmail(tx, {
           to: info.profile.contact_email,
           userId: viewer.userId,
@@ -60,6 +62,7 @@ export async function submitApplicationAction(applicationId: string): Promise<Ac
           key: `application-submitted:${applicationId}`,
         }),
       );
+      sendQueuedSoon(chapterId);
     }
   } catch (e) {
     return { error: friendlyDbError((e as Error).message) };

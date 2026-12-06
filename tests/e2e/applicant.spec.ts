@@ -89,11 +89,25 @@ test("an applicant aged 13 to 17 must give a parent or guardian contact", async 
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL(/\/portal\/welcome/);
   await expect(page.locator("#guardian_name-error")).toBeVisible();
+  const guardianEmail = `guardian.e2e.${Date.now()}@${DOMAIN}`;
   await page.getByLabel("Their name").fill("Robin Ito");
-  await page.getByLabel("Their email").fill(`guardian.e2e.${Date.now()}@${DOMAIN}`);
+  await page.getByLabel("Their email").fill(guardianEmail);
   await page.getByLabel(/I've read the privacy notice/).check();
   await page.getByRole("button", { name: "Save and continue" }).click();
   await expect(page).toHaveURL(/\/portal(\?|$)/);
+
+  // The parent's email goes out straight away (in this test setup, "manual" means the queue processed
+  // it at once), not at the next scheduled job run.
+  const sql = adminSql();
+  const statuses = async () => (await sql<{ status: string }[]>`
+    select status from hub.outbound_emails where template = 'guardian.request' and to_email = ${guardianEmail}`).map((r) => r.status);
+  await expect.poll(statuses, { timeout: 10_000 }).toEqual(["manual"]);
+
+  // Asking again straight away doesn't send the parent a second copy.
+  await page.getByRole("button", { name: "Send the email again" }).click();
+  await expect(page.getByText(/less than two minutes ago/)).toBeVisible();
+  expect(await statuses()).toEqual(["manual"]);
+  await sql.end();
 });
 
 test("a wrong email or password says it's invalid, and repeated guessing is locked out", async ({ page }) => {
