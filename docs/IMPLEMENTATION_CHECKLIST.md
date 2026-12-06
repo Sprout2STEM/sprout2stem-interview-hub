@@ -32,7 +32,7 @@ Status as of 2026-12-06. Live at https://sprout2stem-interview-hub.vercel.app wi
 | Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7, iPhone 13 (WebKit) and 768 px tablet sizes |
 | Docs | Architecture, Security, Database, Deployment, Operations runbook, Handover, Known limitations, Free-tier register | — |
 
-Latest results (2026-12-06): `npm test` 94/94. `npm run test:e2e`: the full run gave 50/51. The failure was a race in a test, not the app: the WebKit forgot-password test typed into the sign-in page's email field before the reset page had loaded. With the fix, the applicant tests passed 36/36 (each run twice in Edge and WebKit). Production mode passed 24/24 on 2026-12-05. `npm run lint` 0 problems, `npm run typecheck` clean, and the Vercel production build succeeds.
+Latest results (2026-12-06): `npm test` 97/97. `npm run test:e2e` 53/53 in one full run (Edge, WebKit, phone, iPhone, tablet), after fixing a race in the WebKit forgot-password test and adding the department editor test. Production mode passed 24/24 on 2026-12-05. `npm run lint` 0 problems, `npm run typecheck` clean, and the Vercel production build succeeds.
 
 ## Not built
 
