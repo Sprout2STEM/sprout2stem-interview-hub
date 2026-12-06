@@ -3,7 +3,8 @@ import { getPublicData } from "@/lib/public";
 
 /**
  * Until an adult adviser approves real use, the Hub runs in synthetic-data mode and says so on
- * every page, so nobody enters real personal information by mistake.
+ * every page, so nobody enters real personal information by mistake. The banner disappears when the
+ * President switches the data mode to real (Organization → Privacy and launch).
  */
 export async function DemoBanner() {
   await connection(); // always render per request: the mode must never be baked into a static page
@@ -20,7 +21,7 @@ export async function DemoBanner() {
         <>The Interview Hub can&apos;t reach its database right now.</>
       ) : (
         <>
-          <strong>Demonstration mode.</strong> This Hub uses invented test data. Don&apos;t enter real personal information.
+          <strong>Not open to real applicants yet.</strong> Until Sprout2STEM&apos;s adult adviser approves the Hub, please don&apos;t enter real personal information.
         </>
       )}
     </div>

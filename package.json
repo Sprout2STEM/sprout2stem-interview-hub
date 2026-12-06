@@ -26,6 +26,7 @@
     "hosted:totp": "tsx scripts/demo-totp.ts",
     "hosted:set-leader": "tsx --conditions=react-server scripts/hosted-set-leader.ts",
     "demo:passwords": "tsx --conditions=react-server scripts/set-demo-passwords.ts",
+    "demo:remove": "tsx --conditions=react-server scripts/remove-demo-data.ts",
     "jobs:tick": "tsx --conditions=react-server scripts/jobs-tick.ts",
     "backup:keygen": "tsx --conditions=react-server scripts/backup-keygen.ts",
     "backup:create": "tsx --conditions=react-server scripts/backup-create.ts",
