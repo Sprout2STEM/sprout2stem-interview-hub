@@ -2,7 +2,7 @@
 
 Recruitment platform for Sprout2STEM, a student-led STEM organization. It covers the whole round: applications, screening, interview scheduling, structured interviews with independent scorecards, deliberation, decisions and offers, plus the privacy and admin tools around them. Every external service must cost exactly $0.
 
-> **Status:** set up at https://sprout2stem-interview-hub.vercel.app with the demonstration data removed (2026-12-06), but **not open to real applicants** until an adult adviser approves the privacy process and the President switches to real data. Locally it runs with invented data. See [docs/HANDOVER.md](docs/HANDOVER.md).
+> **Status:** **open to real applicants** at https://sprout2stem-interview-hub.vercel.app since 2026-12-06 (Spring 2027 recruitment, closes 31 January 2027). Locally it runs with invented data. See [docs/HANDOVER.md](docs/HANDOVER.md).
 
 ## Quick start
 

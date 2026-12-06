@@ -1,6 +1,6 @@
 # Deployment
 
-**Current status (2026-12-06): live at https://sprout2stem-interview-hub.vercel.app with the demonstration data removed and the round in draft, not yet open to real applicants** (data mode still synthetic until the adviser's approval). Deployed on the owner's instruction to the team's Vercel Hobby plan with a free Neon database from the Vercel Marketplace. Vercel's written confirmation of Hobby eligibility (G2) is still outstanding, so that risk was accepted by the owner. Email sends through the Sprout2STEM Gmail account (since 2026-12-06). The full real-data production setup below has **not** been done: no adviser approval and no backups yet.
+**Current status (2026-12-06): open to real applicants at https://sprout2stem-interview-hub.vercel.app** (real-data mode; Spring 2027 recruitment open until 31 January 2027). Deployed on the owner's instruction to the team's Vercel Hobby plan with a free Neon database from the Vercel Marketplace. Vercel's written confirmation of Hobby eligibility (G2) is still outstanding, so that risk was accepted by the owner. Email sends through the Sprout2STEM Gmail account (since 2026-12-06). The full real-data production setup below has **not** been done: no adviser approval and no backups yet.
 
 ## What production needs
 

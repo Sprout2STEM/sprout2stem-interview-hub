@@ -25,7 +25,7 @@ Also before real use:
 
 ## Opening to real applicants
 
-The live site's demonstration data is already removed. In order:
+**Done on 2026-12-06** (steps 1–3 and 5, on the President's instruction; the round is open until 31 January 2027). Still to do: step 4 (invite interviewers: each needs their own account, because the waiting room needs two different interviewers) and step 6 (a test application). For a future round, in order:
 
 1. The adult adviser reviews and signs `docs/ADVISER_REVIEW.md`.
 2. Encrypted daily backups and a first restore drill: done on 2026-12-06 (see "Backups" below). Move the backup private key into the password manager first.

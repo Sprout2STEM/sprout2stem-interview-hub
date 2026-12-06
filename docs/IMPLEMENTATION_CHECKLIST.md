@@ -1,6 +1,6 @@
 # Implementation Checklist
 
-Status as of 2026-12-06. Live at https://sprout2stem-interview-hub.vercel.app with the demonstration data removed, sending email through the Sprout2STEM Gmail account; not open to real applicants until the adult adviser approves.
+Status as of 2026-12-06. Open to real applicants at https://sprout2stem-interview-hub.vercel.app (real-data mode), sending email through the Sprout2STEM Gmail account.
 
 ## Built and verified
 
