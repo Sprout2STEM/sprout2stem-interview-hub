@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { addDepartmentAction } from "./actions";
+import { addDepartmentAction, setDepartmentActiveAction, updateDepartmentAction } from "./actions";
 import { ActionForm } from "@/components/action-form";
 import { Badge, EmptyState, Field, Input, LinkButton, PageHeader, Panel, Table, td, th } from "@/components/ui";
 import { hasRole, requireStaff } from "@/lib/auth/viewer";
@@ -17,9 +17,11 @@ export default async function CyclesPage() {
       select c.id, c.name, c.status, c.opens_at, c.closes_at, c.approved_at,
              (select count(*)::int from hub.applications a where a.cycle_id = c.id and a.status = 'submitted') as apps
       from hub.cycles c where c.chapter_id = hub.chapter() order by c.created_at desc`,
-    departments: await tx<{ id: string; name: string; description: string }[]>`select id, name, description from hub.departments where chapter_id = hub.chapter() and active order by name`,
+    departments: await tx<{ id: string; name: string; description: string; active: boolean }[]>`select id, name, description, active from hub.departments where chapter_id = hub.chapter() order by name`,
   }));
   const manager = hasRole(viewer, "president", "coordinator");
+  const activeDepartments = data.departments.filter((d) => d.active);
+  const removedDepartments = data.departments.filter((d) => !d.active);
   return (
     <div className="space-y-8">
       <PageHeader title="Cycles and forms" description="Each recruitment round has its own departments, application form, interview settings and dates."
@@ -38,7 +40,37 @@ export default async function CyclesPage() {
         </Table>
       )}
       <Panel title="Departments" description="Departments carry across cycles. Each cycle chooses which departments recruit.">
-        <ul className="mb-5 divide-y divide-line">{data.departments.map((d) => <li key={d.id} className="py-2"><span className="font-semibold">{d.name}</span>{d.description && <span className="block text-sm text-ink-3">{d.description}</span>}</li>)}</ul>
+        <ul className="mb-5 divide-y divide-line">{activeDepartments.map((d) => (
+          <li key={d.id} className="py-2">
+            <span className="font-semibold">{d.name}</span>{d.description && <span className="block text-sm text-ink-3">{d.description}</span>}
+            {manager && (
+              <details className="mt-1">
+                <summary className="cursor-pointer text-sm font-semibold text-sky">Edit {d.name}</summary>
+                <div className="mt-3 space-y-3">
+                  <ActionForm action={updateDepartmentAction} submitLabel="Save department" variant="secondary" hidden={{ id: d.id }}>
+                    <div className="grid gap-3 sm:grid-cols-2">
+                      <Field label="Name" htmlFor={`dep-name-${d.id}`}><Input id={`dep-name-${d.id}`} name="name" defaultValue={d.name} /></Field>
+                      <Field label="Description" htmlFor={`dep-desc-${d.id}`} optional><Input id={`dep-desc-${d.id}`} name="description" defaultValue={d.description} /></Field>
+                    </div>
+                  </ActionForm>
+                  <p className="text-sm text-ink-3">Removing takes {d.name} out of rounds that are being set up or open, so applicants can&apos;t choose it. Past rounds keep it, and you can restore it.</p>
+                  <ActionForm action={setDepartmentActiveAction} submitLabel={`Remove ${d.name}`} variant="danger" hidden={{ id: d.id, active: "false" }} />
+                </div>
+              </details>
+            )}
+          </li>
+        ))}</ul>
+        {removedDepartments.length > 0 && (
+          <div className="mb-5">
+            <h3 className="text-sm font-semibold text-ink-2">Removed departments</h3>
+            <ul className="mt-1 divide-y divide-line">{removedDepartments.map((d) => (
+              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+                <span className="text-ink-3">{d.name}</span>
+                {manager && <ActionForm action={setDepartmentActiveAction} submitLabel={`Restore ${d.name}`} variant="quiet" className="contents" hidden={{ id: d.id, active: "true" }} />}
+              </li>
+            ))}</ul>
+          </div>
+        )}
         {hasRole(viewer, "super_admin", "president", "coordinator") && (
           <ActionForm action={addDepartmentAction} submitLabel="Add department" variant="secondary">
             <div className="grid gap-3 sm:grid-cols-2">

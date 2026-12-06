@@ -42,6 +42,7 @@ The live site's demonstration data is already removed. In order:
 **Six weeks before applications open**
 - [ ] Re-check the Free-Tier Register (prices and terms change).
 - [ ] Organization → Members and roles: remove last cycle's leavers, invite new staff. Every leader sets up their authenticator.
+- [ ] Hub → Cycles and forms → Departments: rename, add or remove departments for this year. A department can't be removed while applicants in an open round have chosen it, and removed ones can be restored.
 - [ ] Hub → Kits and rubrics: review questions and rubric levels, then publish.
 - [ ] Hub → Cycles and forms → New cycle: dates, departments (tracks), capacity, panel size (keep 2), form questions. Publish the form.
 

@@ -135,6 +135,76 @@ export async function addDepartmentAction(_prev: S, form: FormData): Promise<S> 
   return { error: null, ok: "Department added." };
 }
 
+/**
+ * Renames a department or changes its description. Rounds still being set up or open show the new
+ * name (their tracks follow, unless a track was given its own name); later rounds keep the name they
+ * ran with. The department's interview kit and rubric follow when they still carry the default names.
+ */
+export async function updateDepartmentAction(_prev: S, form: FormData): Promise<S> {
+  const viewer = await requireStaff({ roles: ["president", "coordinator"] });
+  const p = z.object({
+    id: z.uuid(),
+    name: z.string().trim().min(2, "Enter a name.").max(80),
+    description: z.string().trim().max(500).optional().default(""),
+  }).safeParse(Object.fromEntries(form));
+  if (!p.success) return { error: p.error.issues[0]!.message };
+  const d = p.data;
+  try {
+    await withStaff(viewer.userId, async (tx) => {
+      const [old] = await tx<{ name: string }[]>`select name from hub.departments where id = ${d.id} and chapter_id = hub.chapter()`;
+      if (!old) throw new Error("not_found");
+      const updated = await tx`update hub.departments set name = ${d.name}, description = ${d.description} where id = ${d.id} returning id`;
+      if (updated.length === 0) throw new Error("not_authorized");
+      await tx`update hub.tracks t set name = ${d.name} from hub.cycles c
+               where c.id = t.cycle_id and t.department_id = ${d.id} and c.status in ('draft', 'open') and t.name = ${old.name}`;
+      await tx`update hub.kits set name = ${`${d.name} interview kit`} where department_id = ${d.id} and name = ${`${old.name} interview kit`}`;
+      await tx`update hub.rubrics set name = ${`${d.name} rubric`} where department_id = ${d.id} and name = ${`${old.name} rubric`}`;
+      await tx`select hub.audit('department.updated', 'department', ${d.id}, ${tx.json({ from: old.name, to: d.name })})`;
+    });
+  } catch (e) {
+    return { error: staffError(e) };
+  }
+  revalidatePath("/hub/cycles", "layout");
+  return { error: null, ok: "Department saved." };
+}
+
+/**
+ * Removes a department from recruiting (or restores it). Removing closes it in rounds still being set
+ * up or open, so applicants can no longer choose it; it's refused while an application in such a round
+ * has chosen it. Nothing is deleted: past rounds, kits and rubrics keep their history.
+ */
+export async function setDepartmentActiveAction(_prev: S, form: FormData): Promise<S> {
+  const viewer = await requireStaff({ roles: ["president", "coordinator"] });
+  const p = z.object({ id: z.uuid(), active: z.enum(["true", "false"]) }).safeParse(Object.fromEntries(form));
+  if (!p.success) return { error: "Choose a department." };
+  const active = p.data.active === "true";
+  try {
+    await withStaff(viewer.userId, async (tx) => {
+      const [dep] = await tx<{ name: string }[]>`select name from hub.departments where id = ${p.data.id} and chapter_id = hub.chapter()`;
+      if (!dep) throw new Error("not_found");
+      if (!active) {
+        const [chosen] = await tx<{ n: number }[]>`
+          select count(distinct ac.application_id)::int as n from hub.application_choices ac
+          join hub.tracks t on t.id = ac.track_id join hub.cycles c on c.id = t.cycle_id
+          where t.department_id = ${p.data.id} and c.status in ('draft', 'open')`;
+        if ((chosen?.n ?? 0) > 0) {
+          throw new Error(`launch_blocked: ${chosen!.n} application(s) in a current round chose ${dep.name}, so it can't be removed until applications for that round have closed`);
+        }
+      }
+      const updated = await tx`update hub.departments set active = ${active} where id = ${p.data.id} returning id`;
+      if (updated.length === 0) throw new Error("not_authorized");
+      await tx`update hub.tracks t set status = ${active ? "active" : "closed"} from hub.cycles c
+               where c.id = t.cycle_id and t.department_id = ${p.data.id} and c.status in ('draft', 'open')
+                 and t.status = ${active ? "closed" : "active"}`;
+      await tx`select hub.audit(${active ? "department.restored" : "department.removed"}, 'department', ${p.data.id}, ${tx.json({ name: dep.name })})`;
+    });
+  } catch (e) {
+    return { error: staffError(e) };
+  }
+  revalidatePath("/hub/cycles", "layout");
+  return { error: null, ok: active ? "Department restored." : "Department removed from recruiting." };
+}
+
 export async function addTrackAction(_prev: S, form: FormData): Promise<S> {
   const viewer = await requireStaff({ roles: ["president", "coordinator", "department_lead"] });
   const p = z.object({

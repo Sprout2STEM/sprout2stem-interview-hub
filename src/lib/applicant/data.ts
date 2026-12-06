@@ -143,7 +143,7 @@ export async function saveChoices(userId: string, applicationId: string, trackId
     const unique = [...new Set(trackIds)];
     if (unique.length < 1) return { ok: false as const, error: "Choose at least one department." };
     if (unique.length > cycle!.max_department_choices) return { ok: false as const, error: `Choose up to ${cycle!.max_department_choices}.` };
-    const valid = await tx<{ id: string }[]>`select id from hub.tracks where cycle_id = ${app.cycle_id} and id = any(${unique}::uuid[])`;
+    const valid = await tx<{ id: string }[]>`select id from hub.tracks where cycle_id = ${app.cycle_id} and status = 'active' and id = any(${unique}::uuid[])`;
     if (valid.length !== unique.length) return { ok: false as const, error: "One of those departments isn't recruiting in this round." };
     const [editable] = await tx<{ ok: boolean }[]>`select hub.application_editable(${applicationId}) as ok`;
     if (!editable?.ok) return { ok: false as const, error: "This application can no longer be edited." };

@@ -140,3 +140,62 @@ test("admins can change the application form: draft, add and edit questions, pub
   await sql.end();
   expect(q).toEqual({ help_text: "Any subject is fine.", required: false });
 });
+
+test("the President can rename, remove and restore departments, but not remove one applicants chose", async ({ page }) => {
+  await signInStaffWithMfa(page, PRIYA);
+  await page.goto("/hub/cycles");
+
+  // Rename: the round being recruited for and the interview kit follow the new name. Then change it back.
+  const outreach = page.locator("li").filter({ has: page.getByText("Edit Outreach & Events", { exact: true }) });
+  await outreach.getByText("Edit Outreach & Events", { exact: true }).click();
+  await outreach.getByLabel("Name").fill("Events and Outreach");
+  await outreach.getByRole("button", { name: "Save department" }).click();
+  await expect(page.getByText("Department saved.")).toBeVisible();
+  await expect(page.getByText("Edit Events and Outreach", { exact: true })).toBeVisible();
+  const sql = adminSql();
+  const [renamed] = await sql<{ track: string; kit: string }[]>`
+    select t.name as track, k.name as kit from hub.tracks t join hub.departments d on d.id = t.department_id
+    join hub.kits k on k.id = t.kit_id where d.slug = 'outreach'`;
+  expect(renamed).toEqual({ track: "Events and Outreach", kit: "Events and Outreach interview kit" });
+
+  await page.reload();
+  const renamedItem = page.locator("li").filter({ has: page.getByText("Edit Events and Outreach", { exact: true }) });
+  await renamedItem.getByText("Edit Events and Outreach", { exact: true }).click();
+  await renamedItem.getByLabel("Name").fill("Outreach & Events");
+  await renamedItem.getByRole("button", { name: "Save department" }).click();
+  await expect(page.getByText("Department saved.")).toBeVisible();
+  await expect(page.getByText("Edit Outreach & Events", { exact: true })).toBeVisible();
+
+  // A department chosen by applicants in the open round can't be removed.
+  const comms = page.locator("li").filter({ has: page.getByText("Edit Communications", { exact: true }) });
+  await comms.getByText("Edit Communications", { exact: true }).click();
+  await comms.getByRole("button", { name: "Remove Communications" }).click();
+  await expect(comms.getByText(/application\(s\) in a current round chose Communications/)).toBeVisible();
+
+  // A department nobody chose can be removed (it leaves the open round) and restored.
+  const name = `Robotics ${Date.now() % 1_000_000}`;
+  await page.locator("#dep-name").fill(name);
+  await page.getByRole("button", { name: "Add department" }).click();
+  await expect(page.getByText("Department added.")).toBeVisible();
+  const [cycle] = await sql<{ id: string }[]>`select id from hub.cycles where status = 'open' limit 1`;
+  const [dep] = await sql<{ id: string }[]>`select id from hub.departments where name = ${name}`;
+  await sql`insert into hub.tracks (chapter_id, cycle_id, department_id, name) select chapter_id, ${cycle!.id}, ${dep!.id}, ${name} from hub.cycles where id = ${cycle!.id}`;
+  await page.reload();
+  const robotics = page.locator("li").filter({ has: page.getByText(`Edit ${name}`, { exact: true }) });
+  await robotics.getByText(`Edit ${name}`, { exact: true }).click();
+  await robotics.getByRole("button", { name: `Remove ${name}` }).click();
+  await expect(page.getByRole("button", { name: `Restore ${name}` })).toBeVisible();
+  const [closed] = await sql<{ active: boolean; track: string }[]>`
+    select d.active, t.status as track from hub.departments d join hub.tracks t on t.department_id = d.id where d.id = ${dep!.id}`;
+  expect(closed).toEqual({ active: false, track: "closed" });
+
+  await page.getByRole("button", { name: `Restore ${name}` }).click();
+  await expect(page.getByText(`Edit ${name}`, { exact: true })).toBeVisible();
+  const [restored] = await sql<{ active: boolean; track: string }[]>`
+    select d.active, t.status as track from hub.departments d join hub.tracks t on t.department_id = d.id where d.id = ${dep!.id}`;
+  expect(restored).toEqual({ active: true, track: "active" });
+  // Leave the test department out of the round so other tests see the seeded departments only.
+  await sql`update hub.tracks set status = 'closed' where department_id = ${dep!.id}`;
+  await sql`update hub.departments set active = false where id = ${dep!.id}`;
+  await sql.end();
+});
