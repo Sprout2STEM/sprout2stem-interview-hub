@@ -9,7 +9,7 @@ The Sprout2STEM Interview Hub is one Next.js application backed by one PostgreSQ
 | Web app | Next.js 16.5 (App Router, server components, server actions), React 19, TypeScript, Tailwind CSS 4 | `src/app`, `src/components`, `src/lib` |
 | Database | PostgreSQL 17. Locally an embedded server (`embedded-postgres`, no Docker, no account). In production any PostgreSQL 15+ that allows custom roles and row-level security | `db/migrations` |
 | Job runner | One function, `runTick`, called every few minutes | `src/lib/jobs/tick.ts` |
-| Email | A queue table plus a provider switch: `manual` (default, no service), `smtp` (the organization's own Gmail; used by the hosted demonstration) or `resend` (off until the owner checks its terms) | `src/lib/email` |
+| Email | A queue table plus a provider switch: `manual` (default, no service), `smtp` (the organization's own Gmail; used by the live site) or `resend` (off until the owner checks its terms) | `src/lib/email` |
 | Video | Google Meet links created by interviewers, gated by the Hub's waiting room | `src/app/api/room`, `hub.admit_applicant` |
 | Backups | Encrypted (age X25519) logical backups made by a read-only role | `scripts/backup-*.ts`, `scripts/lib/backup-lib.ts` |
 | Scripts | Local database, migrations, synthetic seed, jobs, backups, test server | `scripts/` |
@@ -85,7 +85,7 @@ The first release uses Google Meet links that an interviewer creates from their 
 
 ## Design system
 
-Tokens live in `src/app/globals.css`: cool paper background, evergreen ink, leaf green actions, sky blue links and focus, pollen yellow for notices. The type is Atkinson Hyperlegible Next. Shared components are in `src/components/ui.tsx`. Every page in synthetic-data mode shows the demonstration banner.
+Tokens live in `src/app/globals.css`: cool paper background, evergreen ink, leaf green actions, sky blue links and focus, pollen yellow for notices. The type is Atkinson Hyperlegible Next. Shared components are in `src/components/ui.tsx`. Every page in synthetic-data mode shows a banner saying the Hub isn't open to real applicants yet.
 
 ## Tests
 

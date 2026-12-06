@@ -1,6 +1,6 @@
 # Implementation Checklist
 
-Status as of 2026-12-06. Synthetic data only. Public demonstration at https://sprout2stem-interview-hub.vercel.app, sending email through the Sprout2STEM Gmail account.
+Status as of 2026-12-06. Live at https://sprout2stem-interview-hub.vercel.app with the demonstration data removed, sending email through the Sprout2STEM Gmail account; not open to real applicants until the adult adviser approves.
 
 ## Built and verified
 
@@ -26,6 +26,7 @@ Status as of 2026-12-06. Synthetic data only. Public demonstration at https://sp
 | GitHub workflows | CI (typecheck, lint, tests, build; browser tests on pull requests) and the job-runner schedule, actions pinned to exact versions, inactive until the repository is on GitHub | Build verified with no database reachable; tick endpoint verified |
 | Adviser and owner paperwork | Adviser review packet with sign-off; message drafts for owner checks G1–G3 | — |
 | Backups | age-encrypted logical backup by a read-only role; restore with checksum, migration-level check and tombstone re-scrub | `tests/db/backup.test.ts`: a real restore into a fresh database |
+| Demo removal | `npm run demo:remove`: removes every invented person and their data, keeps the setup, real accounts and the activity log, and turns the round into a draft; dry run by default; refuses in real-data mode | `tests/db/remove-demo.test.ts` (full seed → removal → checks); live: dry run, then applied (14 people, 6 applications) on 2026-12-06 |
 | Content Security Policy | Nonce per request via `src/proxy.ts`, `'strict-dynamic'`, no unsafe sources in production, no third-party origins, SVG bars instead of inline styles | Unit tests; e2e (header and nonces, injected handlers blocked, no violations on 22 pages) |
 | Accessibility | Atkinson Hyperlegible Next, visible focus, skip link, labelled forms, keyboard-scrollable tables | e2e: axe WCAG 2.2 A/AA rules on 33 pages |
 | Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7, iPhone 13 (WebKit) and 768 px tablet sizes |

@@ -1,6 +1,6 @@
 # Deployment
 
-**Current status (2026-12-05): public demonstration live at https://sprout2stem-interview-hub.vercel.app** (synthetic data only), deployed on the owner's instruction to the team's Vercel Hobby plan with a free Neon database from the Vercel Marketplace. Vercel's written confirmation of Hobby eligibility (G2) is still outstanding, so that risk was accepted by the owner. Email sends through the Sprout2STEM Gmail account (since 2026-12-06). The full real-data production setup below has **not** been done: no adviser approval and no backups yet.
+**Current status (2026-12-06): live at https://sprout2stem-interview-hub.vercel.app with the demonstration data removed and the round in draft, not yet open to real applicants** (data mode still synthetic until the adviser's approval). Deployed on the owner's instruction to the team's Vercel Hobby plan with a free Neon database from the Vercel Marketplace. Vercel's written confirmation of Hobby eligibility (G2) is still outstanding, so that risk was accepted by the owner. Email sends through the Sprout2STEM Gmail account (since 2026-12-06). The full real-data production setup below has **not** been done: no adviser approval and no backups yet.
 
 ## What production needs
 
@@ -103,7 +103,9 @@ A way to show the Hub online before the blockers clear. It's the production buil
 5. `vercel deploy --prod`.
 6. Email through the organization's Gmail: turn on 2-Step Verification on that Google account and create an app password at https://myaccount.google.com/apppasswords. In the project folder, the owner runs `vercel env add SMTP_PASSWORD --environment production --sensitive` and pastes it at the prompt (never in chat or a file). Then set `SMTP_USER` (the Gmail address), `EMAIL_FROM` (`Sprout2STEM Recruitment <that address>`) and `EMAIL_PROVIDER=smtp` with `vercel env add <NAME> --environment production --no-sensitive --force --value <value>`, and deploy again. Without `SMTP_PASSWORD`, `EMAIL_PROVIDER=smtp` stops the site from starting, so set it first.
 
-## Running without a host (current mode)
+7. Before launch, remove the demonstration: pull the owner connection to a file outside the project (step 3), then `npm run demo:remove -- --owner-env <file>` (a dry run that lists what would go), then the same with `--yes` and `--support-contact <the organization's address>`. Delete the file afterwards. Set `DEMO_SHOW_SIGNIN_CODES=false` in Production and deploy. Done on 2026-12-06. To bring a demonstration back, use a separate database and project; never re-seed the live one.
+
+## Running without a host (local mode)
 
 ```
 npm install

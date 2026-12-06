@@ -23,6 +23,20 @@ Also before real use:
 - [ ] The two credential holders share a password manager collection.
 - [ ] The GitHub organization exists with two owners, and the repository is pushed there.
 
+## Opening to real applicants
+
+The live site's demonstration data is already removed. In order:
+
+1. The adult adviser reviews and signs `docs/ADVISER_REVIEW.md`.
+2. Set up encrypted backups of the live database and do one restore drill (see "Backups" and "Restore" below).
+3. The President signs in and opens **Organization → Privacy and launch**:
+   - **Record the adult adviser's approval** (their name, and where the signed review is kept).
+   - **Privacy notices:** **Mark as adviser-approved** on each of the three.
+   - **Data mode:** **Real data**, then **Change data mode**. The "not open yet" banner disappears.
+4. **Members and roles:** invite the real interviewers, department leads and coordinator. Each leader sets up their authenticator.
+5. **Cycles and settings → Spring 2027 recruitment:** set the real dates and "when applicants will hear back", check the departments, edit the application form (**Application form**), then the President approves the round and opens it.
+6. Send one test application and one interview request from a personal address, then withdraw and delete it (Organization → Data requests).
+
 ## Each cycle
 
 **Six weeks before applications open**
