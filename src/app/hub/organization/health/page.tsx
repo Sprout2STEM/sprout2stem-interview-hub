@@ -1,7 +1,7 @@
 import { requestNow } from "@/lib/time";
 import type { Metadata } from "next";
 import { RunJobsButton } from "./run-jobs";
-import { Alert, Badge, PageHeader, Panel } from "@/components/ui";
+import { Alert, Badge, Bar, PageHeader, Panel } from "@/components/ui";
 import { hasRole, requireStaff } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { withStaff } from "@/lib/db/context";
@@ -47,8 +47,8 @@ export default async function HealthPage() {
           return (
             <li key={label}>
               <div className="flex flex-wrap justify-between gap-2 text-sm"><span>{label}</span><span className="font-semibold">{text}</span></div>
-              <div className="mt-1 h-2.5 rounded-full bg-sunken" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value}>
-                <div className={`h-full rounded-full ${pct > 80 ? "bg-danger" : pct > 60 ? "bg-pollen" : "bg-leaf"}`} style={{ width: `${pct}%` }} />
+              <div role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} aria-valuetext={text}>
+                <Bar percent={pct} tone={pct > 80 ? "danger" : pct > 60 ? "pollen" : "leaf"} />
               </div>
             </li>
           );

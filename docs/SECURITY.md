@@ -32,7 +32,8 @@ This document describes the protections the Interview Hub has, how each one is t
 - Applicant code can't import staff data-access modules (ESLint rule).
 - Server actions are protected by Next.js's built-in origin check. The JSON route handlers (`/api/applicant/answers`, `/api/room/[id]`) also check the `Origin` header (`src/lib/http.ts`). All input is validated with Zod.
 - CSV exports neutralize spreadsheet formulas (cells starting with `= + - @` are prefixed).
-- Security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin`, and a `Permissions-Policy` that allows the camera and microphone only on the Hub's own pages.
+- **Content Security Policy** (`src/proxy.ts`, `src/lib/csp.ts`): a fresh random nonce for every page. Scripts run only if they carry it (Next.js adds it to its own) or were loaded by such a script (`'strict-dynamic'`). In production there is no `'unsafe-inline'` or `'unsafe-eval'` anywhere, nothing loads from another origin, and plugins, frames, `<base>` tags and embedding by other sites are all blocked. Development adds only what Next.js needs for debugging (`'unsafe-eval'`, inline styles). Progress bars are drawn with SVG so no inline `style` attribute is needed. If a third-party script, font or frame is ever added, it must be added to the policy deliberately.
+- Other security headers: `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Cross-Origin-Opener-Policy: same-origin`, and a `Permissions-Policy` that allows the camera and microphone only on the Hub's own pages.
 
 ### 3. Sign-in and sessions
 
@@ -78,16 +79,16 @@ Run `npm test` (Vitest, real PostgreSQL 17, all migrations applied). Each item b
 - **Staff scoping:** a conflict hides the applicant and blocks assignment. Unassigned interviewers see nothing. Department leads see only their department. The coordinator sees no evaluation content without a grant. Chapters are isolated. Coordinators and Presidents can't escalate roles. The jobs role can't read scores, evidence or notes.
 - **Decisions:** only the President finalizes, and silent overwrites are blocked.
 - **Two-interviewer rule:** admission is refused until two assigned interviewers are present. An override needs a written reason, is logged, and notifies the President.
+- **Content Security Policy** (`tests/unit/csp.test.ts`): no unsafe sources in production, development-only relaxations, fresh unguessable nonces, and a malformed nonce can't inject directives.
 - **Integrity:** direct deletion of decisions and scorecards is refused. The activity log is append-only. A cycle won't open without approval.
 - **Tombstones and authenticator reset:** only the President or a Super Admin can export tombstones or reset an authenticator. Nobody can reset their own, or one in another chapter. A reset removes the factor, ends the person's sessions and is logged.
 - **Backups:** a real encrypted backup is restored, the file isn't readable without the key, a deleted applicant stays deleted after restore, and a restore into the wrong migration level is refused.
 
-Run `npm run test:e2e` (Playwright, production build). It covers, through the real UI: under-13 storing nothing, the guardian contact requirement, the authenticator requirement for leaders (a wrong code is refused), interviewers refused on admin pages, refused the tombstone download and getting a 404 for an unassigned applicant, applicants redirected away from staff pages, the President resetting a colleague's authenticator, the waiting room with three separate browsers (no Meet link until two interviewers are present and the applicant is admitted), and scorecard independence.
+Run `npm run test:e2e` (Playwright, production build). It covers, through the real UI: under-13 storing nothing, the guardian contact requirement, the authenticator requirement for leaders (a wrong code is refused), interviewers refused on admin pages, refused the tombstone download and getting a 404 for an unassigned applicant, applicants redirected away from staff pages, the President resetting a colleague's authenticator, the Content Security Policy (a fresh nonce on every page and on every server-sent script tag, injected inline event handlers and `javascript:` links blocked, and no violations across public, applicant and staff pages including the QR code), the waiting room with three separate browsers (no Meet link until two interviewers are present and the applicant is admitted), and scorecard independence.
 
 ## Not covered or not done
 
 - **No external penetration test or professional security review** has been done.
-- **No Content Security Policy header yet.** The app uses no third-party scripts, but adding a nonce-based CSP is recommended before real data.
 - **The rate limits are per email and per client key.** A distributed attack could still send many codes to many different addresses up to the email caps. Cloudflare Turnstile was not integrated (see the Free-Tier Register).
 - **Dependency audit** (`npm audit`) reported 0 known vulnerabilities on 2026-12-05. Re-check monthly.
 - **Hosting-level controls** (TLS settings, log retention, provider access) depend on a provider that hasn't been chosen yet. See `docs/DEPLOYMENT.md`.

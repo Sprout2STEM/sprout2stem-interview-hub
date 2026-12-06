@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { EmptyState, LinkButton, PageHeader, Panel, Table, td, th } from "@/components/ui";
+import { Bar, EmptyState, LinkButton, PageHeader, Panel, Table, td, th } from "@/components/ui";
 import { requireStaff } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 import { cycleReport } from "@/lib/staff/reports";
@@ -26,7 +26,7 @@ export default async function ReportsPage() {
             {r.funnel.map((f) => (
               <li key={f.step}>
                 <div className="flex justify-between text-sm"><span>{f.step}</span><span className="font-semibold">{f.n}</span></div>
-                <div className="mt-1 h-2.5 rounded-full bg-sunken"><div className="h-full rounded-full bg-leaf" style={{ width: `${(f.n / top) * 100}%` }} /></div>
+                <Bar percent={top ? (f.n / top) * 100 : 0} />
               </li>
             ))}
           </ul>

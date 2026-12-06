@@ -6,7 +6,7 @@ For whoever looks after the Interview Hub next: an officer, the next technical l
 
 - The whole recruitment flow is built and tested locally with **synthetic data**: applications, screening, scheduling, interviews with the two-interviewer waiting room, independent scorecards, deliberation, decisions and offers, notifications, reports, organization admin, privacy requests and encrypted backups.
 - **Nothing is deployed and no external account has been created.** No terms have been accepted and no payment method added. Total cost so far: $0.
-- Tests: `npm test` (58 database, security and unit tests) and `npm run test:e2e` (16 browser tests) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
+- Tests: `npm test` (61 database, security and unit tests) and `npm run test:e2e` (21 browser tests) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
 
 ## Blockers (need a person, not code)
 
@@ -44,6 +44,7 @@ Open http://localhost:3000. On first run it creates a local database and fills i
 - `db/migrations/`: the schema, security rules and workflows (most of the important logic lives here). See `docs/DATABASE.md`.
 - `src/app/(public)`, `src/app/(applicant)/portal`, `src/app/hub`: pages for the public, applicants and staff.
 - `src/lib/db/context.ts`: how every request talks to the database as a limited role.
+- `src/proxy.ts`, `src/lib/csp.ts`: the Content Security Policy on every page.
 - `src/lib/auth/`: sign-in codes, sessions, authenticator, viewer and role checks.
 - `src/lib/jobs/tick.ts`, `src/lib/email/`: background jobs and email.
 - `scripts/`: local database, seed, backups, end-to-end server.
@@ -74,7 +75,6 @@ Open http://localhost:3000. On first run it creates a local database and fills i
 ## Suggested next steps
 
 1. Clear the blockers above, starting with the adviser review and the hosting confirmation.
-2. Add a Content Security Policy header.
-3. Do a manual screen-reader pass (NVDA on Windows, VoiceOver on iPhone) of the applicant flow.
-4. Test on real phones and on Firefox and Safari.
-5. Once hosting is confirmed, run the full deployment checklist, then a restore drill into a temporary project (G8) before opening applications.
+2. Do a manual screen-reader pass (NVDA on Windows, VoiceOver on iPhone) of the applicant flow.
+3. Test on real phones and on Firefox and Safari.
+4. Once hosting is confirmed, run the full deployment checklist, then a restore drill into a temporary project (G8) before opening applications.

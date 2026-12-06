@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { recordDeviceCheck } from "../actions";
-import { Alert, Button, cx } from "@/components/ui";
+import { Alert, Bar, Button, cx } from "@/components/ui";
 
 type Result = "untested" | "pass" | "fail";
 
@@ -103,8 +103,8 @@ export function DeviceCheck() {
         </div>
         <div>
           <p className="text-sm font-semibold">Microphone level</p>
-          <div className="mt-1 h-3 overflow-hidden rounded-full bg-sunken" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level} aria-label="Microphone level">
-            <div className="h-full bg-leaf transition-[width] duration-100" style={{ width: `${level}%` }} />
+          <div role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={level} aria-label="Microphone level">
+            <Bar percent={level} />
           </div>
         </div>
         <div className="flex flex-wrap gap-2">

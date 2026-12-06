@@ -28,7 +28,8 @@ Applicant code may not import staff data access. ESLint enforces this (`eslint.c
 ## How a request reaches the data
 
 ```
-browser ──► Next.js server component / server action / route handler
+browser ──► src/proxy.ts: per-request nonce and Content-Security-Policy header (pages)
+          ──► Next.js server component / server action / route handler
               │  1. getViewer(): session cookie → hub_auth.sessions (token hash only)
               │  2. requireStaff({roles}) / requireApplicant(): redirect if not allowed
               ▼
@@ -87,4 +88,4 @@ Tokens live in `src/app/globals.css`: cool paper background, evergreen ink, leaf
 ## Tests
 
 - `npm test`: Vitest against a real, temporary PostgreSQL 17 with all migrations applied. Covers the security catalog (RLS forced everywhere, no bypass roles, pinned `search_path`), applicant isolation, independent scoring, staff scoping and chapter isolation, decisions, the two-interviewer rule, integrity triggers, the launch gate, and a real encrypted backup → restore with tombstone re-scrub.
-- `npm run test:e2e`: Playwright against a production build with its own seeded database: applicant journey, under-13 path, guardian requirement, staff sign-in with authenticator, role restrictions, the waiting room with three separate browsers, scorecard independence, automated accessibility checks (axe, WCAG 2.2 A/AA) and phone/tablet layouts.
+- `npm run test:e2e`: Playwright against a production build with its own seeded database: applicant journey, under-13 path, guardian requirement, staff sign-in with authenticator, role restrictions, the waiting room with three separate browsers, scorecard independence, automated accessibility checks (axe, WCAG 2.2 A/AA), the Content Security Policy (nonces, blocked injection, no violations) and phone/tablet layouts.

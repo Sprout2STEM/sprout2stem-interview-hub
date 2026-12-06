@@ -80,7 +80,7 @@ jobs:
 
 ## After every deploy
 
-1. `GET /api/health` returns `{"ok":true}`.
+1. `GET /api/health` returns `{"ok":true}`, and a page response has a `Content-Security-Policy` header that includes `upgrade-insecure-requests` (only added when `APP_ENV=production`). The browser console shows no "Content Security Policy" errors.
 2. Sign in as a staff member: the email code arrives and the authenticator step is required.
 3. Organization → System and usage: jobs ran, the email budget shows sensible numbers, and the last backup is recent.
 4. Open a synthetic test application in a separate test chapter, or check in a preview deployment against a non-production database. **Never test with real applicant data.**

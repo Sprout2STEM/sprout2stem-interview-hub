@@ -158,6 +158,21 @@ export function KeyValue({ items }: { items: [string, ReactNode][] }) {
   );
 }
 
+/**
+ * A horizontal bar (0–100%). Drawn with SVG attributes rather than an inline style attribute, so it
+ * works under the strict Content Security Policy. Decorative: put the number in text or ARIA nearby.
+ */
+export function Bar({ percent, tone = "leaf" }: { percent: number; tone?: "leaf" | "pollen" | "danger" }) {
+  const width = Math.max(0, Math.min(100, Number.isFinite(percent) ? percent : 0));
+  const fill = { leaf: "fill-leaf", pollen: "fill-pollen", danger: "fill-danger" }[tone];
+  return (
+    <svg className="mt-1 block h-2.5 w-full" aria-hidden="true" focusable="false">
+      <rect width="100%" height="100%" rx="5" className="fill-sunken" />
+      {width > 0 && <rect width={`${width}%`} height="100%" rx="5" className={fill} />}
+    </svg>
+  );
+}
+
 export function Table({ children, caption }: { children: ReactNode; caption?: string }) {
   return (
     // Focusable so keyboard users can scroll a wide table sideways on small screens.

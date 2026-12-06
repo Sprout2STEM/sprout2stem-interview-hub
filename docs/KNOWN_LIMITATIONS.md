@@ -14,7 +14,6 @@ Honest list as of 2026-12-05. "By design" items are deliberate rules from the PR
 - **Gmail sending fallback.** Only `manual` and `resend` email providers exist.
 - **Email delivery tracking.** A message is "sent" when the provider accepts it. Bounces and deliveries are not tracked (no provider webhook).
 - **Production job scheduling** isn't configured. Options and costs are in `docs/DEPLOYMENT.md`. Until one is chosen, reminders and scheduled releases happen only when someone presses "Run jobs now" or "Release now".
-- **Content Security Policy header.** Other security headers are set; a nonce-based CSP is recommended before real data.
 - **Key rotation** for `FIELD_ENCRYPTION_KEY` and `TOMBSTONE_PEPPER` (needs a re-encryption script).
 - **Per-department panel sizes.** The cycle setting shows "per department (later release)". Every interview uses the cycle's panel size (2).
 - **Several chapters in one deployment.** The database isolates chapters and is tested for it, but each deployment serves one chapter (`DEFAULT_CHAPTER_SLUG`); there's no chapter switcher.
