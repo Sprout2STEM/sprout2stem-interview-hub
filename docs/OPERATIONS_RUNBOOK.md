@@ -28,7 +28,7 @@ Also before real use:
 The live site's demonstration data is already removed. In order:
 
 1. The adult adviser reviews and signs `docs/ADVISER_REVIEW.md`.
-2. Set up encrypted backups of the live database and do one restore drill (see "Backups" and "Restore" below).
+2. Encrypted daily backups and a first restore drill: done on 2026-12-06 (see "Backups" below). Move the backup private key into the password manager first.
 3. The President signs in and opens **Organization → Privacy and launch**:
    - **Record the adult adviser's approval** (their name, and where the signed review is kept).
    - **Privacy notices:** **Mark as adviser-approved** on each of the three.
@@ -70,7 +70,17 @@ The live site's demonstration data is already removed. In order:
 
 The database provider's free plan has no backups, so the Hub makes its own.
 
-**Make a backup** (weekly during a cycle, and before any migration):
+**What's running now (since 2026-12-06):** a Windows scheduled task on the President's computer, **"Sprout2STEM Hub backup"**, backs up the live database every day at 6:00 PM. If the computer is off at that time, it runs as soon as it's back on.
+- **Where:** `C:\Interview Platform\.local\backups\` (`hub-backup-<time>.age` plus a manifest). Each run is logged in `backup.log` there and appears on Organization → System and usage.
+- **Settings:** `.local\hosted-backup.env` holds the read-only backup connection, the job-runner connection and the public key. It's git-ignored and never committed.
+- **Retention:** each run deletes this tool's backups older than 30 days from that folder (`--keep-days 30`).
+- **Run it by hand:** Task Scheduler → right-click the task → **Run**, or `npm.cmd run -s backup:create -- .local\backups --env .local\hosted-backup.env --keep-days 30`.
+- **Stop it:** Task Scheduler → delete the task, or `Unregister-ScheduledTask -TaskName "Sprout2STEM Hub backup"`.
+- **Private key:** it was written once to `.local\backup-private-key.txt` (`npm run backup:keygen -- --out <file>`, which never prints it). Copy it into the password manager and a sealed paper copy for the adviser, then delete the file: a key stored next to the backups protects nothing.
+- **Off-computer copy:** copy the newest `.age` file to the organization's Google Drive each week. It's encrypted, so this is safe. Delete copies older than 30 days there too.
+- **First restore drill:** passed on 2026-12-06. The live backup was decrypted into a temporary database, and all 68 tables' row counts matched the manifest.
+
+**Make a backup by hand** (also before any migration):
 
 1. On the officer's computer, `.env.local` contains `DATABASE_URL_BACKUP` (the read-only backup role) and `BACKUP_AGE_RECIPIENTS` (public keys only).
 2. `npm run backup:create -- <folder>` writes `hub-backup-<time>.age` and a manifest (table names, row counts, checksums; no data).
