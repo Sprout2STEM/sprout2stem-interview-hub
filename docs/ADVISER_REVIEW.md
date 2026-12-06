@@ -156,7 +156,7 @@ We do not collect home addresses, phone numbers or demographic information. Inte
 
 ### Section for parents and guardians
 
-**About the interview.** Interviews last about 45 minutes. Two student interviewers are always present, so your child is never interviewed one-on-one. Interviews are online in Google Meet or in person at a public location. Interviews are not recorded.
+**About the interview.** Interviews last about 40 minutes. Two student interviewers are always present, so your child is never interviewed one-on-one. Interviews are online in Google Meet or in person at a public location. Interviews are not recorded.
 
 *(Followed by the applicant notice above.)*
 

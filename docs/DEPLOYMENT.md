@@ -1,6 +1,6 @@
 # Deployment
 
-**Current status (2026-12-05): not deployed.** The Hub runs locally with synthetic data. It is ready to deploy, but no hosting provider has been confirmed as both $0 and permitted for a student organization (see `docs/FREE_TIER_REGISTER.md`). Under the project rules, it stays local until that is resolved. Nothing below has been done on any real account.
+**Current status (2026-12-05): public demonstration live at https://sprout2stem-interview-hub.vercel.app** (synthetic data only), deployed on the owner's instruction to the team's Vercel Hobby plan with a free Neon database from the Vercel Marketplace. Vercel's written confirmation of Hobby eligibility (G2) is still outstanding, so that risk was accepted by the owner. The full real-data production setup below has **not** been done: no adviser approval, no email provider, no backups yet.
 
 ## What production needs
 

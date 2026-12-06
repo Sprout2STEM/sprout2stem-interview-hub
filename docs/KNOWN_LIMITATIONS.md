@@ -4,7 +4,7 @@ Honest list as of 2026-12-05. "By design" items are deliberate rules from the PR
 
 ## Blocked on people, not code
 
-- **Not deployed.** No hosting provider is confirmed as $0 and allowed for a student organization (Vercel Hobby needs written confirmation; Netlify's terms are unconfirmed). The Hub runs locally with synthetic data. See `docs/DEPLOYMENT.md`.
+- **Only a demonstration is online.** https://sprout2stem-interview-hub.vercel.app runs the invented data on Vercel Hobby, deployed on the owner's instruction before Vercel confirmed in writing that a student organization qualifies (G2). Anyone with the link can sign in to the demo as an applicant or interviewer. It is not for real applicants, has no email provider and no backups.
 - **No real data until an adult adviser approves** the privacy notices, the parent and guardian process and the retention policy. The notices in the seed are drafts. The database refuses to open a cycle in real-data mode until approval is recorded.
 - **Production sign-in needs email.** Sign-in codes are never stored in plain text, so they can't go through the manual outbox. Production needs either Resend on a domain Sprout2STEM controls, or the organization's own Google account (`EMAIL_PROVIDER=smtp`). Neither is set up yet; locally, development mode shows codes on screen.
 

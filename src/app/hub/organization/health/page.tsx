@@ -29,7 +29,7 @@ export default async function HealthPage() {
   });
   const u = d.u;
   const meters: [string, number, number, string][] = [
-    ["Database storage (Supabase Free allows 500 MB)", u.database_bytes, DB_FREE_BYTES, `${formatBytes(u.database_bytes)} of 500 MB`],
+    ["Database storage (free plan allows 500 MB)", u.database_bytes, DB_FREE_BYTES, `${formatBytes(u.database_bytes)} of 500 MB`],
     [`Emails sent today (Hub limit ${c.EMAIL_DAILY_LIMIT})`, u.emails_today, c.EMAIL_DAILY_LIMIT, `${u.emails_today} of ${c.EMAIL_DAILY_LIMIT}`],
     [`Emails sent this month (Hub limit ${c.EMAIL_MONTHLY_LIMIT})`, u.emails_month, c.EMAIL_MONTHLY_LIMIT, `${u.emails_month} of ${c.EMAIL_MONTHLY_LIMIT}`],
   ];

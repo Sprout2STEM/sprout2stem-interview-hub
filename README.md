@@ -2,7 +2,7 @@
 
 Recruitment platform for Sprout2STEM, a student-led STEM organization. It covers the whole round: applications, screening, interview scheduling, structured interviews with independent scorecards, deliberation, decisions and offers, plus the privacy and admin tools around them. Every external service must cost exactly $0.
 
-> **Status:** runs locally with invented (synthetic) data. Not deployed. Don't enter real personal information until an adult adviser has approved the privacy process. See [docs/HANDOVER.md](docs/HANDOVER.md).
+> **Status:** public demonstration with invented data at https://sprout2stem-interview-hub.vercel.app; also runs locally. Don't enter real personal information until an adult adviser has approved the privacy process. See [docs/HANDOVER.md](docs/HANDOVER.md).
 
 ## Quick start
 

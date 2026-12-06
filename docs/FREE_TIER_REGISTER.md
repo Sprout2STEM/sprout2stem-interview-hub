@@ -18,8 +18,9 @@ Evidence levels:
 | Service | Purpose | Verdict today | Integrated in code? |
 |---|---|---|---|
 | Local PostgreSQL (`embedded-postgres`, open source) | Development and automated tests | **Compatible** — runs on your own computer, no account | Yes |
+| Neon Free (via Vercel Marketplace) | PostgreSQL for the hosted demonstration | **In use for the demo** — provisioned by the owner on the free plan with no card (2026-12-05); limits and inactivity behaviour to be recorded from the Neon dashboard | Yes (demo database; connected to the Vercel project's development environment only) |
 | Supabase Free | Production PostgreSQL | **Conditional** — no card required and hard limits, but no backups and 7-day inactivity pause | Code is provider-neutral PostgreSQL; nothing Supabase-specific |
-| Vercel Hobby | Production hosting | **Blocked** until Vercel confirms in writing that a student organization's non-commercial tool qualifies | No deployment made |
+| Vercel Hobby | Production hosting | **Owner's decision, confirmation pending** — Hobby can't be billed, but eligibility for a student organization is still unconfirmed in writing (G2) | Public demo deployed on the owner's instruction (2026-12-05); no real data |
 | Netlify Free | Fallback hosting | **Conditional** — current commercial/organizational terms unconfirmed | No deployment made |
 | Daily | Embedded video | **Not compatible today** — no hard cap; card requirement contradictory | **Not integrated** |
 | LiveKit Cloud Build | Embedded video (alternative) | **Conditional** — no card + hard cap (official), production-use terms unconfirmed, single user | **Not integrated** |
@@ -169,4 +170,5 @@ No external service. Messages that cannot be sent automatically appear in **Hub 
 ## Change log
 
 - 2026-12-04 — Register created from provider research carried out the same day.
+- 2026-12-05 — Public demonstration deployed to Vercel Hobby on the owner's instruction, with a Neon Free database provisioned by the owner (no card). Vercel's written confirmation (G2) still pending.
 - 2026-12-05 — Gmail SMTP integrated behind a switch (no new service: it uses the organization's own Google account). Request drafts for the owner checks added in `docs/OWNER_REQUESTS.md`. GitHub Actions workflows added (inactive until the repository is on GitHub).

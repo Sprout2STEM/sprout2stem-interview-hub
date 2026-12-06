@@ -252,7 +252,7 @@ Questions? Email recruitment@example.invalid.`;
 await sql`insert into hub.privacy_notices (chapter_id, version, audience, title, body_md) values
   (${chapter}, 'draft-2026-12', 'applicant', 'Privacy notice for applicants', ${applicantNotice}),
   (${chapter}, 'draft-2026-12', 'teen', 'Privacy notice for applicants aged 13–17', ${applicantNotice + "\n\n## If you're under 18\nWe'll email a parent or guardian to explain how interviews work. They need to acknowledge it before your interview. This does not give them access to your application."}),
-  (${chapter}, 'draft-2026-12', 'guardian', 'Information for parents and guardians', ${"## About the interview\nInterviews last about 45 minutes. Two student interviewers are always present, so your child is never interviewed one-on-one. Interviews are online in Google Meet or in person at a public location. Interviews are not recorded.\n\n" + applicantNotice})`;
+  (${chapter}, 'draft-2026-12', 'guardian', 'Information for parents and guardians', ${"## About the interview\nInterviews last about 40 minutes. Two student interviewers are always present, so your child is never interviewed one-on-one. Interviews are online in Google Meet or in person at a public location. Interviews are not recorded.\n\n" + applicantNotice})`;
 
 await sql`insert into hub.retention_policies (chapter_id, data_class, description, keep_days) values
   (${chapter}, 'unsubmitted_drafts', 'Applications never submitted', 30),

@@ -5,7 +5,7 @@ For whoever looks after the Interview Hub next: an officer, the next technical l
 ## Where things stand (2026-12-05)
 
 - The whole recruitment flow is built and tested locally with **synthetic data**: applications, screening, scheduling, interviews with the two-interviewer waiting room, independent scorecards, deliberation, decisions and offers, notifications, reports, organization admin, privacy requests and encrypted backups.
-- **Nothing is deployed and no external account has been created.** No terms have been accepted and no payment method added. Total cost so far: $0.
+- **Public demonstration (invented data only): https://sprout2stem-interview-hub.vercel.app**, on the team's Vercel Hobby plan with a free Neon database the owner created. No payment method was added anywhere; total cost so far $0. Sign-in codes appear on screen there only because the data is synthetic. Demo leader accounts need an authenticator code: `npm run hosted:totp -- priya@demo.sprout2stem.test` (secrets in `.local/hosted-demo-accounts.txt`; the demo's app secrets are in `.local/hosted-secrets.env`, so copy both to the password manager).
 - Tests: `npm test` (76 database, security and unit tests) and `npm run test:e2e` (41 browser tests in Edge and WebKit/Safari, at desktop, Android phone, iPhone and tablet sizes) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
 
 ## Blockers (need a person, not code)
