@@ -6,17 +6,17 @@ For whoever looks after the Interview Hub next: an officer, the next technical l
 
 - The whole recruitment flow is built and tested locally with **synthetic data**: applications, screening, scheduling, interviews with the two-interviewer waiting room, independent scorecards, deliberation, decisions and offers, notifications, reports, organization admin, privacy requests and encrypted backups.
 - **Nothing is deployed and no external account has been created.** No terms have been accepted and no payment method added. Total cost so far: $0.
-- Tests: `npm test` (61 database, security and unit tests) and `npm run test:e2e` (21 browser tests) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
+- Tests: `npm test` (76 database, security and unit tests) and `npm run test:e2e` (41 browser tests in Edge and WebKit/Safari, at desktop, Android phone, iPhone and tablet sizes) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
 
 ## Blockers (need a person, not code)
 
-1. **Adult adviser review** of the privacy notices, the parent and guardian process and the retention policy, recorded in Organization → Privacy and launch. Required before any real applicant data.
-2. **Hosting:** written confirmation from Vercel that a student organization's non-commercial tool may use Hobby (owner check G2), or confirmed Netlify Free terms. Until then the Hub stays local.
-3. **Email for sign-in:** DNS access to a domain Sprout2STEM controls, and a Resend account created with no card (G3). Production sign-in doesn't work without it.
+1. **Adult adviser review:** give the adviser `docs/ADVISER_REVIEW.md` (a plain-language packet with a sign-off page). Record the approval in Organization → Privacy and launch. Required before any real applicant data.
+2. **Hosting:** written confirmation from Vercel that a student organization's non-commercial tool may use Hobby (owner check G2), or confirmed Netlify Free terms. Until then the Hub stays local. The message to send is drafted in `docs/OWNER_REQUESTS.md`.
+3. **Email for sign-in:** either DNS access to a domain plus a Resend account with no card (G3), or the organization's own Google account with 2-Step Verification and an app password (`EMAIL_PROVIDER=smtp`, no outside company needed). Production sign-in doesn't work without one of them.
 4. **Accounts and ownership:** create the GitHub organization with two owners and push the repository; set up the Bitwarden Free organization for the two credential holders; create the Supabase Free project with no card. Each with at least two officers able to recover it.
 5. **Meet guest test (G6):** an interviewer's free Google account hosts a test meeting; join it from a personal Gmail, from no Google account, and from a school-managed account.
-6. **Optional, for embedded video later (G1):** Daily's written confirmation that usage without a card is blocked, not billed, or LiveKit's production-use terms for the Build plan.
-7. **Decide the production job scheduler** (`docs/DEPLOYMENT.md`, G4).
+6. **Optional, for embedded video later (G1):** Daily's written confirmation that usage without a card is blocked, not billed, or LiveKit's production-use terms for the Build plan (drafts in `docs/OWNER_REQUESTS.md`).
+7. **Decide the production job scheduler** (`docs/DEPLOYMENT.md`, G4). The GitHub option is ready in `.github/workflows/jobs-tick.yml`.
 
 ## Run it
 
@@ -32,12 +32,13 @@ Open http://localhost:3000. On first run it creates a local database and fills i
 |---|---|
 | `npm run dev` | Local database, migrations, synthetic seed (first run), Next.js, jobs every minute |
 | `npm test` | Database, security and unit tests (temporary database) |
-| `npm run test:e2e` | Browser tests against a production build (own database, port 3100). Uses Microsoft Edge on Windows; elsewhere set `PW_CHANNEL` or run `npx playwright install chromium` |
+| `npm run test:e2e` | Browser tests against a production build (own database, port 3100). Uses Microsoft Edge on Windows plus WebKit (`npx playwright install webkit` once). Firefox runs where Windows allows it (`PW_FIREFOX=1`, or CI). One engine only: `npx playwright test --project=desktop` |
 | `npm run lint` / `npm run typecheck` / `npm run build` | Static checks and a production build |
 | `npm run db:reset` | Wipe and re-create the local database |
 | `npm run jobs:tick` | Run the job runner once |
 | `npm run backup:keygen` / `backup:create` / `backup:restore` | Encrypted backups (runbook) |
 | `npm run db:set-role-passwords` | Production setup: new runtime database passwords |
+| `npm run keys:rotate-field` | Re-encrypt stored fields after changing `FIELD_ENCRYPTION_KEY` (runbook) |
 
 ## Map of the code
 
@@ -48,7 +49,7 @@ Open http://localhost:3000. On first run it creates a local database and fills i
 - `src/lib/auth/`: sign-in codes, sessions, authenticator, viewer and role checks.
 - `src/lib/jobs/tick.ts`, `src/lib/email/`: background jobs and email.
 - `scripts/`: local database, seed, backups, end-to-end server.
-- `tests/db`, `tests/unit`, `tests/e2e`: tests.
+- `tests/db`, `tests/unit`, `tests/e2e`: tests. `.github/workflows/`: CI and the scheduled job runner (inactive until the repository is on GitHub).
 
 ## Documents
 
@@ -62,6 +63,8 @@ Open http://localhost:3000. On first run it creates a local database and fills i
 | `docs/FREE_TIER_REGISTER.md` | Proof (or not) that each service is $0 |
 | `docs/KNOWN_LIMITATIONS.md` | What's missing or untested |
 | `docs/IMPLEMENTATION_CHECKLIST.md` | What was built against the PRD |
+| `docs/ADVISER_REVIEW.md` | The packet for the adult adviser to review and sign |
+| `docs/OWNER_REQUESTS.md` | Messages to send to Vercel, Daily, LiveKit and Resend for the owner checks |
 
 ## Rules to keep
 
@@ -76,5 +79,5 @@ Open http://localhost:3000. On first run it creates a local database and fills i
 
 1. Clear the blockers above, starting with the adviser review and the hosting confirmation.
 2. Do a manual screen-reader pass (NVDA on Windows, VoiceOver on iPhone) of the applicant flow.
-3. Test on real phones and on Firefox and Safari.
+3. Test on real phones (an iPhone and an Android phone, including a school Chromebook if applicants use them). Firefox runs in CI once the repository is on GitHub.
 4. Once hosting is confirmed, run the full deployment checklist, then a restore drill into a temporary project (G8) before opening applications.

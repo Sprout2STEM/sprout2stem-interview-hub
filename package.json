@@ -21,6 +21,7 @@
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
     "db:reset": "tsx --conditions=react-server scripts/db-reset.ts",
     "db:set-role-passwords": "tsx --conditions=react-server scripts/set-role-passwords.ts",
+    "keys:rotate-field": "tsx --conditions=react-server scripts/rotate-field-key.ts",
     "jobs:tick": "tsx --conditions=react-server scripts/jobs-tick.ts",
     "backup:keygen": "tsx --conditions=react-server scripts/backup-keygen.ts",
     "backup:create": "tsx --conditions=react-server scripts/backup-create.ts",
@@ -31,6 +32,7 @@
   "dependencies": {
     "age-encryption": "0.3.1",
     "next": "16.5.0",
+    "nodemailer": "10.6.1",
     "postgres": "3.4.10",
     "qrcode": "1.5.4",
     "react": "19.3.1",

@@ -8,7 +8,7 @@
 |---|---|---|
 | Node.js host for a Next.js 16 app (Node 22.12+) | Vercel Hobby, or Netlify Free as fallback | **Blocked** until Vercel confirms in writing that a student organization's non-commercial tool qualifies for Hobby (or Netlify's terms are confirmed) |
 | PostgreSQL 15+ with custom roles and RLS | Supabase Free (no card) | Conditional: the owner confirms the plan page and creates the project with no card |
-| Email for sign-in codes | Resend Free behind `EMAIL_PROVIDER=resend` | Conditional: needs a domain Sprout2STEM controls (DNS records) and confirmation that no card is needed |
+| Email for sign-in codes | Resend Free (`EMAIL_PROVIDER=resend`), or the organization's own Google account (`EMAIL_PROVIDER=smtp`) | Resend: needs a domain Sprout2STEM controls and confirmation that no card is needed. Gmail: needs only the organization's Google account with 2-Step Verification |
 | Scheduler for the job runner | See "Job runner in production" below | Owner decision |
 | Video | Google Meet links from interviewers' own accounts | Ready; test guest joining on real devices before launch |
 
@@ -33,6 +33,8 @@ These steps need account access only the owner has. Never add a payment method. 
    5. **Don't** run `npm run db:seed` against production. It refuses when `APP_ENV=production`.
 5. **Organization record.** Ask the technical lead to insert the organization, chapter, departments and the first President account (a short SQL script run with the admin URL; the seed script shows the shape). Then the President signs in, sets up the authenticator and invites everyone else from Organization → Members and roles.
 6. **Email.** Create the Resend account (no card), add the sending domain, add the DNS records Resend lists (DKIM, SPF and MX on the `send` subdomain, DMARC recommended), wait for verification, create an API key with sending access only, and set `EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` and `EMAIL_REPLY_TO`.
+
+   **Or, without a domain:** use the organization's own Google account (never a personal one). Turn on 2-Step Verification, create an app password (Google Account → Security → App passwords), and set `EMAIL_PROVIDER=smtp`, `SMTP_USER` (the account address), `SMTP_PASSWORD` (the app password) and `EMAIL_FROM` (the same address, for example `Sprout2STEM Recruitment <your-organization-account@gmail.com>`). `SMTP_HOST`, `SMTP_PORT` and `SMTP_SECURE` default to Gmail's settings. Keep `EMAIL_DAILY_LIMIT` at 90 or lower, well under Google's own sending limit.
 7. **Hosting** (only after written confirmation). Import the GitHub repository into the host, set the environment variables below, deploy, and attach the domain.
 
 ## Environment variables (production)
@@ -45,8 +47,9 @@ These steps need account access only the owner has. Never add a payment method. 
 | `DATABASE_URL_AUTH`, `_APPLICANT`, `_STAFF`, `_JOBS` | from `db:set-role-passwords` |
 | `DATABASE_POOLER_MODE` | `true` with a transaction pooler |
 | `SESSION_PEPPER`, `FIELD_ENCRYPTION_KEY`, `TOMBSTONE_PEPPER`, `JOBS_TICK_SECRET` | generated above |
-| `EMAIL_PROVIDER`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | from step 6 |
-| `EMAIL_DAILY_LIMIT`, `EMAIL_MONTHLY_LIMIT` | `90`, `2700` (below Resend's 100/3,000) |
+| `EMAIL_PROVIDER`, `RESEND_API_KEY` or `SMTP_USER` + `SMTP_PASSWORD`, `EMAIL_FROM`, `EMAIL_REPLY_TO` | from step 6 |
+| `FIELD_ENCRYPTION_KEY_PREVIOUS` | normally unset; only during a key rotation (runbook → "Keys and secrets") |
+| `EMAIL_DAILY_LIMIT`, `EMAIL_MONTHLY_LIMIT` | `90`, `2700` (below Resend's 100/3,000 and Gmail's daily limit) |
 | `VIDEO_PROVIDER` | `meet` |
 
 **Never set** `DATABASE_URL_ADMIN`, `DATABASE_URL_BACKUP`, `DEV_SHOW_SIGNIN_CODES` or any age private key in the hosting environment. No variable may start with `NEXT_PUBLIC_`.
@@ -63,20 +66,11 @@ Jobs must run every few minutes for reminders and the email queue. Releases also
 | Organization → System and usage → **Run jobs now** | manual | Always available to the President and coordinator |
 | Vercel Hobby cron | once a day | Not enough on its own |
 
-Example workflow (add it only once the repository and secrets exist):
+The GitHub option is ready in `.github/workflows/jobs-tick.yml`. It is manual-only until you add the `HUB_URL` and `JOBS_TICK_SECRET` repository secrets and uncomment its `schedule`, so it uses no minutes before deployment.
 
-```yaml
-name: hub-jobs
-on:
-  schedule: [{ cron: "*/30 * * * *" }]
-  workflow_dispatch: {}
-jobs:
-  tick:
-    runs-on: ubuntu-latest
-    timeout-minutes: 2
-    steps:
-      - run: curl --fail -sS -X POST -H "Authorization: Bearer ${{ secrets.JOBS_TICK_SECRET }}" "${{ secrets.HUB_URL }}/api/internal/tick"
-```
+## Automated checks on GitHub
+
+Once the repository is on GitHub, `.github/workflows/ci.yml` runs the typecheck, lint, database and unit tests and a production build on every push to `main`, and the browser tests (Chromium, WebKit, Firefox, phone and tablet sizes) on pull requests and manual runs. It uses only synthetic data and placeholder settings. The actions it uses are pinned to exact versions. Free on public repositories; on a private repository it counts against the 2,000 free minutes (estimated 10–15 minutes for a full run; check the first one), and the organization's default /usr/bin/bash spending limit stops runs rather than billing.
 
 ## After every deploy
 

@@ -1,0 +1,35 @@
+# Runs the Hub's job runner (reminders, scheduled decision release, email queue) by calling the
+# deployed Hub. Manual-only until the Hub is deployed: then add two repository secrets,
+#   HUB_URL           e.g. https://hub.example.org (no trailing slash)
+#   JOBS_TICK_SECRET  the same value as the hosting environment's JOBS_TICK_SECRET
+# and uncomment the schedule. Every 30 minutes is about 1,440 runs a month; on a private repository
+# each run counts as at least one of the 2,000 free minutes (see docs/DEPLOYMENT.md).
+name: hub-jobs
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "*/30 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: hub-jobs
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call the job runner
+        env:
+          HUB_URL: ${{ secrets.HUB_URL }}
+          JOBS_TICK_SECRET: ${{ secrets.JOBS_TICK_SECRET }}
+        run: |
+          if [ -z "$HUB_URL" ] || [ -z "$JOBS_TICK_SECRET" ]; then
+            echo "::error::Set the HUB_URL and JOBS_TICK_SECRET repository secrets first."
+            exit 1
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 -X POST \
+            -H "Authorization: Bearer $JOBS_TICK_SECRET" "$HUB_URL/api/internal/tick"

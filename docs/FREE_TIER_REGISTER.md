@@ -25,7 +25,7 @@ Evidence levels:
 | LiveKit Cloud Build | Embedded video (alternative) | **Conditional** — no card + hard cap (official), production-use terms unconfirmed, single user | **Not integrated** |
 | Google Meet (interviewers' own accounts) | Video fallback | **Compatible** for ≤45-minute interviews — guest-join behaviour must be tested | Yes (links stored by Hub; Meet itself is external) |
 | Resend Free | Transactional email | **Conditional** — hard daily/monthly caps (official); card requirement not stated; needs a domain you control | Yes, behind a switch; off by default |
-| Gmail SMTP (organization's own Google account) | Email fallback | **Conditional** — Google sending limits; account must use 2-Step Verification | Not yet (manual email queue is the fallback) |
+| Gmail SMTP (organization's own Google account) | Email (alternative to Resend) | **Conditional** — Google sending limits; account must use 2-Step Verification and an app password | Yes, behind `EMAIL_PROVIDER=smtp`; off by default |
 | Manual email queue (built into the Hub) | Email fallback with no provider | **Compatible** — no external service | Yes |
 | GitHub Free (organization) | Source control, automated checks | **Compatible** — no card; default Actions spending limit is $0 | Repository is local only until the owner creates the GitHub organization |
 | Cloudflare Turnstile | Bot protection | **Conditional** — believed free with no card; owner to confirm | Not integrated (database rate limiting is used instead) |
@@ -169,3 +169,4 @@ No external service. Messages that cannot be sent automatically appear in **Hub 
 ## Change log
 
 - 2026-12-04 — Register created from provider research carried out the same day.
+- 2026-12-05 — Gmail SMTP integrated behind a switch (no new service: it uses the organization's own Google account). Request drafts for the owner checks added in `docs/OWNER_REQUESTS.md`. GitHub Actions workflows added (inactive until the repository is on GitHub).

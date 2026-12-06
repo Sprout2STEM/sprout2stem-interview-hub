@@ -13,8 +13,20 @@ export function adminSql() {
   return postgres(ADMIN_URL, { max: 1, onnotice: () => {} });
 }
 
+/**
+ * The suite signs in far more often than a real person could (several browsers × many tests, all from
+ * one machine), which trips the Hub's sign-in rate limits. Clear them in this throwaway database;
+ * applicant.spec.ts checks separately that the limit works.
+ */
+export async function resetRateLimits(): Promise<void> {
+  const sql = adminSql();
+  await sql`delete from hub_auth.rate_limits`;
+  await sql.end();
+}
+
 /** Passwordless sign-in. In this environment the code is shown on screen (manual email provider). */
 export async function signIn(page: Page, email: string, startAt = "/sign-in") {
+  await resetRateLimits();
   if (startAt) await page.goto(startAt);
   await page.getByLabel("Email address").fill(email);
   await page.getByRole("button", { name: "Send me a code" }).click();
@@ -64,4 +76,38 @@ export async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
   expect(summary, `accessibility violations on ${page.url()}`).toEqual([]);
+}
+
+/**
+ * The suite runs once per browser against the same database, so tests that change shared seed
+ * data put it back first. Triggers are skipped (as the restore tool does) only for this cleanup.
+ */
+export async function resetCaseyInterview(): Promise<string> {
+  const sql = adminSql();
+  try {
+    return await sql.begin(async (tx) => {
+      await tx`set local session_replication_role = replica`;
+      const [iv] = await tx<{ id: string }[]>`
+        select i.id from hub.interviews i join hub.applications a on a.id = i.application_id join hub_auth.users u on u.id = a.applicant_user_id
+        where u.email = ${`casey@${DOMAIN}`} and i.status <> 'cancelled' order by i.created_at desc limit 1`;
+      if (!iv) throw new Error("Casey's seeded interview is missing");
+      await tx`delete from hub.criterion_scores where scorecard_id in (select id from hub.scorecards where interview_id = ${iv.id})`;
+      await tx`delete from hub.scorecard_amendments where scorecard_id in (select id from hub.scorecards where interview_id = ${iv.id})`;
+      await tx`delete from hub.scorecards where interview_id = ${iv.id}`;
+      await tx`delete from hub.interview_notes where interview_id = ${iv.id}`;
+      await tx`delete from hub.room_presence where interview_id = ${iv.id}`;
+      await tx`delete from hub.admission_overrides where interview_id = ${iv.id}`;
+      await tx`delete from hub.attendance_events where interview_id = ${iv.id}`;
+      await tx`update hub.interviews set status = 'scheduled', starts_at = now() + interval '5 minutes', ends_at = now() + interval '45 minutes' where id = ${iv.id}`;
+      return iv.id;
+    }) as string;
+  } finally {
+    await sql.end();
+  }
+}
+
+export async function clearAuthenticator(email: string): Promise<void> {
+  const sql = adminSql();
+  await sql`delete from hub_auth.totp_factors where user_id = (select id from hub_auth.users where email = ${email})`;
+  await sql.end();
 }

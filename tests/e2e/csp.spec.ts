@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DOMAIN, signIn, signInStaffWithMfa } from "./helpers";
+import { DOMAIN, clearAuthenticator, signIn, signInStaffWithMfa } from "./helpers";
 
 // Record every CSP violation the browser reports, from the first byte of each page.
 test.beforeEach(async ({ page }) => {
@@ -76,6 +76,7 @@ test("staff pages work with no policy violations, including the usage bars", asy
 });
 
 test("the authenticator QR code renders with no policy violations", async ({ page }) => {
+  await clearAuthenticator(`ethan@${DOMAIN}`);
   await signIn(page, `ethan@${DOMAIN}`);
   await page.goto("/hub/security/setup");
   await page.getByRole("button", { name: "Start setup" }).click();

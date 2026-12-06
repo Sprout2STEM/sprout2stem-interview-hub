@@ -4,13 +4,13 @@ For the President, the Recruitment Coordinator and the technical lead. Each sect
 
 ## Phase 0: owner checks (before any real use)
 
-Only an account owner can do these. Record each answer, with a screenshot or the support email, in `docs/FREE_TIER_REGISTER.md`. Never add a payment method to pass a check.
+Only an account owner can do these. Ready-to-send messages for G1–G3 are in `docs/OWNER_REQUESTS.md`. Record each answer, with a screenshot or the support email, in `docs/FREE_TIER_REGISTER.md`. Never add a payment method to pass a check.
 
 | # | Check | If it passes | If it fails |
 |---|---|---|---|
 | G1 | Daily works with no card on file and confirms **in writing** that usage past the free minutes is blocked, not billed. G1b: LiveKit confirms its Build plan may be used for this purpose | Embedded video can be considered (it isn't built yet) | Keep Google Meet (current) |
 | G2 | Vercel confirms in writing that a non-commercial student organization tool qualifies for Hobby | Deploy to Vercel Hobby | Netlify Free, once its terms are confirmed. Otherwise stay local |
-| G3 | DNS access to Sprout2STEM's domain, and Resend signs up with no card | Turn on `EMAIL_PROVIDER=resend` | Gmail sending from the organization's account (not built yet; sign-in in production needs email) |
+| G3 | DNS access to Sprout2STEM's domain, and Resend signs up with no card | Turn on `EMAIL_PROVIDER=resend` | Send through the organization's own Google account: `EMAIL_PROVIDER=smtp` (see `docs/DEPLOYMENT.md`) |
 | G4 | Supabase's scheduler (pg_cron) works on the free plan | Call the tick endpoint from the database | GitHub Actions or an officer's computer (see `docs/DEPLOYMENT.md`) |
 | G5 | Sentry needs no card and drops events over the limit | Optional error tracking | Logs and the in-app health page (current) |
 | G6 | Meet guests can join from a personal Gmail, from no Google account, and from a school-managed account | Online interviews as designed | Recommend personal devices or in-person interviews |
@@ -19,7 +19,7 @@ Only an account owner can do these. Record each answer, with a screenshot or the
 
 Also before real use:
 
-- [ ] An adult adviser has reviewed and approved the privacy notices, the parent and guardian process, and the retention policy. The President records this in Organization → Privacy and launch.
+- [ ] An adult adviser has reviewed and signed `docs/ADVISER_REVIEW.md` (privacy notices, the parent and guardian process, who sees what, retention). The President records it in Organization → Privacy and launch.
 - [ ] The two credential holders share a password manager collection.
 - [ ] The GitHub organization exists with two owners, and the repository is pushed there.
 
@@ -49,7 +49,7 @@ Also before real use:
 
 **After the cycle**
 - [ ] Organization → Data requests: handle pending deletion requests.
-- [ ] Review the retention report. It's report-only until the adviser approves automatic deletion.
+- [ ] Review the retention report (Organization → System and usage). Rules stay report-only until the adviser's approval is recorded and a Super Admin turns each one on (Organization → Privacy and launch → Retention). Active rules delete once a day and each run is logged.
 - [ ] Final backup, stored as below.
 
 ## Backups
@@ -62,6 +62,7 @@ The database provider's free plan has no backups, so the Hub makes its own.
 2. `npm run backup:create -- <folder>` writes `hub-backup-<time>.age` and a manifest (table names, row counts, checksums; no data).
 3. Store the `.age` file in two places the officers control (for example the organization's Google Drive and an external drive). It's encrypted, but still treat it as sensitive. **Never commit it to GitHub.**
 4. The System and usage page shows the last backup.
+5. **Delete backups more than 30 days old** from both places. The privacy notice promises this; change the notice first if you change the period.
 
 **Keep the tombstone list current.** When a deletion is executed after a backup was taken, that backup still contains the person. Organization → Data requests → **Download tombstone list** (President or Super Admin) gives one-way hashes with no personal data. Download it after every deletion and before any restore, and keep it next to the backups.
 
@@ -83,7 +84,11 @@ Technical notes: the restore loads tables with `session_replication_role = repli
 
 - **Rotating `SESSION_PEPPER`** signs everyone out. Do it after any suspected leak.
 - **Rotating runtime database passwords:** `npm run db:set-role-passwords`, update hosting, redeploy.
-- **Never rotate `FIELD_ENCRYPTION_KEY` or `TOMBSTONE_PEPPER` casually.** Encrypted fields and tombstones depend on them. Rotation needs a migration script (not built).
+- **Rotating `FIELD_ENCRYPTION_KEY`** (if it may have leaked, or when a key holder leaves), with no downtime:
+  1. Generate a new key. In hosting, set `FIELD_ENCRYPTION_KEY_PREVIOUS` to the old key and `FIELD_ENCRYPTION_KEY` to the new one, then redeploy. The Hub now writes with the new key and reads both.
+  2. On an officer's computer with the same two keys and `DATABASE_URL_ADMIN`: `npm run keys:rotate-field -- --dry-run`, then `npm run keys:rotate-field`. It re-encrypts every stored value in one transaction and refuses to change anything if a value can't be read with either key. It's safe to run again.
+  3. Remove `FIELD_ENCRYPTION_KEY_PREVIOUS` from hosting and redeploy. Keep the old key in the password manager until backups made before the rotation have been deleted (30 days); restoring one of them needs the old key set as `FIELD_ENCRYPTION_KEY_PREVIOUS`.
+- **`TOMBSTONE_PEPPER` can't be rotated.** Tombstones are one-way hashes of accounts that no longer exist, so they can't be recomputed. A leaked pepper only lets someone check whether a specific account ID they already know was deleted. Keep it in two places.
 - **When a key holder leaves:** change passwords they knew, rotate the database passwords and session pepper, generate a new backup key pair, and keep the old private key until the old backups expire.
 
 ## Staff access
@@ -96,8 +101,25 @@ Technical notes: the restore loads tables with `session_replication_role = repli
 ## Email
 
 - **Manual mode:** Organization → Email outbox lists each message with recipient and text. Send it from the organization's account, then mark it sent. Don't send the same message twice.
-- **Resend mode:** messages send automatically within the daily cap (90). If the cap is reached, non-urgent messages wait until tomorrow. Sign-in codes keep a reserve of 30.
-- A message marked "failed" is retried later with the same idempotency key, so it can't arrive twice.
+- **Resend mode:** messages send automatically within the daily cap (90). If the cap is reached, non-urgent messages wait until tomorrow. Sign-in codes keep a reserve of 30. A retried message carries the same idempotency key, so Resend never delivers it twice.
+- **Organization Gmail mode (`smtp`):** the same caps (stay under Google's own daily sending limit). SMTP has no idempotency key, so a message is retried only when Google certainly didn't take it (couldn't connect, or a temporary refusal before sending). Anything uncertain, such as a connection dropped mid-message, is marked **failed** for a person to check in the outbox (look in the account's Sent folder) instead of risking a duplicate.
+- A message marked "failed" after three attempts, or a permanent refusal, stays failed. Check the address and resend by hand if needed.
+
+## Changing a privacy notice
+
+Approved notices are kept unchanged for the record. To change the wording:
+
+1. Write the new text and get the adult adviser's review.
+2. Add it as a new version for each affected audience (`applicant`, `teen`, `guardian`), using the database's SQL editor (Supabase dashboard → SQL editor) or `DATABASE_URL_ADMIN` locally:
+   ```sql
+   insert into hub.privacy_notices (chapter_id, version, audience, title, body_md)
+   select id, '2027-02', 'applicant', 'Privacy notice for applicants', $notice$
+   ## Who we are
+   …the full new text, in the same Markdown style as the current notice…
+   $notice$
+   from hub.chapters where slug = 'sprout2stem';
+   ```
+3. In Organization → Privacy and launch, mark the new version adviser-approved with a reference. New applicants see and accept the newest approved version. Existing applicants keep a record of the version they accepted.
 
 ## Interview day problems
 

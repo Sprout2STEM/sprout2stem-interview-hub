@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { approveNoticeAction, recordAdviserApprovalAction, setDataModeAction } from "../actions";
+import { approveNoticeAction, recordAdviserApprovalAction, setDataModeAction, setRetentionModeAction } from "../actions";
 import { ActionForm } from "@/components/action-form";
 import { Alert, Badge, Checkbox, Field, Input, PageHeader, Panel, Select } from "@/components/ui";
 import { hasRole, requireStaff } from "@/lib/auth/viewer";
@@ -65,10 +65,23 @@ export default async function SettingsPage() {
         <p className="mt-3 text-sm text-ink-3">To change a notice&apos;s wording, add a new version in the database (see the operations runbook); approved versions are kept for the record.</p>
       </Panel>
 
-      <Panel title="Retention (provisional)" description="Report-only. The Hub lists what each rule would delete but deletes nothing automatically in this release; use deletion requests for individual applicants.">
+      <Panel title="Retention" description="Each rule starts report-only: the Hub lists what it would delete and deletes nothing. A Super Admin can turn on automatic deletion for a rule only after the adult adviser's approval is recorded; active rules run once a day and every run is logged.">
         <ul className="divide-y divide-line">{d.policies.map((p) => (
-          <li key={p.data_class} className="flex flex-wrap justify-between gap-2 py-2"><span>{p.description}</span><span className="text-ink-2">{p.keep_days} days · {p.mode === "active" ? "approved" : "report-only"}</span></li>
+          <li key={p.data_class} className="space-y-2 py-3">
+            <p className="flex flex-wrap justify-between gap-2">
+              <span>{p.description}</span>
+              <span className="text-ink-2">Keep {p.keep_days} days · {p.mode === "active" ? <Badge tone="danger">Deleting automatically</Badge> : <Badge>Report-only</Badge>}</span>
+            </p>
+            {hasRole(viewer, "super_admin") && approval?.approved && (p.mode === "active" ? (
+              <ActionForm action={setRetentionModeAction} submitLabel="Switch back to report-only" variant="secondary" hidden={{ data_class: p.data_class, mode: "report_only" }} />
+            ) : (
+              <ActionForm action={setRetentionModeAction} submitLabel="Turn on automatic deletion" variant="danger" className="flex flex-wrap items-end gap-2" hidden={{ data_class: p.data_class, mode: "active" }}>
+                <Field label="Adviser approval reference" htmlFor={`ret-${p.data_class}`}><Input id={`ret-${p.data_class}`} name="reference" className="min-w-64" /></Field>
+              </ActionForm>
+            ))}
+          </li>
         ))}</ul>
+        {!approval?.approved && <p className="mt-3 text-sm text-ink-3">Automatic deletion can&apos;t be turned on until the adviser&apos;s approval is recorded. Until then, use deletion requests for individual applicants.</p>}
       </Panel>
 
       {hasRole(viewer, "super_admin") && (

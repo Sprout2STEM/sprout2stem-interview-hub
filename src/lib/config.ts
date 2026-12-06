@@ -12,12 +12,20 @@ const schema = z.object({
   DATABASE_POOLER_MODE: z.string().optional().transform((v) => v === "true"),
   SESSION_PEPPER: z.string().min(24),
   FIELD_ENCRYPTION_KEY: z.string().min(40),
+  // Set only while rotating keys: values encrypted with the old key stay readable until re-encrypted.
+  FIELD_ENCRYPTION_KEY_PREVIOUS: z.string().min(40).optional().or(z.literal("").transform(() => undefined)),
   TOMBSTONE_PEPPER: z.string().min(24),
   JOBS_TICK_SECRET: z.string().min(16).optional(),
-  EMAIL_PROVIDER: z.enum(["manual", "resend"]).default("manual"),
+  EMAIL_PROVIDER: z.enum(["manual", "resend", "smtp"]).default("manual"),
   EMAIL_FROM: z.string().default("Sprout2STEM Recruitment <recruitment@example.invalid>"),
   EMAIL_REPLY_TO: z.string().optional(),
   RESEND_API_KEY: z.string().optional(),
+  // smtp: the organization's own Google account (smtp.gmail.com, an app password, 2-Step Verification on)
+  SMTP_HOST: z.string().default("smtp.gmail.com"),
+  SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
+  SMTP_SECURE: z.string().optional().transform((v) => v !== "false"),
+  SMTP_USER: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(),
   EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).max(100).default(90),
   EMAIL_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(3000).default(2700),
   DEV_SHOW_SIGNIN_CODES: z.string().optional().transform((v) => v === "true"),
@@ -41,6 +49,9 @@ export function config(): AppConfig {
       }
       if (parsed.data.EMAIL_PROVIDER === "resend" && !parsed.data.RESEND_API_KEY) {
         throw new Error("EMAIL_PROVIDER=resend requires RESEND_API_KEY.");
+      }
+      if (parsed.data.EMAIL_PROVIDER === "smtp" && (!parsed.data.SMTP_USER || !parsed.data.SMTP_PASSWORD)) {
+        throw new Error("EMAIL_PROVIDER=smtp requires SMTP_USER and SMTP_PASSWORD.");
       }
     }
     cached = parsed.data;

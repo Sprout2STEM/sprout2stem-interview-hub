@@ -58,7 +58,7 @@ export default async function HealthPage() {
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel title="Services">
           <dl className="space-y-2.5">
-            <div className="flex justify-between gap-3"><dt>Email</dt><dd>{c.EMAIL_PROVIDER === "manual" ? <Badge tone="pollen">Manual outbox</Badge> : <Badge tone="leaf">Resend</Badge>}</dd></div>
+            <div className="flex justify-between gap-3"><dt>Email</dt><dd>{c.EMAIL_PROVIDER === "manual" ? <Badge tone="pollen">Manual outbox</Badge> : <Badge tone="leaf">{c.EMAIL_PROVIDER === "smtp" ? "Organization Gmail" : "Resend"}</Badge>}</dd></div>
             <div className="flex justify-between gap-3"><dt>Video</dt><dd><Badge tone="sky">Google Meet links</Badge></dd></div>
             <div className="flex justify-between gap-3"><dt>Embedded video minutes this month</dt><dd>{u.video_minutes_month} (no embedded provider is connected)</dd></div>
             <div className="flex justify-between gap-3"><dt>Emails waiting / failed</dt><dd>{u.emails_queued + u.emails_manual} / {u.emails_failed}</dd></div>
@@ -80,7 +80,7 @@ export default async function HealthPage() {
           <ul className="divide-y divide-line">{d.report.findings.map((f) => (
             <li key={f.data_class} className="flex flex-wrap justify-between gap-2 py-2">
               <span>{f.data_class.replaceAll("_", " ")} <span className="text-sm text-ink-3">(keep {f.keep_days} days)</span></span>
-              <span>{f.would_delete} would be deleted · <Badge tone="neutral">{f.mode === "active" ? "approved" : "report-only"}</Badge></span>
+              <span>{f.mode === "active" ? `${f.would_delete} left after today's deletion` : `${f.would_delete} would be deleted`} · <Badge tone={f.mode === "active" ? "danger" : "neutral"}>{f.mode === "active" ? "deleting automatically" : "report-only"}</Badge></span>
             </li>
           ))}</ul>
         </Panel>

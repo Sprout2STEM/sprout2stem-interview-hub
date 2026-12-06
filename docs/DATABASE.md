@@ -14,6 +14,7 @@ PostgreSQL 17 locally (embedded), any PostgreSQL 15 or newer in production, as l
 | `0006_backup_support.sql` | Read access for the backup role, `hub.scrub_restored_subject` |
 | `0007_cascade_safe_triggers.sql` | Immutability triggers allow cascaded deletes from an authorized deletion |
 | `0008_tombstone_export_and_mfa_reset.sql` | `hub.list_tombstones()` and `hub.reset_staff_mfa()`, both President or Super Admin only, both logged |
+| `0009_retention_enforcement.sql` | `hub.enforce_retention()` (job runner only), the activation guard on retention rules, and the report counting drafts from the deadline |
 
 **Never edit a migration that has run anywhere real.** Add a new numbered file instead. The restore tool refuses a backup taken at a different migration level.
 
@@ -70,6 +71,7 @@ Helper functions read them: `hub.uid()`, `hub.chapter()`, `hub.actor_kind()`, `h
 - **Locked records:** a submitted scorecard and its scores can't be updated (`trg_scorecard_lock`); changes are `scorecard_amendments`. Decisions, rationales, changes and audit events can only be written by definer functions (`trg_definer_only`). Both triggers allow deletes only when cascading from an authorized parent deletion (`pg_trigger_depth() > 1`).
 - **Two interviewers:** `hub.admit_applicant` counts assigned interviewers whose heartbeat is newer than 45 seconds (`hub.present_interviewers`) against the cycle's panel size. Below that, admission needs `hub.override_admission` with a written reason; it's logged and the President is notified.
 - **Release:** decisions become visible to applicants only after `released_at` is set by a release batch. Applicants see the outcome and department, never scores or rationale.
+- **Retention:** a rule can be switched to `active` only after the adult adviser's approval is recorded (`trg_retention_activation`), only by a Super Admin, and only with a reference to the adviser's review. `hub.enforce_retention()` runs only as the job runner, re-checks the approval, and deletes only for active rules: unsubmitted drafts N days after the cycle's deadline, private notes and declined applications N days after decisions are released, old attendance/device-check/sent-email logs (never messages still waiting), and old activity-log entries. Each run is logged with counts.
 - **Launch gate:** `trg_cycle_open_guard` refuses to open a cycle without `approved_at` and `hub.launch_ready()`, which is true in synthetic mode or when adviser approval is recorded.
 - **Conflicts:** `trg_prevent_conflicted_assignment` refuses to assign someone with a declared conflict.
 - **Forms:** published form versions and their questions can't change (`trg_guard_form_versions`, `trg_guard_form_questions`). Published kits and rubrics are guarded the same way (`trg_guard_material_children`).

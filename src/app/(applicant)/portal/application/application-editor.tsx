@@ -24,11 +24,16 @@ export function ApplicationEditor(props: {
   const [pending, startTransition] = useTransition();
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const pendingSaves = useRef<Record<string, unknown>>({});
+  // Saves for one question run one after another, so an older value can never land after a newer one.
+  const chains = useRef<Record<string, Promise<boolean>>>({});
+  const inFlight = useRef(0);
 
   const storageKey = `hub-draft-${applicationId}`;
 
-  const persist = useCallback(async (questionId: string, value: unknown) => {
+  const send = useCallback(async (questionId: string, value: unknown): Promise<boolean> => {
+    inFlight.current++;
     setSaveState("saving");
+    let ok = false;
     try {
       const res = await fetch("/api/applicant/answers", {
         method: "POST",
@@ -37,18 +42,29 @@ export function ApplicationEditor(props: {
       });
       const body = (await res.json()) as { ok: boolean; error?: string };
       if (body.ok) {
-        delete pendingSaves.current[questionId];
+        ok = true;
+        if (pendingSaves.current[questionId] === value) delete pendingSaves.current[questionId]; // unless edited again meanwhile
         setErrors((e) => { const n = { ...e }; delete n[questionId]; return n; });
-        setSaveState("saved");
       } else {
         setErrors((e) => ({ ...e, [questionId]: body.error ?? "Couldn't save." }));
         setSaveState("error");
       }
     } catch {
       setSaveState("offline");
+    } finally {
+      inFlight.current--;
     }
+    // "All changes saved" only when nothing is waiting or on its way.
+    if (ok && inFlight.current === 0 && Object.keys(pendingSaves.current).length === 0) setSaveState("saved");
     try { localStorage.setItem(storageKey, JSON.stringify(pendingSaves.current)); } catch { /* storage unavailable */ }
+    return ok;
   }, [applicationId, storageKey]);
+
+  const persist = useCallback((questionId: string, value: unknown): Promise<boolean> => {
+    const next = (chains.current[questionId] ?? Promise.resolve(true)).then(() => send(questionId, value));
+    chains.current[questionId] = next;
+    return next;
+  }, [send]);
 
   // Retry unsaved answers kept in the browser (e.g. after losing the connection).
   useEffect(() => {
@@ -102,8 +118,15 @@ export function ApplicationEditor(props: {
   }
 
   function submit() {
-    Object.entries(pendingSaves.current).forEach(([q, v]) => void persist(q, v));
     startTransition(async () => {
+      // Save everything still waiting first, so the server checks (and keeps) the latest answers.
+      for (const t of Object.values(timers.current)) clearTimeout(t);
+      const saved = await Promise.all(Object.entries(pendingSaves.current).map(([q, v]) => persist(q, v)));
+      await Promise.all(Object.values(chains.current));
+      if (saved.some((ok) => !ok)) {
+        setSubmitMsg({ tone: "danger", text: "Some answers couldn't be saved. Check the highlighted questions and your connection, then try again." });
+        return;
+      }
       const res = await submitApplicationAction(applicationId);
       setSubmitMsg(res.error ? { tone: "danger", text: res.error } : { tone: "success", text: res.ok ?? "Submitted" });
     });

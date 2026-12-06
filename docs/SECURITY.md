@@ -44,11 +44,12 @@ This document describes the protections the Interview Hub has, how each one is t
 
 ### 4. Data protection
 
-- **Field encryption.** Parent or guardian name and email, accommodation details and meeting links are encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) before they reach the database.
+- **Field encryption.** Parent or guardian name and email, accommodation details, meeting links and authenticator secrets are encrypted with AES-256-GCM (`FIELD_ENCRYPTION_KEY`) before they reach the database. The key can be rotated without downtime: during a rotation the Hub writes with the new key and reads both, and `npm run keys:rotate-field` re-encrypts stored values (it changes nothing if any value can't be read).
 - **Age screen.** An "under 13" answer stores nothing: no cookie, no database row, no log entry. The end-to-end suite checks this.
 - **Guardian acknowledgment** records that someone using the guardian's link typed a name and confirmed. **It does not verify legal guardianship**, and the Hub never says it does.
 - **Deletion.** `hub.execute_deletion` removes the applicant's data, pseudonymizes their activity-log entries and stores a one-way tombstone (`HMAC(TOMBSTONE_PEPPER, "subject:" + user_id)`). A restore re-applies tombstones so deleted people don't come back.
-- **Retention** runs in report-only mode. Nothing is deleted automatically until an adult adviser approves the retention policy.
+- **Retention** starts report-only. Automatic deletion can be switched on rule by rule only after the adult adviser's approval is recorded (enforced in the database), and every run is logged.
+- **Email without duplicates.** Resend calls carry an idempotency key. SMTP (organization Gmail) has none, so a failed send is retried only when the server certainly didn't take the message; anything uncertain waits for a person.
 - **Backups** are encrypted with age (X25519) before they're written to disk. Only public keys are configured in the environment. Private keys live offline with two officers, never in the repository, the database or the app.
 - **No AI scoring, ranking or automated decisions.** Every outcome is chosen by a person and recorded with a written rationale.
 - **No recording.** There is no recording, playback or transcription code.
@@ -62,6 +63,8 @@ This document describes the protections the Interview Hub has, how each one is t
 | `TOMBSTONE_PEPPER` | Deletion tombstones (needed for restores) | Hosting environment variables, password manager |
 | `JOBS_TICK_SECRET` | Authorizes `POST /api/internal/tick` | Hosting environment and the scheduler only |
 | `RESEND_API_KEY` | Email provider (only if enabled) | Hosting environment variables |
+| `SMTP_PASSWORD` | App password for the organization's Google account (only if `smtp` is enabled) | Hosting environment variables, password manager |
+| `FIELD_ENCRYPTION_KEY_PREVIOUS` | Old key, only during a rotation | Hosting environment, removed afterwards |
 | Runtime database URLs | One per runtime role | Hosting environment variables |
 | `DATABASE_URL_ADMIN` | Migrations, seed, restore | Officer's computer only, **never** in hosting |
 | `DATABASE_URL_BACKUP` | Backup script | Officer's computer only |
@@ -81,18 +84,21 @@ Run `npm test` (Vitest, real PostgreSQL 17, all migrations applied). Each item b
 - **Two-interviewer rule:** admission is refused until two assigned interviewers are present. An override needs a written reason, is logged, and notifies the President.
 - **Content Security Policy** (`tests/unit/csp.test.ts`): no unsafe sources in production, development-only relaxations, fresh unguessable nonces, and a malformed nonce can't inject directives.
 - **Integrity:** direct deletion of decisions and scorecards is refused. The activity log is append-only. A cycle won't open without approval.
+- **Retention** (`tests/db/retention.test.ts`): a rule can't be switched on before the adviser's approval is recorded, even by a Super Admin; only a Super Admin can switch it; nothing is deleted without approval even if a rule were active; only the job runner can run it; drafts are kept while the cycle is open; only old data covered by active rules is deleted; each run is logged.
+- **Key rotation** (`tests/db/rotation.test.ts`, `tests/unit/field-key-transition.test.ts`): nothing changes if a value can't be read, dry runs save nothing, values move to the new key and a second run changes nothing; during a rotation old values stay readable, new values use the new key, unknown keys and tampering are refused.
+- **SMTP** (`tests/unit/smtp.test.ts`, against a local fake mail server): "sent" only when accepted; temporary refusals and unreachable servers are retried; a connection dropped mid-message is never retried.
 - **Tombstones and authenticator reset:** only the President or a Super Admin can export tombstones or reset an authenticator. Nobody can reset their own, or one in another chapter. A reset removes the factor, ends the person's sessions and is logged.
 - **Backups:** a real encrypted backup is restored, the file isn't readable without the key, a deleted applicant stays deleted after restore, and a restore into the wrong migration level is refused.
 
-Run `npm run test:e2e` (Playwright, production build). It covers, through the real UI: under-13 storing nothing, the guardian contact requirement, the authenticator requirement for leaders (a wrong code is refused), interviewers refused on admin pages, refused the tombstone download and getting a 404 for an unassigned applicant, applicants redirected away from staff pages, the President resetting a colleague's authenticator, the Content Security Policy (a fresh nonce on every page and on every server-sent script tag, injected inline event handlers and `javascript:` links blocked, and no violations across public, applicant and staff pages including the QR code), the waiting room with three separate browsers (no Meet link until two interviewers are present and the applicant is admitted), and scorecard independence.
+Run `npm run test:e2e` (Playwright, production build; Edge and WebKit, plus Android phone, iPhone and tablet sizes). It covers, through the real UI: under-13 storing nothing, the guardian contact requirement, the authenticator requirement for leaders (a wrong code is refused), interviewers refused on admin pages, refused the tombstone download and getting a 404 for an unassigned applicant, applicants redirected away from staff pages, the President resetting a colleague's authenticator, the Content Security Policy (a fresh nonce on every page and on every server-sent script tag, injected inline event handlers and `javascript:` links blocked, and no violations across public, applicant and staff pages including the QR code), the waiting room with three separate browsers (no Meet link until two interviewers are present and the applicant is admitted), scorecard independence, the sign-in rate limit (a sixth code for the same email within the hour is refused), and that submitting right after typing keeps the latest answer.
 
 ## Not covered or not done
 
 - **No external penetration test or professional security review** has been done.
-- **The rate limits are per email and per client key.** A distributed attack could still send many codes to many different addresses up to the email caps. Cloudflare Turnstile was not integrated (see the Free-Tier Register).
+- **The rate limits are per email and per client key** (5 codes per email and 20 per client each hour; the browser tests check the per-email limit). A distributed attack could still send many codes to many different addresses up to the email caps. Cloudflare Turnstile was not integrated (see the Free-Tier Register).
 - **Dependency audit** (`npm audit`) reported 0 known vulnerabilities on 2026-12-05. Re-check monthly.
 - **Hosting-level controls** (TLS settings, log retention, provider access) depend on a provider that hasn't been chosen yet. See `docs/DEPLOYMENT.md`.
-- **Email deliverability and spoofing protections** (SPF, DKIM, DMARC) require a domain Sprout2STEM controls. See the blockers in `docs/HANDOVER.md`.
+- **Email deliverability and spoofing protections** (SPF, DKIM, DMARC) require a domain Sprout2STEM controls (with Gmail, Google handles them for the gmail.com address). See the blockers in `docs/HANDOVER.md`.
 
 ## Reporting a problem
 

@@ -17,18 +17,23 @@ Status as of 2026-12-05. Synthetic data only. Nothing deployed and no external a
 | Setup | Cycles (dates, tracks, form builder, approval), kits, rubrics and question bank | Manual browser checks |
 | Reports | Funnel, departments, interviews, decisions, workload; aggregate CSV | Manual browser checks |
 | Organization admin | Members and roles, evaluation access grants and break-glass, email outbox, data requests with deletion and tombstone download, activity log, system and usage, privacy and launch settings | Database tests; e2e; manual browser checks |
-| Jobs | Release batches, decision emails, reminders, assignment emails, overdue scorecards with escalation, report-only retention, email queue with caps and idempotency | Unit/database tests; manual run |
+| Jobs | Release batches, decision emails, reminders, assignment emails, overdue scorecards with escalation, retention, email queue with caps and idempotency | Unit/database tests; manual run; tick endpoint checked with and without its secret |
+| Email providers | Manual outbox (default), Resend (idempotency key), organization Gmail over SMTP (retries only when certainly unsent) | `tests/unit/smtp.test.ts` against a local fake mail server |
+| Retention | Daily report; automatic deletion per rule, refused by the database until the adviser's approval is recorded, Super Admin only, drafts counted from the deadline, every run logged | `tests/db/retention.test.ts` |
+| Key rotation | `FIELD_ENCRYPTION_KEY_PREVIOUS` read fallback and `npm run keys:rotate-field` (transactional, idempotent, refuses on unreadable values) | `tests/db/rotation.test.ts`, `tests/unit/field-key-transition.test.ts`; dry run on the dev database |
+| GitHub workflows | CI (typecheck, lint, tests, build; browser tests on pull requests) and the job-runner schedule, actions pinned to exact versions, inactive until the repository is on GitHub | Build verified with no database reachable; tick endpoint verified |
+| Adviser and owner paperwork | Adviser review packet with sign-off; message drafts for owner checks G1–G3 | — |
 | Backups | age-encrypted logical backup by a read-only role; restore with checksum, migration-level check and tombstone re-scrub | `tests/db/backup.test.ts`: a real restore into a fresh database |
 | Content Security Policy | Nonce per request via `src/proxy.ts`, `'strict-dynamic'`, no unsafe sources in production, no third-party origins, SVG bars instead of inline styles | Unit tests; e2e (header and nonces, injected handlers blocked, no violations on 22 pages) |
 | Accessibility | Atkinson Hyperlegible Next, visible focus, skip link, labelled forms, keyboard-scrollable tables | e2e: axe WCAG 2.2 A/AA rules on 33 pages |
-| Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7 and 768 px tablet sizes |
+| Responsive layout | Phone and tablet layouts, staff menu on small screens | e2e at Pixel 7, iPhone 13 (WebKit) and 768 px tablet sizes |
 | Docs | Architecture, Security, Database, Deployment, Operations runbook, Handover, Known limitations, Free-tier register | — |
 
-Latest results: `npm test` 61/61, `npm run test:e2e` 21/21, `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
+Latest results: `npm test` 76/76, `npm run test:e2e` 41/41 (Edge and WebKit; run twice in a row), `npm run lint` 0 problems, `npm run typecheck` clean, `npm run build` succeeds.
 
 ## Not built
 
-See `docs/KNOWN_LIMITATIONS.md`: embedded video, Gmail fallback, delivery tracking, key rotation, per-department panel sizes, chapter switcher, production job scheduling.
+See `docs/KNOWN_LIMITATIONS.md`: embedded video, delivery tracking, per-department panel sizes, chapter switcher; production job scheduling is ready but not switched on.
 
 ## Blocked on people
 

@@ -1,16 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { DOMAIN, adminSql, signIn } from "./helpers";
+import { DOMAIN, resetCaseyInterview, signIn } from "./helpers";
 
 test("the applicant is admitted only when two assigned interviewers are present", async ({ browser }) => {
-  // Move Casey's synthetic interview into the room window (opens 15 minutes before the start).
-  const sql = adminSql();
-  const [interview] = await sql<{ id: string }[]>`
-    update hub.interviews i set starts_at = now() + interval '5 minutes', ends_at = now() + interval '45 minutes'
-    from hub.applications a join hub_auth.users u on u.id = a.applicant_user_id
-    where i.application_id = a.id and u.email = ${`casey@${DOMAIN}`} and i.status = 'scheduled'
-    returning i.id`;
-  await sql.end();
-  expect(interview, "Casey's seeded interview").toBeTruthy();
+  test.slow(); // three browsers signing in and polling the room
+  // Put Casey's synthetic interview back to its seeded state and into the room window.
+  const interview = { id: await resetCaseyInterview() };
   const hubPage = `/hub/interviews/${interview!.id}`;
 
   const [noahCtx, mayaCtx, caseyCtx] = await Promise.all([browser.newContext(), browser.newContext(), browser.newContext()]);
@@ -47,11 +41,7 @@ test("the applicant is admitted only when two assigned interviewers are present"
 });
 
 test("an interviewer can't see a panelist's scorecard before submitting their own", async ({ browser }) => {
-  const sql = adminSql();
-  const [interview] = await sql<{ id: string }[]>`
-    select i.id from hub.interviews i join hub.applications a on a.id = i.application_id join hub_auth.users u on u.id = a.applicant_user_id
-    where u.email = ${`casey@${DOMAIN}`} and i.status in ('scheduled', 'in_progress')`;
-  await sql.end();
+  const interview = { id: await resetCaseyInterview() };
   const ctx = await browser.newContext();
   const noah = await ctx.newPage();
   await signIn(noah, `noah@${DOMAIN}`);

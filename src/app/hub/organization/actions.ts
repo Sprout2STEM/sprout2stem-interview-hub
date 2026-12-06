@@ -210,6 +210,30 @@ export async function recordAdviserApprovalAction(_prev: S, form: FormData): Pro
   return { error: null, ok: "Adviser approval recorded." };
 }
 
+export async function setRetentionModeAction(_prev: S, form: FormData): Promise<S> {
+  const viewer = await requireStaff({ roles: ["super_admin"] });
+  const p = z.object({
+    data_class: z.string().min(1).max(60),
+    mode: z.enum(["report_only", "active"]),
+    reference: z.string().trim().max(300).optional(),
+  }).safeParse(Object.fromEntries(form));
+  if (!p.success) return { error: "Invalid retention change." };
+  if (p.data.mode === "active" && (p.data.reference ?? "").length < 5) return { error: "Describe where the adviser approved this rule (at least 5 characters)." };
+  try {
+    const changed = await withStaff(viewer.userId, async (tx) => {
+      const rows = await tx`update hub.retention_policies set mode = ${p.data.mode}, adviser_review_ref = ${p.data.mode === "active" ? p.data.reference! : null}
+                            where chapter_id = hub.chapter() and data_class = ${p.data.data_class} returning id`;
+      if (rows.length) await tx`select hub.audit('retention.mode_changed', 'retention_policy', ${p.data.data_class}, ${tx.json({ mode: p.data.mode })})`;
+      return rows.length;
+    });
+    if (!changed) return { error: "Rule not found." };
+  } catch (e) {
+    return { error: staffError(e) };
+  }
+  revalidatePath("/hub/organization/settings");
+  return { error: null, ok: p.data.mode === "active" ? "Automatic deletion is on for this rule. It runs once a day." : "Back to report-only." };
+}
+
 export async function setDataModeAction(_prev: S, form: FormData): Promise<S> {
   const viewer = await requireStaff({ roles: ["super_admin"] });
   const mode = z.enum(["synthetic", "real"]).safeParse(form.get("mode"));

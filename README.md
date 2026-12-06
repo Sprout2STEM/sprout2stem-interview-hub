@@ -29,6 +29,7 @@ npm run build
 ## Documentation
 
 - [Handover](docs/HANDOVER.md): start here, including current blockers
+- [Adviser review packet](docs/ADVISER_REVIEW.md) · [Owner request drafts](docs/OWNER_REQUESTS.md)
 - [Architecture](docs/ARCHITECTURE.md) · [Database](docs/DATABASE.md) · [Security](docs/SECURITY.md)
 - [Deployment](docs/DEPLOYMENT.md) · [Operations runbook](docs/OPERATIONS_RUNBOOK.md)
 - [Free-tier register](docs/FREE_TIER_REGISTER.md) · [Known limitations](docs/KNOWN_LIMITATIONS.md) · [Implementation checklist](docs/IMPLEMENTATION_CHECKLIST.md)

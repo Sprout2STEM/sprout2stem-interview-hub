@@ -100,9 +100,11 @@ export async function runTick(): Promise<TickReport> {
         }
       }
 
-      // Daily retention report (report-only until an adult adviser approves the policy).
+      // Daily retention: delete what active rules cover (none until the adult adviser's approval is
+      // recorded and a Super Admin turns a rule on), then report what each rule would delete.
       const today = new Date().toISOString().slice(0, 10);
       if (await once(tx, `retention:${today}`, "retention_report")) {
+        await tx`select hub.enforce_retention()`;
         await tx`select hub.retention_report()`;
         report.retentionReports++;
       }

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { DOMAIN, adminSql, signIn } from "./helpers";
+import { DOMAIN, adminSql, resetRateLimits, signIn } from "./helpers";
 
 async function storedCounts() {
   const sql = adminSql();
@@ -99,4 +99,54 @@ test("applicants can't open staff pages", async ({ page }) => {
   await expect(page).toHaveURL(/\/portal/);
   const res = await page.request.get("/hub/applicants/export", { maxRedirects: 0 });
   expect(res.status()).not.toBe(200);
+});
+
+test("sign-in codes are rate-limited per email address", async ({ page }) => {
+  await resetRateLimits();
+  const email = `e2e.ratelimit.${Date.now()}@${DOMAIN}`;
+  for (let i = 0; i < 5; i++) {
+    await page.goto("/sign-in");
+    await page.getByLabel("Email address").fill(email);
+    await page.getByRole("button", { name: "Send me a code" }).click();
+    await expect(page.getByText(/so the code is shown here/)).toBeVisible();
+  }
+  await page.goto("/sign-in");
+  await page.getByLabel("Email address").fill(email);
+  await page.getByRole("button", { name: "Send me a code" }).click();
+  await expect(page.getByText("Too many codes were requested.", { exact: false })).toBeVisible();
+  await resetRateLimits();
+});
+
+test("submitting straight after typing the last answer saves it first", async ({ page }) => {
+  const email = `e2e.quick.${Date.now()}@${DOMAIN}`;
+  await page.goto("/start");
+  await page.getByLabel("18 or older").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await signIn(page, email, "");
+  await page.getByLabel("First name").fill("Quinn");
+  await page.getByLabel("Last name").fill("Quick");
+  await page.getByLabel(/I've read the privacy notice/).check();
+  await page.getByRole("button", { name: "Save and continue" }).click();
+  await expect(page).toHaveURL(/\/portal(\?|$)/);
+
+  await page.goto("/portal/application");
+  await page.getByRole("button", { name: "Start application" }).click();
+  await page.getByLabel(/Tutoring & Mentoring/).check();
+  await expect(page.getByRole("status").filter({ hasText: "Saved" })).toBeVisible();
+  await page.getByLabel("Why do you want to join Sprout2STEM?").fill("To help younger students. (Synthetic.)");
+  await page.getByLabel("Tell us about something you've built, taught or organized.").fill("A study group. (Synthetic.)");
+  await page.getByLabel("How many hours a week could you give?").selectOption("1–2 hours");
+  const last = "Geometry for sixth graders. (Synthetic, typed just before submitting.)";
+  await page.getByLabel("Which subjects would you feel comfortable tutoring, and for which ages?").fill(last);
+  await page.getByRole("button", { name: "Submit application" }).click(); // no waiting for autosave
+  await expect(page.getByText("Your application is submitted.")).toBeVisible();
+
+  const sql = adminSql();
+  const [row] = await sql<{ value: string }[]>`
+    select aa.value #>> '{}' as value from hub.application_answers aa
+    join hub.form_questions q on q.id = aa.question_id join hub.applications a on a.id = aa.application_id
+    join hub_auth.users u on u.id = a.applicant_user_id
+    where u.email = ${email} and q.label = 'Which subjects would you feel comfortable tutoring, and for which ages?'`;
+  await sql.end();
+  expect(row?.value).toBe(last);
 });

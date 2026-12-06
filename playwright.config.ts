@@ -4,6 +4,10 @@ const PORT = Number(process.env.E2E_PORT ?? 3100);
 // Windows ships Microsoft Edge, so the suite needs no browser download there. Elsewhere, set
 // PW_CHANNEL (for example "chrome") or run `npx playwright install chromium` once.
 const channel = process.env.PW_CHANNEL ?? (process.platform === "win32" ? "msedge" : undefined);
+// Playwright's Firefox build is unsigned, and Windows Smart App Control refuses to start it, so
+// Firefox runs where it can: anywhere other than Windows (e.g. CI), or when PW_FIREFOX=1.
+const withFirefox = process.env.PW_FIREFOX === "1" || process.platform !== "win32";
+const chromiumOnlySpecs = /responsive\.spec|a11y\.spec/;
 
 export default defineConfig({
   testDir: "tests/e2e",
@@ -15,12 +19,17 @@ export default defineConfig({
   reporter: [["list"]],
   use: {
     baseURL: `http://localhost:${PORT}`,
-    channel,
     trace: "retain-on-failure",
   },
+  // Chromium (Edge) runs everything. WebKit (the engine behind every iPhone browser) and Firefox
+  // run every chromiumOnlySpecs test; they need `npx playwright install webkit firefox` once. Run a
+  // single engine with `npx playwright test --project=desktop`.
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], channel }, testIgnore: /responsive\.spec/ },
+    { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: chromiumOnlySpecs },
+    ...(withFirefox ? [{ name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: chromiumOnlySpecs }] : []),
     { name: "phone", use: { ...devices["Pixel 7"], channel }, testMatch: /responsive\.spec/ },
+    { name: "iphone", use: { ...devices["iPhone 13"] }, testMatch: /responsive\.spec/ },
     {
       name: "tablet",
       use: { browserName: "chromium", channel, viewport: { width: 768, height: 1024 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },

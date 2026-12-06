@@ -1,0 +1,65 @@
+# Checks every push and pull request. Free on GitHub: public repositories have unlimited Actions
+# minutes; private repositories get 2,000 minutes a month, and an organization on the Free plan has a
+# $0 spending limit by default, so runs stop rather than bill. Uses only synthetic test data.
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          # Placeholders so the build can load its configuration; nothing connects to them.
+          APP_ENV: development
+          DATABASE_URL_AUTH: postgres://build:build@127.0.0.1:1/hub
+          DATABASE_URL_APPLICANT: postgres://build:build@127.0.0.1:1/hub
+          DATABASE_URL_STAFF: postgres://build:build@127.0.0.1:1/hub
+          DATABASE_URL_JOBS: postgres://build:build@127.0.0.1:1/hub
+          SESSION_PEPPER: ci-build-placeholder-pepper-000000
+          TOMBSTONE_PEPPER: ci-build-placeholder-pepper-000000
+          FIELD_ENCRYPTION_KEY: Y2ktYnVpbGQtcGxhY2Vob2xkZXIta2V5LTAwMDAwMDA=
+
+  # Browser tests (Chromium, WebKit, Firefox, phone and tablet sizes). Pull requests and manual runs
+  # only, to keep Actions minutes low.
+  e2e:
+    if: github.event_name != 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit firefox
+      - run: npm run test:e2e
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-traces
+          path: test-results/
+          retention-days: 7
