@@ -6,6 +6,7 @@ import { requireStaff } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 import { zonedLocalToUtc } from "@/lib/format";
 import { staffError } from "@/lib/staff/errors";
+import { daysBetween } from "@/lib/staff/schedule-days";
 
 export interface S { error: string | null; ok?: string | null }
 
@@ -45,58 +46,83 @@ export async function removeAvailabilityAction(_prev: S, form: FormData): Promis
   return { error: null, ok: "Removed." };
 }
 
+/**
+ * Creates bookable slots for one department or all of them, on each day from the first to the last
+ * day, between the same start and end time each day (never overnight). Ticking "Add me" first adds
+ * the person's own availability for those hours, so one admin can schedule alone. A slot offered in
+ * several departments at the same time disappears from the others once one is booked, because the
+ * interviewer is then busy (hub.pick_panel).
+ */
 export async function generateSlotsAction(_prev: S, form: FormData): Promise<S> {
   const viewer = await requireStaff({ roles: ["president", "coordinator", "department_lead"] });
   const p = z.object({
-    track_id: z.uuid({ error: "Choose a department." }), from: z.string().min(10, "Choose a start."), to: z.string().min(10, "Choose an end."),
+    track_id: z.union([z.literal("all"), z.uuid()], { error: "Choose a department." }),
+    first_day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the first day."),
+    last_day: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
+    start: z.string().regex(/^\d{2}:\d{2}/, "Choose a start time."), end: z.string().regex(/^\d{2}:\d{2}/, "Choose an end time."),
     mode: z.enum(["online", "in_person"]), location_id: z.uuid().optional().or(z.literal("")), buffer: z.coerce.number().int().min(0).max(60),
     add_me: z.literal("on").optional(),
   }).safeParse(Object.fromEntries(form));
   if (!p.success) return { error: p.error.issues[0]!.message };
+  const d = p.data;
+  if (d.end.slice(0, 5) <= d.start.slice(0, 5)) return { error: "The end time must be after the start time (slots stay within one day)." };
+  const days = daysBetween(d.first_day, d.last_day || d.first_day);
+  if (!days) return { error: "The last day must be on or after the first day, and at most 31 days later." };
   const tz = await chapterTz(viewer.userId);
-  const from = zonedLocalToUtc(p.data.from, tz);
-  const to = zonedLocalToUtc(p.data.to, tz);
-  if (to <= from) return { error: "The end must be after the start." };
+  const windows = days.map((day) => ({ from: zonedLocalToUtc(`${day}T${d.start.slice(0, 5)}`, tz), to: zonedLocalToUtc(`${day}T${d.end.slice(0, 5)}`, tz) }));
   try {
     const result = await withStaff(viewer.userId, async (tx) => {
-      const [track] = await tx<{ cycle_id: string; department_id: string; department: string; need: number; minutes: number }[]>`
-        select t.cycle_id, t.department_id, d.name as department, c.min_interviewers as need, c.interview_minutes as minutes
+      const tracks = await tx<{ id: string; cycle_id: string; department_id: string; department: string; need: number; minutes: number }[]>`
+        select t.id, t.cycle_id, t.department_id, d.name as department, c.min_interviewers as need, c.interview_minutes as minutes
         from hub.tracks t join hub.departments d on d.id = t.department_id join hub.cycles c on c.id = t.cycle_id
-        where t.id = ${p.data.track_id}`;
-      if (!track) throw new Error("not_found");
-      // One person can run the whole thing: mark yourself available for exactly these times first.
-      if (p.data.add_me) {
-        await tx`insert into hub.availability (chapter_id, cycle_id, staff_member_id, starts_at, ends_at, mode)
-                 select hub.chapter(), ${track.cycle_id}, ${viewer.staff.staffMemberId}, ${from}, ${to}, ${p.data.mode}
-                 where not exists (select 1 from hub.availability av where av.staff_member_id = ${viewer.staff.staffMemberId}
-                                   and av.cycle_id = ${track.cycle_id} and av.starts_at <= ${from} and av.ends_at >= ${to}
-                                   and av.mode in ('either', ${p.data.mode}))`;
+        where t.chapter_id = hub.chapter() and t.status = 'active' and c.status not in ('draft', 'archived')
+          and hub.can_edit_material(t.department_id) and (${d.track_id} = 'all' or t.id::text = ${d.track_id})
+        order by d.name`;
+      if (tracks.length === 0) throw new Error("not_found");
+      // One person can run the whole thing: mark yourself available for exactly these hours first.
+      if (d.add_me) {
+        for (const w of windows) {
+          await tx`insert into hub.availability (chapter_id, cycle_id, staff_member_id, starts_at, ends_at, mode)
+                   select hub.chapter(), ${tracks[0]!.cycle_id}, ${viewer.staff.staffMemberId}, ${w.from}, ${w.to}, ${d.mode}
+                   where not exists (select 1 from hub.availability av where av.staff_member_id = ${viewer.staff.staffMemberId}
+                                     and av.cycle_id = ${tracks[0]!.cycle_id} and av.starts_at <= ${w.from} and av.ends_at >= ${w.to}
+                                     and av.mode in ('either', ${d.mode}))`;
+        }
       }
-      const [r] = await tx<{ n: number }[]>`select hub.generate_slots(${p.data.track_id}, ${from}, ${to}, ${p.data.mode}, ${p.data.location_id || null}, ${p.data.buffer}) as n`;
-      if (r!.n > 0) return { n: r!.n, track };
-      // Explain why nothing could be created.
+      let n = 0;
+      for (const t of tracks) {
+        for (const w of windows) {
+          const [r] = await tx<{ n: number }[]>`select hub.generate_slots(${t.id}, ${w.from}, ${w.to}, ${d.mode}, ${d.location_id || null}, ${d.buffer}) as n`;
+          n += r!.n;
+        }
+      }
+      if (n > 0) return { n, tracks };
+      // Explain why nothing could be created (for the first department; the rule is the same for all).
+      const t = tracks[0]!;
       const [why] = await tx<{ eligible: number; available: number }[]>`
         select count(distinct sm.id)::int as eligible,
                count(distinct sm.id) filter (where exists (
-                 select 1 from hub.availability av where av.staff_member_id = sm.id and av.cycle_id = ${track.cycle_id}
-                   and av.starts_at < ${to} and av.ends_at > ${from} and av.mode in ('either', ${p.data.mode})))::int as available
+                 select 1 from hub.availability av where av.staff_member_id = sm.id and av.cycle_id = ${t.cycle_id}
+                   and av.starts_at < ${windows[windows.length - 1]!.to} and av.ends_at > ${windows[0]!.from} and av.mode in ('either', ${d.mode})))::int as available
         from hub.staff_members sm join hub.role_assignments ra on ra.staff_member_id = sm.id
         where sm.chapter_id = hub.chapter() and sm.status = 'active' and ra.revoked_at is null
-          and ((ra.role = 'interviewer' and (ra.department_id is null or ra.department_id = ${track.department_id}))
-               or (ra.role = 'department_lead' and ra.department_id = ${track.department_id}))`;
-      return { n: 0, track, why: why! };
+          and ((ra.role = 'interviewer' and (ra.department_id is null or ra.department_id = ${t.department_id}))
+               or (ra.role = 'department_lead' and ra.department_id = ${t.department_id}))`;
+      return { n: 0, tracks, why: why! };
     });
     revalidatePath("/hub/scheduling");
-    if (result.n > 0) return { error: null, ok: `${result.n} bookable ${result.n === 1 ? "slot" : "slots"} created for ${result.track.department}.` };
-    const { need, minutes, department } = result.track;
+    const where = result.tracks.length === 1 ? result.tracks[0]!.department : `all ${result.tracks.length} departments`;
+    const span = days.length === 1 ? "" : ` over ${days.length} days`;
+    if (result.n > 0) return { error: null, ok: `${result.n} bookable ${result.n === 1 ? "slot" : "slots"} created for ${where}${span}.` };
+    const { need, minutes, department } = result.tracks[0]!;
     const people = (n: number) => `${n} interviewer${n === 1 ? "" : "s"}`;
     if (!result.why || result.why.eligible === 0) {
       return { error: `No slots were created: nobody can interview for ${department} yet. Give someone the Interviewer role in Organization → Members and roles.` };
     }
     if (result.why.available < need) {
-      return { error: `No slots were created: each slot needs ${people(need)} available, and ${result.why.available === 0 ? "nobody has" : `only ${people(result.why.available)} ${result.why.available === 1 ? "has" : "have"}`} added availability for this time. Tick "Add me as available for these times", or add availability first.` };
+      return { error: `No slots were created: each slot needs ${people(need)} available, and ${result.why.available === 0 ? "nobody has" : `only ${people(result.why.available)} ${result.why.available === 1 ? "has" : "have"}`} added availability for these hours. Tick "Add me as available for these times", or add availability first.` };
     }
-    return { error: `No slots were created: each slot needs ${people(need)} free for the whole ${minutes} minutes, and this time is already taken by other slots or interviews, or is shorter than one interview.` };
+    return { error: `No slots were created: each slot needs ${people(need)} free for the whole ${minutes} minutes, and these hours are already taken by other slots or interviews, or are shorter than one interview.` };
   } catch (e) {
     return { error: staffError(e) };
   }

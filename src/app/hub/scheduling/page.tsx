@@ -81,13 +81,22 @@ export default async function SchedulingPage() {
         </Panel>
 
         {manager && (
-          <Panel title="Create bookable slots" description="Creates slots only where enough eligible, available interviewers overlap. Panels are assigned automatically when an applicant books, skipping anyone with a conflict of interest.">
+          <Panel title="Create bookable slots" description="Creates interview times on each day between the first and last day, within the hours you choose. Panels are assigned automatically when an applicant books, skipping anyone with a conflict of interest.">
             {data.tracks.length === 0 ? <p className="text-ink-3">No departments you manage are recruiting.</p> : (
               <ActionForm action={generateSlotsAction} submitLabel="Create slots">
-                <Field label="Department" htmlFor="track_id"><Select id="track_id" name="track_id">{data.tracks.map((t) => <option key={t.id} value={t.id}>{t.department}</option>)}</Select></Field>
+                <Field label="Department" htmlFor="track_id" hint="Applicants are offered times in their first-choice department.">
+                  <Select id="track_id" name="track_id" defaultValue="all">
+                    {data.tracks.length > 1 && <option value="all">All departments</option>}
+                    {data.tracks.map((t) => <option key={t.id} value={t.id}>{t.department}</option>)}
+                  </Select>
+                </Field>
                 <div className="grid gap-3 sm:grid-cols-2">
-                  <Field label="From" htmlFor="from"><Input id="from" name="from" type="datetime-local" required /></Field>
-                  <Field label="To" htmlFor="to"><Input id="to" name="to" type="datetime-local" required /></Field>
+                  <Field label="First day" htmlFor="first_day"><Input id="first_day" name="first_day" type="date" required /></Field>
+                  <Field label="Last day" htmlFor="last_day" optional><Input id="last_day" name="last_day" type="date" /></Field>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <Field label="Each day from" htmlFor="slot-start"><Input id="slot-start" name="start" type="time" required /></Field>
+                  <Field label="Each day until" htmlFor="slot-end"><Input id="slot-end" name="end" type="time" required /></Field>
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Field label="Format" htmlFor="slot-mode"><Select id="slot-mode" name="mode"><option value="online">Online</option><option value="in_person">In person</option></Select></Field>

@@ -214,8 +214,9 @@ test("one admin can make bookable slots alone when the round needs one interview
     const day = new Date(Date.now() + 20 * 86_400_000).toISOString().slice(0, 10);
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Create slots" }) });
     await form.getByLabel("Department").selectOption({ label: "Communications" });
-    await form.getByLabel("From").fill(`${day}T07:00`);
-    await form.getByLabel("To").fill(`${day}T08:30`);
+    await form.getByLabel("First day").fill(day);
+    await form.getByLabel("Each day from").fill("07:00");
+    await form.getByLabel("Each day until").fill("08:30");
 
     // Without availability, it explains why instead of failing silently.
     await form.getByLabel("Add me as available for these times").uncheck();
@@ -226,6 +227,22 @@ test("one admin can make bookable slots alone when the round needs one interview
     await form.getByLabel("Add me as available for these times").check();
     await form.getByRole("button", { name: "Create slots" }).click();
     await expect(page.getByText("2 bookable slots created for Communications.")).toBeVisible();
+
+    // All departments over several days: the same hours each day, never overnight.
+    const next = new Date(Date.now() + 21 * 86_400_000).toISOString().slice(0, 10);
+    const after = new Date(Date.now() + 22 * 86_400_000).toISOString().slice(0, 10);
+    await form.getByLabel("Department").selectOption({ label: "All departments" });
+    await form.getByLabel("First day").fill(next);
+    await form.getByLabel("Last day").fill(after);
+    await form.getByLabel("Each day from").fill("07:00");
+    await form.getByLabel("Each day until").fill("08:30");
+    await form.getByRole("button", { name: "Create slots" }).click();
+    await expect(page.getByText("16 bookable slots created for all 4 departments over 2 days.")).toBeVisible();
+    const [outside] = await sql<{ n: number }[]>`
+      select count(*)::int as n from hub.interview_slots where created_at > now() - interval '5 minutes' and status = 'open'
+        and (starts_at at time zone 'America/New_York')::date in (${next}::date, ${after}::date)
+        and (extract(hour from starts_at at time zone 'America/New_York') < 7 or ends_at at time zone 'America/New_York' > (starts_at at time zone 'America/New_York')::date + time '08:30')`;
+    expect(outside!.n).toBe(0);
   } finally {
     await sql`update hub.interview_slots set status = 'cancelled' where created_at > now() - interval '5 minutes' and status = 'open'`;
     await sql`delete from hub.availability where staff_member_id = ${m!.id}`;
