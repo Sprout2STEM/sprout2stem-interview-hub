@@ -94,6 +94,6 @@ test("an application password opens one department's application, and the submis
   await expect(card.getByText("Pre-algebra for grades 5 to 7. (Synthetic.)")).toBeVisible();
   await expect(card.getByText("Tutoring & Mentoring questions")).toBeVisible();
   await admin.goto("/hub/access");
-  await expect(admin.getByRole("row").filter({ hasText: `Robin ${last}` }).getByText("Submitted")).toBeVisible();
+  await expect(admin.getByRole("row").filter({ hasText: `Robin ${last}` }).getByText("Submitted", { exact: true })).toBeVisible();
   await Promise.all([adminCtx.close(), ctx.close(), otherCtx.close()]);
 });
