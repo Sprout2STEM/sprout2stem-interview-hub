@@ -18,6 +18,8 @@ const SECTIONS: { label?: string; items: { href: string; label: string; roles?: 
   {
     label: "Recruitment",
     items: [
+      { href: "/hub/access", label: "Application access", roles: ["president", "coordinator", "super_admin"] },
+      { href: "/hub/responses", label: "Application responses", roles: ["president", "coordinator", "department_lead"] },
       { href: "/hub/requests", label: "Interview requests", roles: ["president", "coordinator", "department_lead"] },
       { href: "/hub/applicants", label: "Applicants", roles: ["president", "coordinator", "department_lead"] },
       { href: "/hub/deliberation", label: "Deliberation", roles: ["president", "department_lead", "coordinator"] },

@@ -80,7 +80,7 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
 
       <section aria-labelledby="next-title" className="rounded-[var(--radius-panel)] border border-leaf/40 bg-surface p-5 sm:p-6">
         <h2 id="next-title" className="text-sm font-semibold text-leaf-dark">Your next step</h2>
-        <NextStep state={state} openCycleExists={!!open} tz={tz} />
+        <NextStep state={state} openCycleExists={!!open} invitesRequired={pub.invitesRequired} tz={tz} />
       </section>
 
       <section aria-labelledby="progress-title">
@@ -104,10 +104,19 @@ function roomOpenNow(iv: { starts_at: Date; ends_at: Date }): boolean {
   return now >= iv.starts_at.getTime() - 15 * 60_000 && now <= iv.ends_at.getTime() + 30 * 60_000;
 }
 
-function NextStep({ state, openCycleExists, tz }: { state: Awaited<ReturnType<typeof getPortalState>>; openCycleExists: boolean; tz: string }) {
+function NextStep({ state, openCycleExists, invitesRequired, tz }: { state: Awaited<ReturnType<typeof getPortalState>>; openCycleExists: boolean; invitesRequired: boolean; tz: string }) {
   const { application, status, interview } = state;
   if (!application) {
     if (!openCycleExists) return <p className="mt-2 text-ink-2">Applications aren&apos;t open right now. We&apos;ll be glad to see your application next round.</p>;
+    if (invitesRequired) {
+      return (
+        <div className="mt-2 space-y-3">
+          <p className="text-lg font-semibold">Start your application</p>
+          <p className="text-ink-2">Enter the application password the Sprout2STEM team gave you. It opens your department&apos;s application.</p>
+          <LinkButton href="/apply">Enter my application password</LinkButton>
+        </div>
+      );
+    }
     return (
       <div className="mt-2 space-y-3">
         <p className="text-lg font-semibold">Start your application</p>

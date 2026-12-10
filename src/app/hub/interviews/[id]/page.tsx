@@ -4,6 +4,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { amendScoreAction, attendanceAction, cancelInterviewAction, overrideAdmissionAction, setMeetingLinkAction, startScorecard } from "../actions";
 import { NotesEditor } from "./notes-editor";
+import { ApplicationAnswers } from "@/components/application-answers";
+import { applicantId } from "@/lib/applicant-id";
+import { applicationAnswers } from "@/lib/staff/applicants";
 import { RoomPanel } from "./room-panel";
 import { ScorecardEditor } from "./scorecard-editor";
 import { ActionForm } from "@/components/action-form";
@@ -22,7 +25,16 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
   const viewer = await requireStaff();
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const d = await withStaff(viewer.userId, (tx) => interviewDetail(tx, id));
+  const d = await withStaff(viewer.userId, async (tx) => {
+    const detail = await interviewDetail(tx, id);
+    if (!detail) return null;
+    // The applicant's answers, to read alongside the call: the shared questions and this department's section.
+    const answers = await applicationAnswers(tx, [detail.iv.application_id], detail.iv.department_id);
+    const [who] = await tx<{ applicant_number: string | null; grade_level: string | null; contact_email: string }[]>`
+      select a.applicant_number::text, p.grade_level, p.contact_email from hub.applications a
+      join hub.applicant_profiles p on p.user_id = a.applicant_user_id where a.id = ${detail.iv.application_id}`;
+    return { ...detail, answers, who };
+  });
   if (!d) notFound();
   const { iv, assigned, panel, kit, criteria, scorecards, mine, notes } = d;
   const now = requestNow();
@@ -52,6 +64,18 @@ export default async function InterviewPage({ params }: { params: Promise<{ id: 
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_21rem]">
         <div className="space-y-6">
+          <details open className="rounded-[var(--radius-panel)] border border-line bg-surface">
+            <summary className="cursor-pointer px-5 py-4 sm:px-6">
+              <span className="text-lg font-semibold">Application</span>
+              <span className="ml-2 text-sm text-ink-3">
+                {applicantId(d.who?.applicant_number)}{d.who?.grade_level ? ` · ${d.who.grade_level}` : ""}{d.who?.contact_email ? ` · ${d.who.contact_email}` : ""}
+              </span>
+            </summary>
+            <div className="max-h-[36rem] overflow-y-auto border-t border-line px-5 py-4 sm:px-6" tabIndex={0} aria-label="Application answers">
+              <ApplicationAnswers answers={d.answers} />
+            </div>
+          </details>
+
           <Panel title="Interview kit" description={`${kit.reduce((n, k) => n + k.minutes, 0)} minutes · ask every question in order`}>
             {kit.length === 0 ? <p className="text-ink-3">No kit is attached to this track yet.</p> : (
               <ol className="space-y-4">

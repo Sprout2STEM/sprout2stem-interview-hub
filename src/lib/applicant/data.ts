@@ -26,6 +26,9 @@ export interface ApplicationRow {
   submitted_at: Date | null;
   withdrawn_at: Date | null;
   updated_at: Date;
+  /** Only filled by getLatestApplication. */
+  applicant_number?: string | null;
+  invite_id?: string | null;
 }
 
 export interface Question {
@@ -60,7 +63,7 @@ export async function getApplication(tx: Tx, userId: string, cycleId: string): P
 
 export async function getLatestApplication(tx: Tx, userId: string): Promise<ApplicationRow | null> {
   const [a] = await tx<ApplicationRow[]>`
-    select id, cycle_id, form_version_id, status, submitted_at, withdrawn_at, updated_at
+    select id, cycle_id, form_version_id, status, submitted_at, withdrawn_at, updated_at, applicant_number::text, invite_id
     from hub.applications where applicant_user_id = ${userId} order by created_at desc limit 1`;
   return a ?? null;
 }
@@ -161,6 +164,7 @@ export function displayName(p: Pick<Profile, "first_name" | "preferred_name">): 
 }
 
 export function friendlyDbError(message: string): string {
+  if (message.includes("department_set_by_code")) return "Your department comes from your application password, so it can't be changed here. Ask the Sprout2STEM team if it's wrong.";
   if (message.includes("validation: choices")) return "Choose your departments before submitting.";
   if (message.includes("validation: ranking")) return "Put your departments in order before submitting.";
   if (message.includes("required answers missing")) return "Some required questions still need an answer.";

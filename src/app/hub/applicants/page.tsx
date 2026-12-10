@@ -6,6 +6,7 @@ import { withStaff } from "@/lib/db/context";
 import { formatDate, formatDateTime } from "@/lib/format";
 import { StageBadge } from "@/components/stage-badge";
 import { listApplicants, STAGE_LABEL, STAGES } from "@/lib/staff/applicants";
+import { applicantId, INTERVIEW_STATUS_TONE, interviewStatus } from "@/lib/applicant-id";
 
 export const metadata: Metadata = { title: "Applicants" };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ export default async function ApplicantsPage({ searchParams }: { searchParams: P
       />
       <form className="mb-5 grid gap-3 rounded-[var(--radius-panel)] border border-line bg-surface p-4 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_1fr_auto]" role="search">
         <label className="sr-only" htmlFor="q">Search</label>
-        <Input id="q" name="q" placeholder="Search by name or email" defaultValue={sp.q} />
+        <Input id="q" name="q" placeholder="Search by name, email or Applicant ID" defaultValue={sp.q} />
         <label className="sr-only" htmlFor="cycle">Cycle</label>
         <Select id="cycle" name="cycle" defaultValue={sp.cycle}>
           {cycles.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -64,8 +65,10 @@ export default async function ApplicantsPage({ searchParams }: { searchParams: P
           <thead>
             <tr>
               <th className={th}>Applicant</th>
+              <th className={th}>Grade</th>
               <th className={th}>Departments</th>
               <th className={th}>Stage</th>
+              <th className={th}>Interview status</th>
               <th className={th}>Interview</th>
               <th className={th}>Scorecards</th>
               <th className={th}>Submitted</th>
@@ -79,9 +82,12 @@ export default async function ApplicantsPage({ searchParams }: { searchParams: P
                     {r.preferred_name || r.first_name} {r.last_name}
                   </Link>
                   {r.age_group === "13_17" && <span className="ml-2 align-middle"><Badge tone="sky">Under 18</Badge></span>}
+                  <span className="block text-sm text-ink-3">{applicantId(r.applicant_number)} · {r.contact_email}</span>
                 </td>
+                <td className={td}>{r.grade_level || <span className="text-ink-3">—</span>}</td>
                 <td className={td}>{r.departments.map((d, i) => <span key={d} className="block">{i === 0 && r.departments.length > 1 ? `1. ${d}` : r.departments.length > 1 ? `${i + 1}. ${d}` : d}</span>)}</td>
                 <td className={td}><StageBadge stage={r.stage} decision={r.decision} /></td>
+                <td className={td}>{(() => { const s = interviewStatus(r.interview_status, r.decision); return <Badge tone={INTERVIEW_STATUS_TONE[s]}>{s}</Badge>; })()}</td>
                 <td className={td}>{r.interview_at ? <>{formatDateTime(r.interview_at)}<span className="block text-sm text-ink-3">{r.interview_status}</span></> : <span className="text-ink-3">—</span>}</td>
                 <td className={td}>{r.scorecards_submitted}</td>
                 <td className={td}>{formatDate(r.submitted_at)}</td>

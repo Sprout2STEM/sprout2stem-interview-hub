@@ -3,13 +3,15 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { addReviewAction, declareConflictAction, setStageAction } from "./actions";
 import { ActionForm } from "@/components/action-form";
+import { ApplicationAnswers } from "@/components/application-answers";
 import { StageBadge } from "@/components/stage-badge";
 import { Alert, Badge, Field, KeyValue, PageHeader, Panel, Select, Textarea } from "@/components/ui";
 import { hasRole, requireStaff } from "@/lib/auth/viewer";
 import { decryptField } from "@/lib/crypto";
 import { withStaff } from "@/lib/db/context";
 import { formatDateTime } from "@/lib/format";
-import { answerText, getApplicantDetail, STAGE_LABEL } from "@/lib/staff/applicants";
+import { getApplicantDetail, STAGE_LABEL } from "@/lib/staff/applicants";
+import { applicantId, INTERVIEW_STATUS_TONE, interviewStatus } from "@/lib/applicant-id";
 
 export const metadata: Metadata = { title: "Applicant" };
 export const dynamic = "force-dynamic";
@@ -35,21 +37,18 @@ export default async function ApplicantDetailPage({ params }: { params: Promise<
   return (
     <div>
       <PageHeader title={name} back={{ href: "/hub/applicants", label: "Applicants" }}
-        description={<span className="flex flex-wrap items-center gap-2">{app.cycle_name} <StageBadge stage={app.stage} /> {app.status !== "submitted" && <Badge>{app.status}</Badge>}</span>} />
+        description={<span className="flex flex-wrap items-center gap-2">
+          <span className="font-semibold">{applicantId(app.applicant_number)}</span> · {app.cycle_name} <StageBadge stage={app.stage} />
+          {(() => { const s = interviewStatus(interviews.find((i) => i.status !== "cancelled")?.status, app.decision); return <Badge tone={INTERVIEW_STATUS_TONE[s]}>{s}</Badge>; })()}
+          {app.status !== "submitted" && <Badge>{app.status}</Badge>}
+        </span>} />
 
       {data.iDeclaredConflict && <div className="mb-5"><Alert tone="warning" title="You declared a conflict of interest">You can see the application but not its evaluations or deliberation.</Alert></div>}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="space-y-6">
           <Panel title="Application">
-            <div className="space-y-5">
-              {answers.map((a, i) => (
-                <div key={i}>
-                  <p className="font-semibold">{a.label}{a.department && <span className="ml-2 text-sm font-normal text-ink-3">{a.department}</span>}</p>
-                  <p className="mt-1 whitespace-pre-wrap text-ink-2">{answerText(a.value)}</p>
-                </div>
-              ))}
-            </div>
+            <ApplicationAnswers answers={answers} />
           </Panel>
 
           <Panel title="Interviews">

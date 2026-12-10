@@ -17,13 +17,15 @@ Honest list as of 2026-12-06. "By design" items are deliberate rules from the PR
 - **Per-department panel sizes.** The cycle setting shows "per department (later release)". Every interview uses the cycle's panel size (2).
 - **Several chapters in one deployment.** The database isolates chapters and is tested for it, but each deployment serves one chapter (`DEFAULT_CHAPTER_SLUG`); there's no chapter switcher.
 - **Time zones on staff pages** use America/New_York (shown on every time). Applicant pages use the chapter's time zone.
+- **Application passwords aren't tied to an email address.** Whoever enters a password first can use it, so send each one privately. If someone else used it, turn it off and generate a new one; the team can see who used each password on Application access. Passwords aren't emailed by the Hub; the admin copies the message and sends it.
+- **Answers to department questions from the Google Forms** were copied into application form version 3 on 2026-12-09. Questions with a 1 to 10 scale are multiple choice. Anyone who applied before that (on version 2) keeps their version 2 answers.
 - **English only.**
 - **No CAPTCHA.** Sign-in is protected by per-email and per-client rate limits and the email caps. Cloudflare Turnstile wasn't integrated.
 - **Error tracking service.** None (Sentry not confirmed $0). Use server logs and Organization → System and usage.
 
 ## Testing gaps
 
-- **Accessibility:** automated axe checks (WCAG 2.2 A/AA rules) pass on 33 pages, and keyboard focus styles are in place. **No manual screen-reader test** (NVDA, VoiceOver, TalkBack) has been done. Automated checks find only part of the possible problems.
+- **Accessibility:** automated axe checks (WCAG 2.2 A/AA rules) pass on 36 pages, and keyboard focus styles are in place. **No manual screen-reader test** (NVDA, VoiceOver, TalkBack) has been done. Automated checks find only part of the possible problems.
 - **Browsers:** end-to-end tests run in Microsoft Edge (Chromium) and WebKit (the engine behind Safari and every iPhone browser), at desktop, Android phone (Pixel 7), iPhone 13 and tablet (768 px) sizes. **Firefox** is set up in the suite but can't run on the development computer, because Windows Smart App Control blocks Playwright's unsigned Firefox build; it runs in the GitHub CI workflow once the repository is on GitHub. Real phones haven't been tested; emulation isn't the same as a real device.
 - **Device check:** camera, microphone and speaker tests depend on the browser. A school Chromebook policy that blocks the camera shows up only as "blocked".
 - **No external security review or penetration test.** See `docs/SECURITY.md` for what the automated authorization tests cover.

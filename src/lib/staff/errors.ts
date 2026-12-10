@@ -27,6 +27,8 @@ export function staffError(e: unknown): string {
     [/subject_is_staff/, "This account belongs to a staff member and can't be deleted from here."],
     [/recording_needs_consent/, "The applicant hasn't agreed to recording, so this interview can't be recorded."],
     [/no_department/, "This applicant hasn't chosen a department yet."],
+    [/validation: expiry/, "Choose an expiry date in the future."],
+    [/validation: code/, "That password couldn't be created. Try again."],
     [/duplicate key/, "That already exists."],
   ];
   for (const [re, msg] of map) {

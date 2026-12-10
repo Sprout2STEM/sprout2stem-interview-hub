@@ -112,7 +112,14 @@ export async function restoreBackup(opts: {
         rows += t.rows;
       }
       await tx.unsafe(`set local session_replication_role = origin`);
-      await tx.unsafe(`select setval(pg_get_serial_sequence('hub.audit_events', 'id'), coalesce((select max(id) from hub.audit_events), 0) + 1, false)`);
+      // Every auto-numbered column (activity log, call messages, applicant IDs…) continues after the
+      // highest restored value, so new rows can't collide with restored ones.
+      const numbered = await tx<{ tbl: string; col: string }[]>`
+        select format('%I.%I', table_schema, table_name) as tbl, column_name as col from information_schema.columns
+        where table_schema in ('hub', 'hub_auth') and (is_identity = 'YES' or column_default like 'nextval(%')`;
+      for (const n of numbered) {
+        await tx.unsafe(`select setval(pg_get_serial_sequence('${n.tbl}', '${n.col}'), coalesce((select max("${n.col}") from ${n.tbl}), 0) + 1, false)`);
+      }
 
       const fromBackup = (await tx<{ subject_hash: string }[]>`select subject_hash from hub.deletion_tombstones`).map((r) => r.subject_hash);
       const all = new Set([...fromBackup, ...existing, ...(opts.extraTombstones ?? [])]);

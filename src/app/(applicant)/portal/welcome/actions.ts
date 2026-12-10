@@ -6,6 +6,7 @@ import { z } from "zod";
 import { sendGuardianRequest } from "@/lib/applicant/guardian";
 import { currentNotice } from "@/lib/applicant/privacy";
 import { getViewer } from "@/lib/auth/viewer";
+import { INVITE_COOKIE } from "@/lib/access-code";
 import { AGE_COOKIE } from "@/lib/constants";
 import { encryptField, hashGuardianEmail } from "@/lib/crypto";
 import { withApplicant } from "@/lib/db/context";
@@ -90,6 +91,9 @@ export async function createProfile(prev: ProfileFormState, form: FormData): Pro
     await tx`select hub.audit('applicant.profile_created', 'applicant', ${viewer.userId})`;
   });
   if (data.age_group === "13_17") await sendGuardianRequest(viewer.userId);
-  (await cookies()).delete(AGE_COOKIE);
+  const jar = await cookies();
+  jar.delete(AGE_COOKIE);
+  // Came with an application password: open that department's application next.
+  if (jar.get(INVITE_COOKIE)) redirect("/apply/continue");
   redirect("/portal?welcome=1");
 }

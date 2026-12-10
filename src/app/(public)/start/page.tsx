@@ -1,14 +1,18 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { AgeScreenForm } from "./age-form";
+import { INVITE_COOKIE } from "@/lib/access-code";
 import { getPublicData, openCycle } from "@/lib/public";
 
 export const metadata: Metadata = { title: "Start your application" };
 export const dynamic = "force-dynamic";
 
 export default async function StartPage() {
-  const { cycles } = await getPublicData();
+  const { cycles, invitesRequired } = await getPublicData();
   if (!openCycle(cycles)) redirect("/");
+  // While applying needs an application password, the password comes first.
+  if (invitesRequired && !(await cookies()).get(INVITE_COOKIE)) redirect("/apply");
   return (
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
       <h1 className="text-[2rem]">Before you start</h1>

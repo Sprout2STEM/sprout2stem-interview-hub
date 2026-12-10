@@ -45,7 +45,9 @@ export const getPublicData = cache(async () => {
       select key, value from hub.platform_settings where chapter_id = hub.chapter()`;
     const dataMode = (settings.find((s) => s.key === "data_mode")?.value as string | undefined) ?? "synthetic";
     const support = (settings.find((s) => s.key === "support_contact")?.value as string | undefined) ?? null;
-    return { chapter: chapter!, cycles, tracks, dataMode, support };
+    // While this is on, applying needs an application password from the team (Recruitment → Application access).
+    const [inv] = await tx<{ required: boolean }[]>`select hub.invites_required(hub.chapter()) as required`;
+    return { chapter: chapter!, cycles, tracks, dataMode, support, invitesRequired: !!inv?.required };
   });
 });
 

@@ -8,7 +8,7 @@ import { panelPromise, panelWords } from "@/lib/panel";
 export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
-  const { chapter, cycles, tracks, support } = await getPublicData();
+  const { chapter, cycles, tracks, support, invitesRequired } = await getPublicData();
   const cycle = openCycle(cycles) ?? cycles.find((c) => c.status !== "archived");
   const isOpen = !!openCycle(cycles);
   const tz = chapter.timezone;
@@ -34,8 +34,8 @@ export default async function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             {isOpen ? (
-              <LinkButton href="/start" className="px-6 text-base">
-                Start your application
+              <LinkButton href={invitesRequired ? "/apply" : "/start"} className="px-6 text-base">
+                {invitesRequired ? "I have an application password" : "Start your application"}
               </LinkButton>
             ) : (
               <p className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3 text-ink-2">
@@ -47,6 +47,11 @@ export default async function LandingPage() {
               Continue an application
             </LinkButton>
           </div>
+          {isOpen && invitesRequired && (
+            <p className="mt-3 max-w-xl text-ink-2">
+              To apply, ask the Sprout2STEM team for an application password for the department you want to join.
+            </p>
+          )}
           {isOpen && cycle?.closes_at && (
             <p className="mt-3 text-sm text-ink-3">Applications close {formatDate(cycle.closes_at, tz)}.</p>
           )}

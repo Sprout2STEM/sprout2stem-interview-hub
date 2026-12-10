@@ -7,9 +7,11 @@ import { sendGuardianRequest } from "@/lib/applicant/guardian";
 import { requireApplicant } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
 import { defaultChapterId, withApplicant, withJobs } from "@/lib/db/context";
-import { sendQueuedSoon } from "@/lib/email/notify-team";
+import { notificationEmails, sendQueuedSoon } from "@/lib/email/notify-team";
 import { enqueueEmail } from "@/lib/email/queue";
-import { applicationSubmitted } from "@/lib/email/templates";
+import { applicationSubmitted, applicationSubmittedToTeam } from "@/lib/email/templates";
+import { applicantId } from "@/lib/applicant-id";
+import { formatDateTime } from "@/lib/format";
 import { getPublicData, openCycle } from "@/lib/public";
 
 export interface ActionState {
@@ -19,9 +21,10 @@ export interface ActionState {
 
 export async function startApplication(): Promise<void> {
   const viewer = await requireApplicant();
-  const { cycles } = await getPublicData();
+  const { cycles, invitesRequired } = await getPublicData();
   const cycle = openCycle(cycles);
   if (!cycle) redirect("/portal?closed=1");
+  if (invitesRequired) redirect("/apply");
   await withApplicant(viewer.userId, async (tx) => {
     const [form] = await tx<{ id: string }[]>`select id from hub.form_versions where cycle_id = ${cycle.id} and status = 'published'`;
     if (!form) throw new Error("No published application form for this cycle.");
@@ -47,21 +50,38 @@ export async function submitApplicationAction(applicationId: string): Promise<Ac
       const [before] = await tx<{ status: string }[]>`select status from hub.applications where id = ${applicationId}`;
       await tx`select hub.submit_application(${applicationId})`;
       const profile = await getProfile(tx, viewer.userId);
-      const [cycle] = await tx<{ name: string }[]>`select c.name from hub.cycles c join hub.applications a on a.cycle_id = c.id where a.id = ${applicationId}`;
-      return { firstSubmit: before?.status === "draft", profile: profile!, cycleName: cycle?.name ?? "Sprout2STEM recruitment" };
+      const [cycle] = await tx<{ name: string; applicant_number: string | null; submitted_at: Date | null }[]>`
+        select c.name, a.applicant_number::text, a.submitted_at from hub.cycles c join hub.applications a on a.cycle_id = c.id where a.id = ${applicationId}`;
+      const departments = (await tx<{ name: string }[]>`
+        select d.name from hub.application_choices c join hub.tracks t on t.id = c.track_id join hub.departments d on d.id = t.department_id
+        where c.application_id = ${applicationId} order by c.rank nulls last, d.name`).map((r) => r.name);
+      return {
+        firstSubmit: before?.status === "draft", profile: profile!, cycleName: cycle?.name ?? "Sprout2STEM recruitment",
+        applicantNumber: cycle?.applicant_number ?? null, submittedAt: cycle?.submitted_at ?? new Date(), departments,
+      };
     });
     if (info.firstSubmit) {
       const chapterId = await defaultChapterId();
-      await withJobs(chapterId, (tx) =>
-        enqueueEmail(tx, {
+      const base = config().APP_BASE_URL;
+      await withJobs(chapterId, async (tx) => {
+        await enqueueEmail(tx, {
           to: info.profile.contact_email,
           userId: viewer.userId,
           template: "application.submitted",
-          rendered: applicationSubmitted(displayName(info.profile), info.cycleName, `${config().APP_BASE_URL}/portal`),
+          rendered: applicationSubmitted(displayName(info.profile), info.cycleName, `${base}/portal`),
           priority: 1,
           key: `application-submitted:${applicationId}`,
-        }),
-      );
+        });
+        // The team (Organization → Privacy and launch → Notifications) hears about every new application.
+        const toTeam = applicationSubmittedToTeam({
+          name: `${displayName(info.profile)} ${info.profile.last_name}`, applicantId: applicantId(info.applicantNumber),
+          grade: info.profile.grade_level, email: info.profile.contact_email, ageGroup: info.profile.age_group,
+          departments: info.departments, submitted: formatDateTime(info.submittedAt), url: `${base}/hub/applicants/${applicationId}`,
+        });
+        for (const to of await notificationEmails(tx)) {
+          await enqueueEmail(tx, { to, userId: null, template: "application.submitted_team", rendered: toTeam, priority: 1, key: `application-submitted-team:${applicationId}:${to}` });
+        }
+      });
       sendQueuedSoon(chapterId);
     }
   } catch (e) {

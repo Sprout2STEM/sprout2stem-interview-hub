@@ -15,6 +15,9 @@ export const STAGE_LABEL: Record<Stage, string> = {
 
 export interface ApplicantRow {
   id: string;
+  applicant_number: string | null;
+  grade_level: string | null;
+  contact_email: string;
   first_name: string;
   last_name: string;
   preferred_name: string | null;
@@ -33,7 +36,7 @@ export interface ApplicantRow {
 export async function listApplicants(tx: Tx, f: { cycleId?: string; q?: string; department?: string; stage?: string; status?: string }): Promise<ApplicantRow[]> {
   const q = f.q?.trim() ? `%${f.q.trim().toLowerCase()}%` : null;
   return tx<ApplicantRow[]>`
-    select a.id, p.first_name, p.last_name, p.preferred_name, p.age_group, a.status, a.stage, a.submitted_at,
+    select a.id, a.applicant_number::text, p.grade_level, p.contact_email, p.first_name, p.last_name, p.preferred_name, p.age_group, a.status, a.stage, a.submitted_at,
       coalesce((select array_agg(d.name order by c.rank nulls last) from hub.application_choices c
                 join hub.tracks t on t.id = c.track_id join hub.departments d on d.id = t.department_id
                 where c.application_id = a.id), '{}') as departments,
@@ -47,16 +50,18 @@ export async function listApplicants(tx: Tx, f: { cycleId?: string; q?: string; 
       ${f.stage ? tx`and a.stage = ${f.stage}` : tx``}
       ${f.status ? tx`and a.status = ${f.status}` : tx``}
       ${f.department ? tx`and exists (select 1 from hub.application_choices c join hub.tracks t on t.id = c.track_id where c.application_id = a.id and t.department_id = ${f.department})` : tx``}
-      ${q ? tx`and (lower(p.first_name || ' ' || p.last_name) like ${q} or lower(coalesce(p.preferred_name, '')) like ${q} or lower(p.contact_email) like ${q})` : tx``}
+      ${q ? tx`and (lower(p.first_name || ' ' || p.last_name) like ${q} or lower(coalesce(p.preferred_name, '')) like ${q} or lower(p.contact_email) like ${q}
+                  or ('s2s-' || lpad(a.applicant_number::text, 4, '0')) like ${q})` : tx``}
     order by a.submitted_at desc nulls last, p.last_name`;
 }
 
 export async function getApplicantDetail(tx: Tx, applicationId: string) {
   const [app] = await tx<{
     id: string; cycle_id: string; status: string; stage: Stage; submitted_at: Date | null; withdrawn_at: Date | null; withdraw_reason: string | null;
-    applicant_user_id: string; form_version_id: string; cycle_name: string;
+    applicant_user_id: string; form_version_id: string; cycle_name: string; applicant_number: string | null; decision: string | null;
   }[]>`
-    select a.id, a.cycle_id, a.status, a.stage, a.submitted_at, a.withdrawn_at, a.withdraw_reason, a.applicant_user_id, a.form_version_id, c.name as cycle_name
+    select a.id, a.cycle_id, a.status, a.stage, a.submitted_at, a.withdrawn_at, a.withdraw_reason, a.applicant_user_id, a.form_version_id, c.name as cycle_name,
+           a.applicant_number::text, (select d.outcome from hub.decisions d where d.application_id = a.id) as decision
     from hub.applications a join hub.cycles c on c.id = a.cycle_id where a.id = ${applicationId}`;
   if (!app) return null;
   const [profile] = await tx<{
@@ -68,14 +73,7 @@ export async function getApplicantDetail(tx: Tx, applicationId: string) {
     select c.track_id, c.rank, d.name as department, d.id as department_id from hub.application_choices c
     join hub.tracks t on t.id = c.track_id join hub.departments d on d.id = t.department_id
     where c.application_id = ${applicationId} order by c.rank nulls last`;
-  const answers = await tx<{ label: string; kind: string; value: unknown; department: string | null; position: number }[]>`
-    select q.label, q.kind, ans.value, d.name as department, q.position
-    from hub.form_questions q
-    left join hub.application_answers ans on ans.question_id = q.id and ans.application_id = ${applicationId}
-    left join hub.tracks t on t.id = q.track_id left join hub.departments d on d.id = t.department_id
-    where q.form_version_id = ${app.form_version_id}
-      and (q.track_id is null or q.track_id in (select track_id from hub.application_choices where application_id = ${applicationId}))
-    order by q.track_id nulls first, q.position`;
+  const answers = await applicationAnswers(tx, [applicationId]);
   const interviews = await tx<{ id: string; starts_at: Date; ends_at: Date; mode: string; status: string; department: string; panel: string[] }[]>`
     select i.id, i.starts_at, i.ends_at, i.mode, i.status, d.name as department,
            coalesce((select array_agg(sm.display_name order by ia.role) from hub.interview_assignments ia join hub.staff_members sm on sm.id = ia.staff_member_id where ia.interview_id = i.id), '{}') as panel
@@ -91,6 +89,35 @@ export async function getApplicantDetail(tx: Tx, applicationId: string) {
   const [guardian] = await tx<{ s: string | null }[]>`select hub.guardian_status(${app.applicant_user_id}) as s`;
   const conflicts = await tx<{ id: string }[]>`select id from hub.conflict_declarations where application_id = ${applicationId} and staff_member_id = hub.my_staff_id()`;
   return { app, profile: profile!, choices, answers, interviews, reviews, transitions, guardian: guardian?.s ?? null, iDeclaredConflict: conflicts.length > 0 };
+}
+
+export interface AnswerRow {
+  application_id: string;
+  label: string;
+  kind: string;
+  value: unknown;
+  /** The department section a question belongs to; null for the questions everyone answers. */
+  department: string | null;
+  department_id: string | null;
+  position: number;
+}
+
+/**
+ * Every question on each application's form that applies to it (the shared ones plus its departments'
+ * sections), with the answer or null. Row-level security decides whose answers the viewer may read.
+ */
+export async function applicationAnswers(tx: Tx, applicationIds: string[], onlyDepartment?: string): Promise<AnswerRow[]> {
+  if (applicationIds.length === 0) return [];
+  return tx<AnswerRow[]>`
+    select a.id as application_id, q.label, q.kind, ans.value, d.name as department, d.id as department_id, q.position
+    from hub.applications a
+    join hub.form_questions q on q.form_version_id = a.form_version_id
+    left join hub.application_answers ans on ans.question_id = q.id and ans.application_id = a.id
+    left join hub.tracks t on t.id = q.track_id left join hub.departments d on d.id = t.department_id
+    where a.id = any(${applicationIds}::uuid[])
+      and (q.track_id is null or (q.track_id in (select c.track_id from hub.application_choices c where c.application_id = a.id)
+                                  ${onlyDepartment ? tx`and t.department_id = ${onlyDepartment}` : tx``}))
+    order by a.id, q.track_id nulls first, q.position`;
 }
 
 export function answerText(value: unknown): string {

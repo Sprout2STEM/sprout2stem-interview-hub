@@ -2,18 +2,20 @@ import type { Metadata } from "next";
 import { startApplication } from "../actions";
 import { ApplicationEditor } from "./application-editor";
 import { SubmitButton } from "@/components/submit-button";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, LinkButton } from "@/components/ui";
 import { getAnswers, getChoices, getLatestApplication, getQuestions } from "@/lib/applicant/data";
 import { requireApplicant } from "@/lib/auth/viewer";
 import { withApplicant } from "@/lib/db/context";
+import { applicantId } from "@/lib/applicant-id";
 import { formatDateTime } from "@/lib/format";
 import { getPublicData, openCycle } from "@/lib/public";
 
 export const metadata: Metadata = { title: "Your application" };
 export const dynamic = "force-dynamic";
 
-export default async function ApplicationPage() {
+export default async function ApplicationPage({ searchParams }: { searchParams: Promise<{ opened?: string }> }) {
   const viewer = await requireApplicant();
+  const sp = await searchParams;
   const pub = await getPublicData();
   const data = await withApplicant(viewer.userId, async (tx) => {
     const app = await getLatestApplication(tx, viewer.userId);
@@ -39,7 +41,8 @@ export default async function ApplicationPage() {
       <div>
         <h1 className="mb-6 text-[2rem]">Your application</h1>
         <EmptyState title={open ? "You haven't started an application yet" : "Applications aren't open right now"}
-          action={open ? <form action={startApplication}><SubmitButton>Start application</SubmitButton></form> : undefined}>
+          action={!open ? undefined : pub.invitesRequired ? <LinkButton href="/apply">Enter my application password</LinkButton>
+            : <form action={startApplication}><SubmitButton>Start application</SubmitButton></form>}>
           {open ? `Applications for ${open.name} are open.` : "Check back when the next round opens."}
         </EmptyState>
       </div>
@@ -53,8 +56,14 @@ export default async function ApplicationPage() {
       <p className="mt-1 text-ink-2">
         {data.cycle.name}
         {data.cycle.closes_at && <> · Closes {formatDateTime(data.cycle.closes_at, tz)}</>}
+        {data.app.applicant_number && <> · Applicant ID {applicantId(data.app.applicant_number)}</>}
       </p>
       <div className="mt-6 space-y-4">
+        {sp.opened && data.app.status === "draft" && (
+          <Alert tone="success" title={`Your ${data.tracks.find((t) => t.id === data.choices[0]?.track_id)?.department ?? ""} application is ready.`.replace("  ", " ")}>
+            Your answers save as you type, so you can come back to finish it. Submit it before the deadline.
+          </Alert>
+        )}
         {data.app.status === "withdrawn" && <Alert tone="info" title="This application was withdrawn." />}
         {data.app.status === "submitted" && data.editable && (
           <Alert tone="success" title="Submitted">
@@ -70,6 +79,7 @@ export default async function ApplicationPage() {
           editable={data.editable}
           maxChoices={data.cycle.max_department_choices}
           ranked={data.cycle.choices_ranked}
+          departmentFromCode={!!data.app.invite_id}
           tracks={data.tracks}
           initialChoices={data.choices.map((c) => c.track_id)}
           questions={data.questions}

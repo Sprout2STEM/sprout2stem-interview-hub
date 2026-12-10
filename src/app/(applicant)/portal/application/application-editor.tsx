@@ -12,6 +12,8 @@ type SaveState = "idle" | "saving" | "saved" | "error" | "offline";
 
 export function ApplicationEditor(props: {
   applicationId: string; status: string; editable: boolean; maxChoices: number; ranked: boolean;
+  /** The department came from an application password, so it's shown, not chosen. */
+  departmentFromCode?: boolean;
   tracks: Track[]; initialChoices: string[]; questions: Question[]; initialAnswers: Record<string, unknown>;
 }) {
   const { applicationId, editable, maxChoices, ranked, tracks, questions } = props;
@@ -143,6 +145,15 @@ export function ApplicationEditor(props: {
         <SaveIndicator state={saveState} />
       </div>
 
+      {props.departmentFromCode ? (
+        <section aria-labelledby="choices-title" className="space-y-2">
+          <h2 id="choices-title" className="text-xl">Department</h2>
+          <p className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3.5">
+            <span className="block font-semibold">{choices.map((id) => trackById[id]?.department).join(", ")}</span>
+            <span className="block text-ink-2">Set by your application password.</span>
+          </p>
+        </section>
+      ) : (
       <section aria-labelledby="choices-title" className="space-y-4">
         <div>
           <h2 id="choices-title" className="text-xl">Departments</h2>
@@ -182,6 +193,7 @@ export function ApplicationEditor(props: {
         )}
         {choiceMsg && <p role="status" className={cx("text-sm", choiceMsg === "Saved" ? "text-leaf-dark" : "text-danger")}>{choiceMsg}</p>}
       </section>
+      )}
 
       <section aria-labelledby="questions-title" className="space-y-7">
         <h2 id="questions-title" className="text-xl">About you</h2>

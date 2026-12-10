@@ -67,6 +67,13 @@ Also before real use:
 - [ ] Review the retention report (Organization → System and usage). Rules stay report-only until the adviser's approval is recorded and a Super Admin turns each one on (Organization → Privacy and launch → Retention). Active rules delete once a day and each run is logged.
 - [ ] Final backup, stored as below.
 
+## Giving someone an application password
+
+1. **Recruitment → Application access.** Choose the department, optionally type who it's for, choose how long it works, and click **Generate application password**.
+2. Click **Copy message** and send it to the applicant (text, email, Discord). The password is shown only once; if it's lost, click **Turn off** next to it and generate a new one.
+3. They enter it at `/apply`, create their account (or sign in), and fill in that department's form. When they submit, the team's notification addresses get an email, and the answers appear under **Application responses**.
+4. A password works for one person. "Already been used" means someone else used it: generate a new one. To let anyone apply without a password, use **Who can apply** on the same page.
+
 ## Backups
 
 The database provider's free plan has no backups, so the Hub makes its own.

@@ -126,6 +126,8 @@ test("an admin starts a meeting now, the applicant agrees to recording, and the 
     const interviewId = host.url().match(/interviews\/([0-9a-f-]{36})/)![1]!;
     const emailed = await sql`select 1 from hub.outbound_emails where idempotency_key = ${`meeting-started:${interviewId}`}`;
     expect(emailed).toHaveLength(1);
+    // The application is right there, beside the call.
+    await expect(host.getByLabel("Application answers").getByText("General questions")).toBeVisible();
     await host.getByRole("button", { name: "Join the room" }).click();
     await host.getByRole("button", { name: "Start the video call" }).click();
     await expect(host.getByRole("button", { name: "Start recording" })).toBeDisabled();

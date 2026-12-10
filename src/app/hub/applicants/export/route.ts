@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getViewer, hasRole, twoStepSatisfied } from "@/lib/auth/viewer";
 import { withStaff } from "@/lib/db/context";
 import { listApplicants, STAGE_LABEL, toCsv } from "@/lib/staff/applicants";
+import { applicantId, interviewStatus } from "@/lib/applicant-id";
 
 /**
  * CSV export of permitted applicant fields. Never includes scores, notes, reviews, guardian
@@ -23,8 +24,9 @@ export async function GET(request: Request) {
     });
     await tx`select hub.audit('export.applicants_csv', 'cycle', ${sp.get("cycle") ?? cycles[0]?.id ?? null}, ${tx.json({ rows: rows.length })})`;
     return toCsv([
-      ["First name", "Last name", "Preferred name", "Departments (in order)", "Stage", "Status", "Submitted", "Decision"],
-      ...rows.map((r) => [r.first_name, r.last_name, r.preferred_name, r.departments.join(" > "), STAGE_LABEL[r.stage], r.status, r.submitted_at?.toISOString() ?? "", r.decision ?? ""]),
+      ["Applicant ID", "First name", "Last name", "Preferred name", "Grade", "Email", "Departments (in order)", "Stage", "Interview status", "Interview date", "Status", "Submitted", "Decision"],
+      ...rows.map((r) => [applicantId(r.applicant_number), r.first_name, r.last_name, r.preferred_name, r.grade_level, r.contact_email, r.departments.join(" > "),
+        STAGE_LABEL[r.stage], interviewStatus(r.interview_status, r.decision), r.interview_at?.toISOString() ?? "", r.status, r.submitted_at?.toISOString() ?? "", r.decision ?? ""]),
     ]);
   });
   return new NextResponse(csv, {

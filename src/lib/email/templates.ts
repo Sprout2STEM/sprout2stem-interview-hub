@@ -117,6 +117,27 @@ export function interviewRequestToTeam(r: {
   };
 }
 
+/** To the team's notification addresses when an applicant submits their application. */
+export function applicationSubmittedToTeam(r: {
+  name: string; applicantId: string; grade: string | null; email: string; ageGroup: string; departments: string[]; submitted: string; url: string;
+}): Rendered {
+  return {
+    subject: `New application: ${r.name} (${r.departments.join(", ") || "no department"})`,
+    text: [
+      `${r.name} submitted an application.`,
+      "",
+      `Applicant ID: ${r.applicantId}`,
+      `Department: ${r.departments.join(", ") || "none chosen"}`,
+      `Grade: ${r.grade || "not given"}`,
+      `Email: ${r.email}`,
+      `Age group: ${r.ageGroup === "13_17" ? "13 to 17" : "18 or older"}`,
+      `Submitted: ${r.submitted}`,
+      "",
+      `Read their answers in the admin portal:\n${r.url}`,
+    ].join("\n") + SIGNATURE,
+  };
+}
+
 export function interviewRequestReceived(name: string, url: string): Rendered {
   return {
     subject: "We received your interview request",
