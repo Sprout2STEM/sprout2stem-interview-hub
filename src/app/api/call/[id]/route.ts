@@ -8,7 +8,7 @@ import { isSameOrigin } from "@/lib/http";
  * Relays the setup messages for an in-Hub video call (WebRTC). The browsers send audio and video
  * directly to each other; this endpoint only passes small messages between the people the database
  * allows in the call (hub.call_member: assigned interviewers in the waiting room, and the applicant
- * once admitted). Nothing is recorded.
+ * once admitted). Recording happens only in the host's browser, with the applicant's consent.
  */
 const NO_STORE = { "Cache-Control": "no-store" };
 const id = z.uuid();
@@ -25,6 +25,9 @@ const message = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("offer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("answer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("candidate"), to: z.uuid(), payload: candidate }),
+  // Recording on/off, from the interview's staff only (the database refuses anyone else, and refuses
+  // "on" until the applicant has agreed).
+  z.object({ kind: z.literal("state"), payload: z.object({ recording: z.boolean() }) }),
 ]);
 
 function run(viewer: Viewer) {
@@ -69,12 +72,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
       const payload = msg.kind === "join"
         ? { label: await label(viewer, tx), role: viewer.staff ? "interviewer" : "applicant", reply: msg.payload?.reply === true }
         : msg.kind === "leave" ? {} : msg.payload;
-      await tx`select hub.call_send(${interview.data}, ${msg.to ?? null}, ${msg.kind}, ${tx.json(payload as never)})`;
+      await tx`select hub.call_send(${interview.data}, ${"to" in msg ? msg.to ?? null : null}, ${msg.kind}, ${tx.json(payload as never)})`;
     });
   } catch (e) {
     const m = (e as Error).message;
     if (m.includes("not_authorized")) return NextResponse.json({ code: "not_in_call" }, { status: 403 });
     if (m.includes("rate_limited")) return NextResponse.json({ code: "slow_down" }, { status: 429 });
+    if (m.includes("recording_needs_consent")) return NextResponse.json({ code: "needs_consent" }, { status: 409 });
     throw e;
   }
   return NextResponse.json({ ok: true });

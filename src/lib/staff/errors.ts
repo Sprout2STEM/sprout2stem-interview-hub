@@ -25,6 +25,8 @@ export function staffError(e: unknown): string {
     [/immutable: ([^\n]+)/, ""],
     [/invalid_state: submitted/, "This scorecard is already submitted. Use an amendment to correct it."],
     [/subject_is_staff/, "This account belongs to a staff member and can't be deleted from here."],
+    [/recording_needs_consent/, "The applicant hasn't agreed to recording, so this interview can't be recorded."],
+    [/no_department/, "This applicant hasn't chosen a department yet."],
     [/duplicate key/, "That already exists."],
   ];
   for (const [re, msg] of map) {

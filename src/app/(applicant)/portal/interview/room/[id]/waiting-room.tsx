@@ -2,14 +2,45 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { Alert } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { VideoCall } from "@/components/video-call";
 
-interface State { present: number; required: number; status: string | null; meetingUrl: string | null }
+interface State { present: number; required: number; status: string | null; meetingUrl: string | null; recordingConsent?: boolean }
+
+/**
+ * Recording happens only if the applicant agrees here (it's optional, and they can interview either way).
+ * The consent is kept as a consent record; the interviewer's Record button works only after it.
+ */
+function RecordingConsent({ interviewId, agreed, onAgreed }: { interviewId: string; agreed: boolean; onAgreed: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  if (agreed) return <p className="text-sm text-ink-2">You agreed to this interview being recorded.</p>;
+  async function agree() {
+    setBusy(true);
+    setFailed(false);
+    const res = await fetch(`/api/room/${interviewId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "consent_recording" }) });
+    setBusy(false);
+    if (res.ok) onAgreed();
+    else setFailed(true);
+  }
+  return (
+    <div className="rounded-[var(--radius-panel)] border border-line bg-surface p-4">
+      <p className="font-semibold">May we record your interview?</p>
+      <p className="mt-1 text-sm text-ink-2">
+        Your interviewer may record the video call (video and sound) so the team can review it. It&apos;s recorded only if you agree,
+        you&apos;ll see a &quot;Recording&quot; label while it runs, and the file is saved on your interviewer&apos;s computer, not online.
+        You can still interview if you don&apos;t agree.
+      </p>
+      <div className="mt-3"><Button variant="secondary" onClick={() => void agree()} disabled={busy}>{busy ? "Saving…" : "I agree to this interview being recorded"}</Button></div>
+      {failed && <p className="mt-2 text-sm text-danger">That didn&apos;t save. Try again.</p>}
+    </div>
+  );
+}
 
 export function WaitingRoom({ interviewId }: { interviewId: string }) {
   const [state, setState] = useState<State | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [agreed, setAgreed] = useState(false);
 
   useEffect(() => {
     let stopped = false;
@@ -60,6 +91,7 @@ export function WaitingRoom({ interviewId }: { interviewId: string }) {
       <div className="space-y-5 rounded-[var(--radius-panel)] border border-leaf/40 bg-surface p-6">
         <p className="text-xl font-bold">You&apos;re in. Your interviewers are ready.</p>
         <p className="text-ink-2">Your interview happens right here. Join the video call and allow your camera and microphone when your browser asks.</p>
+        <RecordingConsent interviewId={interviewId} agreed={agreed || !!state.recordingConsent} onAgreed={() => setAgreed(true)} />
         <VideoCall interviewId={interviewId} backupUrl={state.meetingUrl} joinLabel="Join the video call" />
         {state.meetingUrl && (
           <p className="text-sm text-ink-3">
@@ -80,6 +112,7 @@ export function WaitingRoom({ interviewId }: { interviewId: string }) {
             : `${state.present} of ${state.required} interviewer${state.required === 1 ? " has" : "s have"} joined. You'll be let in once ${state.required === 2 ? "both are" : state.required === 1 ? "they're" : "they're all"} here.`}
         </p>
       </div>
+      <RecordingConsent interviewId={interviewId} agreed={agreed || !!state.recordingConsent} onAgreed={() => setAgreed(true)} />
       <p className="text-sm text-ink-3">While you wait: <Link href="/portal/interview/check">test your camera and microphone</Link> (opens on this tab — come back afterwards).</p>
     </div>
   );

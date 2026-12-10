@@ -106,7 +106,7 @@ export default async function LandingPage() {
           <ul className="mt-3 list-disc space-y-1.5 pl-5 text-ink-2">
             <li>{panelPromise(cycle?.min_interviewers)}</li>
             <li>Every applicant is asked questions from the same department kit and scored on the same rubric.</li>
-            <li>Interviews are not recorded.</li>
+            <li>Interviews are recorded only if you agree, and you&apos;re asked first.</li>
             <li>You can ask for accommodations, such as extra time or captions.</li>
           </ul>
         </div>

@@ -31,13 +31,15 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
                exists (select 1 from hub.room_presence rp where rp.interview_id = ia.interview_id and rp.user_id = sm.user_id
                        and rp.status = 'present' and rp.last_seen_at > now() - interval '45 seconds') as present
         from hub.interview_assignments ia join hub.staff_members sm on sm.id = ia.staff_member_id where ia.interview_id = ${interviewId}`;
-      return { ...s, panel };
+      const [rc] = await tx<{ ok: boolean }[]>`select hub.recording_consented(${interviewId}) as ok`;
+      return { ...s, panel, recordingConsent: !!rc?.ok };
     });
     if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
     const waitingFresh = data.applicant_last_seen ? Date.now() - new Date(data.applicant_last_seen).getTime() < 45_000 : false;
     return NextResponse.json({
       present: data.present_interviewers, required: data.required_interviewers,
       applicant: data.applicant_status === "waiting" && !waitingFresh ? "away" : data.applicant_status, panel: data.panel,
+      recordingConsent: data.recordingConsent,
     }, { headers: { "Cache-Control": "no-store" } });
   }
 
@@ -45,12 +47,14 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
     const [s] = await tx<RoomState[]>`select * from hub.room_state(${interviewId})`;
     if (!s) return null;
     const [link] = await tx<{ link: string | null }[]>`select hub.applicant_meeting_link(${interviewId}) as link`;
-    return { ...s, link: link?.link ?? null };
+    const [rc] = await tx<{ ok: boolean }[]>`select hub.recording_consented(${interviewId}) as ok`;
+    return { ...s, link: link?.link ?? null, recordingConsent: !!rc?.ok };
   });
   if (!data) return NextResponse.json({ error: "Not found" }, { status: 404 });
   return NextResponse.json({
     present: data.present_interviewers, required: data.required_interviewers, status: data.applicant_status,
     meetingUrl: data.applicant_status === "admitted" ? decryptField(data.link) : null,
+    recordingConsent: data.recordingConsent,
   }, { headers: { "Cache-Control": "no-store" } });
 }
 
@@ -60,12 +64,13 @@ export async function POST(req: Request, ctx: { params: Promise<{ id: string }> 
   const viewer = await getViewer();
   if (!viewer) return NextResponse.json({ error: "Sign in again." }, { status: 401 });
   const parsed = id.safeParse((await ctx.params).id);
-  const body = z.object({ action: z.enum(["heartbeat", "enter", "leave"]) }).safeParse(await req.json().catch(() => null));
+  const body = z.object({ action: z.enum(["heartbeat", "enter", "leave", "consent_recording"]) }).safeParse(await req.json().catch(() => null));
   if (!parsed.success || !body.success) return NextResponse.json({ error: "Invalid request" }, { status: 400 });
   const run = viewer.staff ? withStaff.bind(null, viewer.userId) : withApplicant.bind(null, viewer.userId);
   try {
     const result = await run(async (tx) => {
       if (body.data.action === "enter") return (await tx<{ s: string }[]>`select hub.enter_room(${parsed.data}) as s`)[0]?.s;
+      if (body.data.action === "consent_recording") { await tx`select hub.consent_to_recording(${parsed.data})`; return "consented"; }
       if (body.data.action === "leave") await tx`select hub.leave_room(${parsed.data})`;
       else await tx`select hub.room_heartbeat(${parsed.data})`;
       return "ok";

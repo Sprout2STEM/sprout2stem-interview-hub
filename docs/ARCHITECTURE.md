@@ -81,6 +81,8 @@ Sign-in codes are never stored in plain text, so they can't go through the manua
 
 ## Video
 
+**Meetings (since 2026-12-09):** the President or coordinator can start an interview with an applicant right away from **Meetings** (`hub.start_meeting`, migration 0012). This creates a normal online interview with them as the interviewer and emails the applicant, who joins from **Join your interview now** in their portal, so no slot is needed. Recording: see SECURITY.md.
+
 Online interviews run in the Hub's own video call (since 2026-12-06): `src/components/video-call.tsx`. Browsers send audio and video straight to each other (WebRTC, a mesh of up to four people) and find a route with Google's public STUN servers. The Hub only relays the small setup messages through `/api/call/[id]` → `hub.call_send` / `hub.call_fetch` (migration 0011). The database allows only the interview's assigned interviewers while they are in its waiting room, and the applicant once admitted, so the two-interviewer rule still decides when the applicant can join. Setup messages are deleted after a day. There is no media server and no recording. There is no TURN relay either (none is free without an account), so a network that blocks direct connections can't connect. After 25 seconds the call points to the interview's Google Meet link, which stays available as a backup (stored encrypted). Staff reach meetings from **Meetings**; applicants from **Interview & meeting**.
 
 ## Design system

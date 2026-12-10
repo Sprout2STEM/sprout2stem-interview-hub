@@ -31,6 +31,13 @@ export function invitedToInterview(name: string, url: string): Rendered {
   };
 }
 
+export function meetingStarting(name: string, url: string): Rendered {
+  return {
+    subject: "Your Sprout2STEM interview is ready",
+    text: `Hi ${name},\n\nYour interviewer is ready for your interview now. Sign in and join from your interview page: ${url}\n\nIt runs in your browser; allow your camera and microphone when asked.${SIGNATURE}`,
+  };
+}
+
 export function interviewBooked(name: string, when: string, mode: string, url: string): Rendered {
   return {
     subject: "Your Sprout2STEM interview is booked",

@@ -63,6 +63,8 @@ export function HubNav({ roles }: { roles: Role[] }) {
                 return (
                   <li key={it.href}>
                     <Link href={it.href} aria-current={active ? "page" : undefined}
+                      // On small screens the menu sits in a <details> that would stay open over the new page.
+                      onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
                       className={cx("block rounded-[var(--radius-control)] px-2 py-1.5 no-underline", active ? "bg-leaf-tint font-semibold text-leaf-dark" : "text-ink-2 hover:bg-sunken hover:text-ink")}>
                       {it.label}
                     </Link>

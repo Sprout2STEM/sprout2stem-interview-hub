@@ -6,12 +6,16 @@ import { Alert, Button, cx } from "@/components/ui";
 /**
  * Video calls inside the Hub. Browsers send audio and video straight to each other (WebRTC, a
  * "mesh" of up to four people); /api/call/[id] only relays the short setup messages, and the
- * database decides who may take part. Nothing is recorded. Public STUN servers help browsers find
- * a direct route; some strict networks block direct connections, so a backup link is offered.
+ * database decides who may take part. Public STUN servers help browsers find a direct route; some
+ * strict networks block direct connections, so a backup link is offered.
+ *
+ * Recording (host only, and only after the applicant agreed): the host's browser draws everyone's
+ * video onto a canvas, mixes the audio, and records it with MediaRecorder. The file is saved on the
+ * host's computer and never uploaded. Everyone in the call sees that it is recording.
  */
 const ICE: RTCConfiguration = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] };
 
-type Kind = "join" | "offer" | "answer" | "candidate" | "leave";
+type Kind = "join" | "offer" | "answer" | "candidate" | "leave" | "state";
 interface Signal { id: number; from_user: string; kind: Kind; payload: Record<string, unknown> }
 interface Peer { pc: RTCPeerConnection; label: string; stream: MediaStream | null; pending: RTCIceCandidateInit[]; offered: boolean }
 export interface CallView { id: string; label: string; stream: MediaStream | null; state: RTCPeerConnectionState }
@@ -29,6 +33,7 @@ class CallSession {
     private readonly local: MediaStream,
     private readonly onChange: (views: CallView[]) => void,
     private readonly onRefused: () => void,
+    private readonly onRecording: (on: boolean) => void = () => {},
   ) {}
 
   private get url() {
@@ -46,6 +51,14 @@ class CallSession {
     if (this.timer) clearTimeout(this.timer);
     void this.post({ kind: "leave" }).catch(() => {});
     for (const id of [...this.peers.keys()]) this.close(id);
+  }
+
+  /** Tells everyone in the call that recording started or stopped (staff only; refused without consent). */
+  async announceRecording(on: boolean): Promise<{ ok: boolean; code?: string }> {
+    const res = await fetch(this.url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ kind: "state", payload: { recording: on } }) });
+    if (res.ok) return { ok: true };
+    const body = (await res.json().catch(() => ({}))) as { code?: string };
+    return { ok: false, code: body.code };
   }
 
   /** For when the page is closed: the browser still delivers this. */
@@ -122,6 +135,8 @@ class CallSession {
       else peer.pending.push(c);
     } else if (s.kind === "leave") {
       this.close(from);
+    } else if (s.kind === "state") {
+      this.onRecording(s.payload.recording === true);
     }
     this.emit();
   }
@@ -171,6 +186,105 @@ class CallSession {
   }
 }
 
+const RECORD_TYPES = ["video/webm;codecs=vp8,opus", "video/webm", "video/mp4"];
+
+/**
+ * Records the call in this browser: everyone's video drawn side by side on a canvas (15 frames a
+ * second), plus everyone's audio mixed together. Nothing leaves this computer.
+ */
+class Recorder {
+  private readonly canvas = document.createElement("canvas");
+  private readonly ctx: CanvasRenderingContext2D;
+  private readonly audio = new AudioContext();
+  private readonly dest: MediaStreamAudioDestinationNode;
+  private readonly videos = new Map<MediaStream, HTMLVideoElement>();
+  private readonly connected = new Set<string>();
+  private readonly chunks: Blob[] = [];
+  private readonly rec: MediaRecorder;
+  private readonly timer: ReturnType<typeof setInterval>;
+  readonly type: string;
+
+  constructor(private readonly sources: () => { label: string; stream: MediaStream | null }[]) {
+    this.canvas.width = 1280;
+    this.canvas.height = 720;
+    this.ctx = this.canvas.getContext("2d")!;
+    this.dest = this.audio.createMediaStreamDestination();
+    this.type = RECORD_TYPES.find((t) => MediaRecorder.isTypeSupported(t)) ?? "";
+    this.draw();
+    this.timer = setInterval(() => this.draw(), 1000 / 15);
+    const tracks = [...this.canvas.captureStream(15).getVideoTracks(), ...this.dest.stream.getAudioTracks()];
+    this.rec = new MediaRecorder(new MediaStream(tracks), { ...(this.type ? { mimeType: this.type } : {}), videoBitsPerSecond: 1_000_000, audioBitsPerSecond: 64_000 });
+    this.rec.ondataavailable = (e) => {
+      if (e.data.size) this.chunks.push(e.data);
+    };
+    this.rec.start(5000);
+  }
+
+  private videoFor(stream: MediaStream): HTMLVideoElement {
+    let v = this.videos.get(stream);
+    if (!v) {
+      v = document.createElement("video");
+      v.muted = true;
+      v.playsInline = true;
+      v.srcObject = stream;
+      void v.play().catch(() => {});
+      this.videos.set(stream, v);
+    }
+    return v;
+  }
+
+  private draw() {
+    const list = this.sources().filter((s): s is { label: string; stream: MediaStream } => !!s.stream);
+    // Mix in the audio of anyone new to the call.
+    for (const s of list) {
+      for (const t of s.stream.getAudioTracks()) {
+        if (this.connected.has(t.id)) continue;
+        this.audio.createMediaStreamSource(new MediaStream([t])).connect(this.dest);
+        this.connected.add(t.id);
+      }
+    }
+    const { ctx } = this;
+    const W = this.canvas.width;
+    const H = this.canvas.height;
+    ctx.fillStyle = "#101a16";
+    ctx.fillRect(0, 0, W, H);
+    const cols = list.length <= 1 ? 1 : 2;
+    const rows = Math.max(1, Math.ceil(list.length / cols));
+    const tw = W / cols;
+    const th = H / rows;
+    ctx.font = "20px sans-serif";
+    list.forEach((s, i) => {
+      const x = (i % cols) * tw;
+      const y = Math.floor(i / cols) * th;
+      const v = this.videoFor(s.stream);
+      if (v.videoWidth && v.videoHeight) {
+        const scale = Math.min(tw / v.videoWidth, th / v.videoHeight);
+        const w = v.videoWidth * scale;
+        const h = v.videoHeight * scale;
+        ctx.drawImage(v, x + (tw - w) / 2, y + (th - h) / 2, w, h);
+      }
+      ctx.fillStyle = "rgba(0,0,0,0.6)";
+      ctx.fillRect(x + 10, y + th - 40, ctx.measureText(s.label).width + 20, 30);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(s.label, x + 20, y + th - 18);
+    });
+  }
+
+  stop(): Promise<Blob> {
+    clearInterval(this.timer);
+    return new Promise((resolve) => {
+      this.rec.onstop = () => {
+        void this.audio.close();
+        for (const v of this.videos.values()) v.srcObject = null;
+        resolve(new Blob(this.chunks, { type: this.type || "video/webm" }));
+      };
+      this.rec.stop();
+    });
+  }
+}
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/(^-|-$)/g, "").slice(0, 40) || "interview";
+
 const STATE_LABEL: Partial<Record<RTCPeerConnectionState, string>> = {
   new: "connecting…", connecting: "connecting…", disconnected: "reconnecting…", failed: "can't connect",
 };
@@ -191,7 +305,16 @@ function VideoTile({ stream, label, state, self }: { stream: MediaStream | null;
   );
 }
 
-export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video call" }: { interviewId: string; backupUrl?: string | null; joinLabel?: string }) {
+export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video call", host = false, recordingAllowed = false, recordingName = "interview" }: {
+  interviewId: string;
+  backupUrl?: string | null;
+  joinLabel?: string;
+  /** The interviewer: can record, once the applicant has agreed. */
+  host?: boolean;
+  recordingAllowed?: boolean;
+  /** Used in the recording's file name. */
+  recordingName?: string;
+}) {
   const [session, setSession] = useState<CallSession | null>(null);
   const [local, setLocal] = useState<MediaStream | null>(null);
   const [views, setViews] = useState<CallView[]>([]);
@@ -201,6 +324,28 @@ export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video 
   const [cam, setCam] = useState(true);
   const [joinedAt, setJoinedAt] = useState(0);
   const [now, setNow] = useState(0);
+  const [recording, setRecording] = useState(false);
+  const [othersRecording, setOthersRecording] = useState(false);
+  const [saved, setSaved] = useState<{ url: string; name: string; mb: number } | null>(null);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const recorder = useRef<Recorder | null>(null);
+  const sources = useRef<{ label: string; stream: MediaStream | null }[]>([]);
+
+  useEffect(() => {
+    sources.current = [{ label: "Interviewer", stream: local }, ...views.map((v) => ({ label: v.label, stream: v.stream }))];
+  }, [local, views]);
+
+  // Closing the tab while recording would lose the file: ask first.
+  useEffect(() => {
+    if (!recording) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [recording]);
+
+  useEffect(() => () => {
+    if (saved) URL.revokeObjectURL(saved.url);
+  }, [saved]);
 
   useEffect(() => {
     if (!session) return;
@@ -234,7 +379,7 @@ export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video 
       }
     }
     const s = new CallSession(interviewId, stream, setViews, () =>
-      setProblem("The video call isn't open to you right now. Stay on this page: it opens once the interview room does."));
+      setProblem("The video call isn't open to you right now. Stay on this page: it opens once the interview room does."), setOthersRecording);
     setMic(true);
     setLocal(stream);
     setSession(s);
@@ -244,7 +389,48 @@ export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video 
     setJoining(false);
   }
 
-  function leave() {
+  async function startRecording() {
+    if (!session) return;
+    setRecordError(null);
+    if (typeof MediaRecorder === "undefined" || typeof AudioContext === "undefined") {
+      setRecordError("This browser can't record. Use the latest Chrome or Edge on a computer.");
+      return;
+    }
+    const res = await session.announceRecording(true);
+    if (!res.ok) {
+      setRecordError(res.code === "needs_consent" ? "The applicant hasn't agreed to recording, so this interview can't be recorded." : "Recording couldn't start. Try again.");
+      return;
+    }
+    try {
+      recorder.current = new Recorder(() => sources.current);
+      setRecording(true);
+    } catch {
+      void session.announceRecording(false);
+      setRecordError("This browser can't record. Use the latest Chrome or Edge on a computer.");
+    }
+  }
+
+  async function stopRecording() {
+    const r = recorder.current;
+    recorder.current = null;
+    setRecording(false);
+    void session?.announceRecording(false);
+    if (!r) return;
+    const blob = await r.stop();
+    const ext = r.type.includes("mp4") ? "mp4" : "webm";
+    const stamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+    const file = { url: URL.createObjectURL(blob), name: `${slug(recordingName)}-${stamp}.${ext}`, mb: Math.max(1, Math.round(blob.size / 1_048_576)) };
+    setSaved(file);
+    const a = document.createElement("a");
+    a.href = file.url;
+    a.download = file.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  async function leave() {
+    if (recording) await stopRecording();
     session?.stop();
     setSession(null);
     setLocal(null);
@@ -268,7 +454,7 @@ export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video 
     return (
       <div className="space-y-2">
         <Button onClick={join} disabled={joining}>{joining ? "Starting your camera…" : joinLabel}</Button>
-        <p className="text-sm text-ink-3">The video call runs inside the Hub. Nothing is recorded.</p>
+        <p className="text-sm text-ink-3">The video call runs inside the Hub. It&apos;s recorded only if the applicant agrees.</p>
         {problem && <Alert tone="warning">{problem}</Alert>}
       </div>
     );
@@ -276,6 +462,11 @@ export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video 
 
   return (
     <div className="space-y-3">
+      {(recording || othersRecording) && (
+        <p role="status" className="inline-flex items-center gap-2 rounded-full bg-danger-tint px-3 py-1 text-sm font-semibold text-danger">
+          <span aria-hidden="true">●</span> Recording: this call is being recorded
+        </p>
+      )}
       <div className="grid gap-3 sm:grid-cols-2">
         <VideoTile stream={local} label="You" self />
         {views.map((v) => <VideoTile key={v.id} stream={v.stream} label={v.label} state={v.state} />)}
@@ -286,8 +477,18 @@ export function VideoCall({ interviewId, backupUrl, joinLabel = "Join the video 
       <div className="flex flex-wrap gap-2">
         <Button variant="secondary" onClick={toggleMic} aria-pressed={!mic}>{mic ? "Mute" : "Unmute"}</Button>
         <Button variant="secondary" onClick={toggleCam} aria-pressed={!cam}>{cam ? "Turn camera off" : "Turn camera on"}</Button>
-        <Button variant="quiet" onClick={leave}>Leave the video call</Button>
+        {host && (recording
+          ? <Button variant="danger" onClick={() => void stopRecording()}>Stop recording and save</Button>
+          : <Button variant="secondary" onClick={() => void startRecording()} disabled={!recordingAllowed}>Start recording</Button>)}
+        <Button variant="quiet" onClick={() => void leave()}>Leave the video call</Button>
       </div>
+      {host && !recordingAllowed && !recording && <p className="text-sm text-ink-3">Recording is off: the applicant hasn&apos;t agreed to it. They can agree on their waiting-room page.</p>}
+      {recordError && <Alert tone="warning">{recordError}</Alert>}
+      {saved && (
+        <Alert tone="success">
+          Recording saved to this computer ({saved.mb} MB). <a href={saved.url} download={saved.name}>Download it again</a>. It isn&apos;t stored in the Hub: keep it private, and delete it when it&apos;s no longer needed.
+        </Alert>
+      )}
       {stuck && (
         <Alert tone="warning">
           Video isn&apos;t connecting on this network.{" "}

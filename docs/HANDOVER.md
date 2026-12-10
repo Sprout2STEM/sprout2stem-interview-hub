@@ -9,6 +9,7 @@ For whoever looks after the Interview Hub next: an officer, the next technical l
 - **Email is connected (2026-12-06):** the live site sends through the Sprout2STEM Gmail account (`EMAIL_PROVIDER=smtp`, with an app password stored only in Vercel as the sensitive `SMTP_PASSWORD`). A real verification code was sent and accepted by Gmail. Invented test addresses (`@demo.sprout2stem.test`, example domains) are never emailed; those messages show as cancelled in the outbox. To change the app password, see the runbook (Email).
 - **Daily encrypted backups** of the live database run on the President's computer (Windows task "Sprout2STEM Hub backup", 6:00 PM, keeps 30 days in `.local\backups\`). The first restore drill passed on 2026-12-06. The backup private key must move from `.local\backup-private-key.txt` into the password manager (runbook → "Backups").
 - **One interviewer per panel** on the live round (owner's decision, 2026-12-06). The admin account has the Interviewer role and can add availability and be booked. Site wording follows the setting. Updated privacy notices (version 2026-12-2: one interviewer, the Hub's own video, the real contact email instead of a placeholder) are drafts waiting for the adult adviser's approval under Privacy and launch.
+- **Meetings without booking (2026-12-09):** on **Meetings**, the President or coordinator picks an applicant and clicks **Start meeting**. The applicant is emailed and joins from **Join your interview now**. They can agree to recording in the waiting room. The interviewer then has **Start recording**, and the file downloads to their computer when they stop.
 - **Scheduled jobs run every 30 minutes** on Vercel Schedules (free on Hobby; `vercel.json`): reminders, assignment emails, overdue-scorecard reminders, scheduled releases, the daily retention report and the email queue. Check with `vercel schedules executions list jobs-tick`.
 - Tests: `npm test` (94 database, security and unit tests) and `npm run test:e2e` (51 browser tests in Edge and WebKit/Safari, at desktop, Android phone, iPhone and tablet sizes) pass. `npm run lint`, `npm run typecheck` and `npm run build` are clean.
 
@@ -73,7 +74,7 @@ Open http://localhost:3000. On first run it creates a local database and fills i
 
 - **$0 only.** Never add a payment card, start a trial that needs one, or turn on paid overages. Re-check the Free-Tier Register before each cycle.
 - **No real data in development or tests.** Use the synthetic seed.
-- **No AI scoring or automated decisions, and no recording.**
+- **No AI scoring or automated decisions.** Interviews are recorded only if the applicant agrees, and only in the interviewer's browser (SECURITY.md).
 - **Never commit** `.env.local`, backups, keys or anything from `.local/`.
 - **Schema changes are new migration files.** Never edit one that has run on a real database.
 - **Security rules live in the database.** If a page needs data it can't get, change a policy or definer function in a new migration and add a test in `tests/db`. Don't use a privileged connection from the app.

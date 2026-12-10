@@ -98,6 +98,12 @@ export default async function PortalHome({ searchParams }: { searchParams: Promi
   );
 }
 
+/** The interview room is open from 15 minutes before the start until 30 minutes after the end. */
+function roomOpenNow(iv: { starts_at: Date; ends_at: Date }): boolean {
+  const now = requestNow();
+  return now >= iv.starts_at.getTime() - 15 * 60_000 && now <= iv.ends_at.getTime() + 30 * 60_000;
+}
+
 function NextStep({ state, openCycleExists, tz }: { state: Awaited<ReturnType<typeof getPortalState>>; openCycleExists: boolean; tz: string }) {
   const { application, status, interview } = state;
   if (!application) {
@@ -157,7 +163,8 @@ function NextStep({ state, openCycleExists, tz }: { state: Awaited<ReturnType<ty
             {interview?.mode === "online" ? "It's online. Test your camera and microphone before the day." : `In person${interview?.location_name ? ` at ${interview.location_name}` : ""}.`}
           </p>
           <div className="flex flex-wrap gap-2">
-            <LinkButton href="/portal/interview">Interview details</LinkButton>
+            {interview?.mode === "online" && roomOpenNow(interview) && <LinkButton href={`/portal/interview/room/${interview.id}`}>Join your interview now</LinkButton>}
+            <LinkButton href="/portal/interview" variant={interview?.mode === "online" && roomOpenNow(interview) ? "secondary" : "primary"}>Interview details</LinkButton>
             {interview?.mode === "online" && <LinkButton href="/portal/interview/check" variant="secondary">Test my device</LinkButton>}
           </div>
         </div>

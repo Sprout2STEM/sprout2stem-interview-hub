@@ -55,7 +55,7 @@ This document describes the protections the Interview Hub has, how each one is t
 - **Email without duplicates.** Resend calls carry an idempotency key. SMTP (organization Gmail) has none, so a failed send is retried only when the server certainly didn't take the message; anything uncertain waits for a person.
 - **Backups** are encrypted with age (X25519) before they're written to disk. Only public keys are configured in the environment. Private keys live offline with two officers, never in the repository, the database or the app.
 - **No AI scoring, ranking or automated decisions.** Every outcome is chosen by a person and recorded with a written rationale.
-- **No recording.** There is no recording, playback or transcription code.
+- **Recording only with consent.** **Interview recording is opt-in, in the interviewer's browser** (since 2026-12-09, on the owner's instruction; the original plan excluded it). The applicant must agree on their waiting-room page first (`hub.consent_to_recording`, kept as a consent record). Until they do, the database refuses to switch recording on (`hub.call_send` 'state'). Everyone in the call sees a "Recording" label. The host's browser draws the video onto a canvas, mixes the audio and records with MediaRecorder; the file (WebM, about 8 MB a minute, so around 300 MB for 40 minutes) downloads to the host's computer and is never uploaded. The Hub can't delete it, so the team must: the notice drafts promise deletion within 30 days after decisions are released. There is no playback or transcription in the Hub.
 
 ## Secrets
 

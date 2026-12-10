@@ -31,7 +31,7 @@ Honest list as of 2026-12-06. "By design" items are deliberate rules from the PR
 
 ## By design
 
-- **No recording**, playback or transcription of interviews.
+- **Interview recording is opt-in, in the interviewer's browser** (since 2026-12-09, on the owner's instruction; the original plan excluded it). The applicant must agree on their waiting-room page first (`hub.consent_to_recording`, kept as a consent record). Until they do, the database refuses to switch recording on (`hub.call_send` 'state'). Everyone in the call sees a "Recording" label. The host's browser draws the video onto a canvas, mixes the audio and records with MediaRecorder; the file (WebM, about 8 MB a minute, so around 300 MB for 40 minutes) downloads to the host's computer and is never uploaded. The Hub can't delete it, so the team must: the notice drafts promise deletion within 30 days after decisions are released. There is no playback or transcription in the Hub. The approved notices still say interviews are not recorded until the adult adviser approves the 2026-12-2 drafts; under-18 applicants' parents should know before their child agrees.
 - **No AI scoring, ranking or automated decisions.** People decide, with written rationale.
 - **Retention is report-only until approved.** Automatic deletion exists, but the database refuses to switch a rule on until the adult adviser's approval is recorded, and a Super Admin then turns rules on one at a time. Every run is logged.
 - **Guardian acknowledgment does not verify legal guardianship.** It records that someone with the guardian's link typed a name and confirmed.

@@ -10,6 +10,7 @@ interface State {
   required: number;
   applicant: string | null;
   panel: { name: string; present: boolean }[];
+  recordingConsent?: boolean;
 }
 
 /**
@@ -17,7 +18,7 @@ interface State {
  * The Admit button is enforced by the database: it fails unless enough assigned interviewers
  * are present (hub.admit_applicant).
  */
-export function RoomPanel({ interviewId, canJoin, meetingUrl, isOnline }: { interviewId: string; canJoin: boolean; meetingUrl: string | null; isOnline: boolean }) {
+export function RoomPanel({ interviewId, canJoin, meetingUrl, isOnline, applicantName = "interview" }: { interviewId: string; canJoin: boolean; meetingUrl: string | null; isOnline: boolean; applicantName?: string }) {
   const [state, setState] = useState<State | null>(null);
   const [joined, setJoined] = useState(false);
   const [message, setMessage] = useState<{ tone: "danger" | "success"; text: string } | null>(null);
@@ -70,8 +71,9 @@ export function RoomPanel({ interviewId, canJoin, meetingUrl, isOnline }: { inte
       {joined && isOnline && (
         <div className="rounded-[var(--radius-control)] border border-line p-3">
           <p className="mb-2 font-semibold">Video call</p>
-          <VideoCall interviewId={interviewId} backupUrl={meetingUrl} joinLabel="Start the video call" />
-          <p className="mt-2 text-sm text-ink-3">Your panel can talk here before you admit the applicant. The applicant can join only after you admit them.</p>
+          <VideoCall interviewId={interviewId} backupUrl={meetingUrl} joinLabel="Start the video call" host
+            recordingAllowed={!!state?.recordingConsent} recordingName={`interview-${applicantName}`} />
+          <p className="mt-2 text-sm text-ink-3">Your panel can talk here before you admit the applicant. The applicant can join only after you admit them. {state?.recordingConsent ? "The applicant agreed to recording." : "The applicant hasn't agreed to recording."}</p>
         </div>
       )}
 

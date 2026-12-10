@@ -91,7 +91,7 @@ export default async function InterviewPage() {
               <li>{panelWho(state.cycle?.min_interviewers)} will ask everyone in your department the same core questions, then a question about your department.</li>
               <li>There are no trick questions. Specific examples from school, clubs, jobs or home all count.</li>
               <li>You&apos;ll have time to ask your own questions at the end.</li>
-              <li>The interview is not recorded.</li>
+              <li>The interview is recorded only if you agree. You&apos;re asked in the waiting room, and you can interview either way.</li>
               <li>Need captions? Chrome, Windows, macOS and iPhone have free built-in live captions that work on your device.</li>
             </ul>
           </Panel>
