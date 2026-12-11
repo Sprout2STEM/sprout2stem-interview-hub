@@ -141,6 +141,33 @@ export function applicationSubmittedToTeam(r: {
   };
 }
 
+/** To the Sprout2STEM Gmail (and the team notification addresses) for every open interview request. */
+export function openRequestToTeam(r: {
+  reference: string; name: string; email: string; grade: string; school: string | null; ageGroup: "13_17" | "18_plus";
+  guardian: string | null; department: string; times: string; answers: { label: string; answer: string }[]; adminUrl: string;
+}): Rendered {
+  return {
+    subject: `Interview request: ${r.name} (${r.department})`,
+    text: [
+      `${r.name} asked for an interview. Reply to them at ${r.email}.`,
+      "",
+      `Reference: ${r.reference}`,
+      `Department: ${r.department}`,
+      `Email: ${r.email}`,
+      `Grade: ${r.grade}`,
+      `School: ${r.school ?? "not given"}`,
+      `Age group: ${r.ageGroup === "13_17" ? "13 to 17" : "18 or older"}`,
+      ...(r.guardian ? [`Parent or guardian's email: ${r.guardian}`] : []),
+      `When they're free: ${r.times}`,
+      "",
+      "Their answers:",
+      ...r.answers.flatMap((a) => ["", a.label, a.answer]),
+      "",
+      `All requests are in the admin page:\n${r.adminUrl}`,
+    ].join("\n") + SIGNATURE,
+  };
+}
+
 export function interviewRequestReceived(name: string, url: string): Rendered {
   return {
     subject: "We received your interview request",

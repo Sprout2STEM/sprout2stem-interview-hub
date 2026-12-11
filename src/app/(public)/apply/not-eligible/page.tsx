@@ -8,7 +8,7 @@ export default function NotEligiblePage() {
     <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
       <h1 className="text-[2rem]">Thanks for your interest in Sprout2STEM</h1>
       <p className="mt-4 text-ink-2">
-        Applicants need to be 13 or older to apply through the Interview Hub. We haven&apos;t saved anything you entered.
+        You need to be 13 or older to request an interview through the Interview Hub. We haven&apos;t saved anything you entered.
       </p>
       <p className="mt-3 text-ink-2">
         If you&apos;d like to take part in Sprout2STEM activities, ask a parent, guardian or teacher to contact us through our main website.

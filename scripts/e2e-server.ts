@@ -47,6 +47,7 @@ const env: NodeJS.ProcessEnv = {
   FIELD_ENCRYPTION_KEY: Buffer.alloc(32, 11).toString("base64"),
   JOBS_TICK_SECRET: "e2e-jobs-tick-secret-0001",
   EMAIL_PROVIDER: "manual",
+  ADMIN_EMAIL: "admin@demo.sprout2stem.test",
   DEV_SHOW_SIGNIN_CODES: "true",
   VIDEO_PROVIDER: "meet",
   SEED_ACCOUNTS_FILE: path.join(".local", "e2e-accounts.txt"),

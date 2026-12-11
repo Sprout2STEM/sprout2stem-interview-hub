@@ -60,6 +60,17 @@ describe("open interview requests", () => {
     expect(await submit({ track: s.tracks.outreach, answers: { [s.questions.common]: "Yes" } })).toHaveLength(1);
   });
 
+  it("stores a double-submitted request once (same submission key)", async () => {
+    const key = randomUUID();
+    const twice = () => as("hub_applicant_rt", publicCtx(), (tx: Tx) => tx<{ id: string; reference: string }[]>`
+      select * from hub.submit_open_request(${s.tracks.tutoring}, 'Kai', 'Testperson', ${`kai.${s.suffix}@example.test`}, '11', null,
+        '18_plus', null, 'Mornings', ${tx.json({ [s.questions.common]: "Yes", [s.questions.tutoring]: "Art" } as never)}, 'test-v1', ${key})`);
+    const [first, second] = await Promise.all([twice(), twice()]);
+    expect(second![0]!.id).toBe(first![0]!.id);
+    const [{ n }] = await admin()<[{ n: number }]>`select count(*)::int as n from hub.open_requests where submission_key = ${key}`;
+    expect(n).toBe(1);
+  });
+
   it("refuses when the round isn't open", async () => {
     const sql = admin();
     await sql`update hub.cycles set status = 'reviewing' where id = ${s.cycleA}`;

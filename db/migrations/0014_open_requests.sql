@@ -64,6 +64,8 @@ create table hub.open_requests (
   available_times        text not null check (length(available_times) between 3 and 1000),
   answers                jsonb not null default '[]'::jsonb,
   privacy_notice_version text,
+  -- A random key from the form, so a double click or a resent form stores the request only once.
+  submission_key         text unique check (submission_key is null or length(submission_key) between 16 and 64),
   handled_at             timestamptz,
   created_at             timestamptz not null default now(),
   check (age_group = '18_plus' or guardian_email is not null),
@@ -91,7 +93,7 @@ set role hub_definer;
 /** Stores one interview request after checking every field and answer against the open round's form. */
 create function hub.submit_open_request(
   p_track uuid, p_first text, p_last text, p_email text, p_grade text, p_school text, p_age_group text,
-  p_guardian text, p_times text, p_answers jsonb, p_notice text
+  p_guardian text, p_times text, p_answers jsonb, p_notice text, p_key text default null
 ) returns table (id uuid, reference bigint)
 language plpgsql security definer set search_path = pg_catalog, hub, pg_temp
 as $$
@@ -110,6 +112,12 @@ declare
   v_row hub.open_requests;
 begin
   if hub.actor_kind() <> 'applicant' or hub.uid() is not null or v_chapter is null then raise exception 'not_authorized'; end if;
+  if p_key is not null and (length(p_key) not between 16 and 64) then raise exception 'validation: reload the page and try again'; end if;
+  -- The same form sent twice: answer with the request that was already stored.
+  if p_key is not null then
+    return query select r.id, r.reference from hub.open_requests r where r.submission_key = p_key and r.chapter_id = v_chapter;
+    if found then return; end if;
+  end if;
 
   select * into c from hub.cycles
    where chapter_id = v_chapter and status = 'open'
@@ -154,8 +162,14 @@ begin
       if jsonb_typeof(v_value) <> 'string' then raise exception 'validation: "%" needs a text answer', q.label; end if;
       v_text := v_value #>> '{}';
       if q.kind = 'single_choice' and not (q.options ? v_text) then raise exception 'validation: choose one of the options for "%"', q.label; end if;
-      if q.kind = 'yes_no' and v_text not in ('Yes', 'No') then raise exception 'validation: answer yes or no for "%"', q.label; end if;
-      if length(v_text) > coalesce(q.max_length, 5000) then raise exception 'validation: "%" is too long', q.label; end if;
+      if q.kind = 'yes_no' and v_text not in ('yes', 'no') then raise exception 'validation: answer yes or no for "%"', q.label; end if;
+      if q.kind = 'url' and (v_text !~ '^https?://\S+$' or length(v_text) > 500) then
+        raise exception 'validation: enter a full link starting with https:// for "%"', q.label;
+      end if;
+      -- Same limits as the application form: the question's own, else 3,000 (long) or 300 characters.
+      if length(v_text) > coalesce(q.max_length, case when q.kind = 'long_text' then 3000 else 300 end) then
+        raise exception 'validation: "%" is too long', q.label;
+      end if;
     end if;
     v_answers := v_answers || jsonb_build_object('question_id', q.id, 'label', q.label, 'kind', q.kind, 'answer', v_value);
   end loop;
@@ -167,11 +181,17 @@ begin
   end loop;
 
   insert into hub.open_requests (chapter_id, cycle_id, form_version_id, track_id, reference, first_name, last_name, email, grade,
-                                 school, age_group, guardian_email, available_times, answers, privacy_notice_version)
+                                 school, age_group, guardian_email, available_times, answers, privacy_notice_version, submission_key)
   values (v_chapter, c.id, v_form, p_track, nextval(pg_get_serial_sequence('hub.applications', 'applicant_number')),
           trim(p_first), trim(p_last), v_email, trim(p_grade), nullif(left(trim(coalesce(p_school, '')), 200), ''), p_age_group,
-          v_guardian, left(trim(p_times), 1000), v_answers, nullif(left(coalesce(p_notice, ''), 40), ''))
+          v_guardian, left(trim(p_times), 1000), v_answers, nullif(left(coalesce(p_notice, ''), 40), ''), p_key)
+  on conflict (submission_key) do nothing
   returning * into v_row;
+  if v_row.id is null then
+    -- Lost a race with the same form sent at the same moment: return the stored one.
+    return query select r.id, r.reference from hub.open_requests r where r.submission_key = p_key and r.chapter_id = v_chapter;
+    return;
+  end if;
   return query select v_row.id, v_row.reference;
 end;
 $$;
@@ -240,7 +260,7 @@ end;
 $$;
 
 revoke execute on function
-  hub.submit_open_request(uuid, text, text, text, text, text, text, text, text, jsonb, text),
+  hub.submit_open_request(uuid, text, text, text, text, text, text, text, text, jsonb, text, text),
   hub.admin_session_ok(text),
   hub.admin_list_requests(text, boolean),
   hub.admin_get_request(text, uuid),
@@ -248,7 +268,7 @@ revoke execute on function
   hub.admin_delete_request(text, uuid)
 from public;
 grant execute on function
-  hub.submit_open_request(uuid, text, text, text, text, text, text, text, text, jsonb, text),
+  hub.submit_open_request(uuid, text, text, text, text, text, text, text, text, jsonb, text, text),
   hub.admin_list_requests(text, boolean),
   hub.admin_get_request(text, uuid),
   hub.admin_set_handled(text, uuid, boolean),

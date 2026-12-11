@@ -1,37 +1,71 @@
 "use server";
 
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { ACCESS_PROBLEMS } from "./messages";
-import { accessCodeHash, INVITE_COOKIE, normalizeAccessCode } from "@/lib/access-code";
+import { adminEmail } from "@/lib/admin/auth";
+import { currentNotice } from "@/lib/applicant/privacy";
 import { allow } from "@/lib/auth/rate-limit";
-import { getViewer } from "@/lib/auth/viewer";
 import { config } from "@/lib/config";
-import { withApplicant } from "@/lib/db/context";
+import { defaultChapterId, withApplicant } from "@/lib/db/context";
+import { notificationEmails, sendQueuedSoon } from "@/lib/email/notify-team";
+import { enqueueEmail } from "@/lib/email/queue";
+import { openRequestToTeam } from "@/lib/email/templates";
+import { loadOpenForm } from "@/lib/open-requests/form";
+import { rawFromFormData, validateOpenRequest } from "@/lib/open-requests/validate";
 import { clientKey } from "@/lib/request";
 
-export interface ApplyState {
+export interface OpenRequestState {
   error: string | null;
-  department?: string;
+  fieldErrors?: Record<string, string>;
 }
 
-/**
- * Checks an application password without using it. If it's good, a short-lived cookie remembers it
- * (as a hash) while the applicant signs in or creates an account; /apply/continue then uses it.
- */
-export async function checkAccessCode(_prev: ApplyState, form: FormData): Promise<ApplyState> {
-  if (!(await allow(`apply-code:${await clientKey()}`, 10, 900))) return { error: "Too many tries. Wait 15 minutes, then try again." };
-  const viewer = await getViewer();
-  if (viewer?.staff) return { error: ACCESS_PROBLEMS.staff! };
-  const code = normalizeAccessCode(String(form.get("code") ?? ""));
-  if (!code) return { error: ACCESS_PROBLEMS.wrong! };
-  const hash = accessCodeHash(code);
-  const [s] = await withApplicant(viewer?.userId ?? null, (tx) =>
-    tx<{ status: string; department: string | null }[]>`select status, department from hub.invite_status(${hash})`);
-  if (s?.status !== "ok") return { error: ACCESS_PROBLEMS[s?.status ?? "wrong"] ?? ACCESS_PROBLEMS.wrong! };
-  (await cookies()).set(INVITE_COOKIE, hash, {
-    httpOnly: true, sameSite: "lax", secure: config().APP_ENV === "production", path: "/", maxAge: 2 * 60 * 60,
-  });
-  if (viewer) redirect("/apply/continue");
-  return { error: null, department: s.department ?? "department" };
+const REQUESTS_PER_HOUR = 5;
+
+/** Turns a database refusal ("validation: …", "closed: …") into a sentence for the form. */
+function refusal(e: unknown): string {
+  const m = (e as Error).message ?? "";
+  const reason = m.match(/^(?:validation|closed): (.+)$/)?.[1];
+  return reason ? reason.charAt(0).toUpperCase() + reason.slice(1) + "." : "Something went wrong. Please try again in a moment.";
+}
+
+export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): Promise<OpenRequestState> {
+  if (fd.get("age") === "under_13") redirect("/apply/not-eligible");
+  // The hidden "website" field is a spam trap: people never see it, bots fill it in.
+  if (String(fd.get("website") ?? "").trim() !== "") redirect("/apply/thanks");
+
+  const form = await loadOpenForm();
+  if (!form) return { error: "Interview requests aren't open right now." };
+  const checked = validateOpenRequest(form, rawFromFormData(fd, form));
+  if (!checked.ok) return { error: checked.error, fieldErrors: checked.fieldErrors };
+  if (!(await allow(`open_request:client:${await clientKey()}`, REQUESTS_PER_HOUR, 3600))) {
+    return { error: "Too many requests from this device. Wait an hour and try again." };
+  }
+
+  const v = checked.value;
+  const key = String(fd.get("submission") ?? "");
+  let reference: string;
+  try {
+    reference = await withApplicant(null, async (tx) => {
+      const notice = v.ageGroup === "13_17" ? (await currentNotice(tx, "teen")).version : form.noticeVersion;
+      const [row] = await tx<{ id: string; reference: string }[]>`
+        select * from hub.submit_open_request(${v.trackId}, ${v.firstName}, ${v.lastName}, ${v.email}, ${v.grade}, ${v.school},
+          ${v.ageGroup}, ${v.guardianEmail}, ${v.times}, ${tx.json(v.answers as never)}, ${notice},
+          ${/^[\w-]{16,64}$/.test(key) ? key : null})`;
+      const ref = `S2S-${String(row!.reference).padStart(4, "0")}`;
+      const rendered = openRequestToTeam({
+        reference: ref, name: `${v.firstName} ${v.lastName}`, email: v.email, grade: v.grade, school: v.school, ageGroup: v.ageGroup,
+        guardian: v.guardianEmail, department: form.tracks.find((t) => t.id === v.trackId)!.name, times: v.times,
+        answers: v.answerList, adminUrl: new URL("/admin", config().APP_BASE_URL).toString(),
+      });
+      const team = new Set([adminEmail(), ...(await notificationEmails(tx))].filter((a): a is string => !!a).map((a) => a.trim().toLowerCase()));
+      // Keyed by request and address, so a resent form never emails the team twice.
+      for (const to of team) {
+        await enqueueEmail(tx, { to, userId: null, template: "open_request.team", rendered, priority: 1, key: `open_request:${row!.id}:${to}` });
+      }
+      return ref;
+    });
+  } catch (e) {
+    return { error: refusal(e) };
+  }
+  sendQueuedSoon(await defaultChapterId());
+  redirect(`/apply/thanks?ref=${encodeURIComponent(reference)}`);
 }
