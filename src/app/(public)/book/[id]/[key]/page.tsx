@@ -13,7 +13,6 @@ export const dynamic = "force-dynamic";
 
 interface Info { first_name: string; reference: string; slot_id: string | null; starts_at: Date | null; ends_at: Date | null; call_id: string | null; timezone: string }
 
-const TWO_HOURS = 2 * 60 * 60 * 1000;
 
 /** The applicant's own booking page (/book/<requestId>/<key>); the database checks the key. */
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string; key: string }>; searchParams: Promise<{ new?: string }> }) {
@@ -47,7 +46,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       end: info.ends_at.toISOString(),
       callUrl,
       calendarUrl: googleCalendarUrl({ title: "Sprout2STEM interview", start: info.starts_at, end: info.ends_at, details: callUrl ? `Join your interview: ${callUrl}` : "Sprout2STEM interview" }),
-      canChange: info.starts_at.getTime() - now > TWO_HOURS,
+      canChange: info.starts_at.getTime() > now, // until it starts
       past: info.ends_at.getTime() < now,
     };
   }

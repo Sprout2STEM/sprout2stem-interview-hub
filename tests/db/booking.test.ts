@@ -117,16 +117,37 @@ describe("booking", () => {
     expect((await info(r))[0]!.slot_id).toBeNull();
   });
 
-  it("times less than 2 hours away can't be booked, changed or cancelled", async () => {
+  it("every free time shows until it starts, however soon or far off (owner's decision)", async () => {
     const r = await newRequest("Fin");
-    const soon = await bookedSoon(r, 60);
-    expect(await errorOf(db((tx) => tx`select hub.cancel_booking(${r.id}, ${r.hash})`))).toMatch(/too_late/);
-    await addTimes();
-    const later = (await freeSlots(r))[0]!.id;
-    expect(await errorOf(book(r, later))).toMatch(/too_late/);
-    const other = await newRequest("Gil");
-    await admin()`update hub.booking_slots set request_id = null where id = ${soon}`;
-    expect(await errorOf(book(other, soon))).toMatch(/too_late|gone/);
+    const [soon] = await admin()<{ id: string }[]>`
+      insert into hub.booking_slots (chapter_id, starts_at, ends_at)
+      values (${s.chapterA}, now() + interval '20 minutes', now() + interval '50 minutes') returning id`;
+    const [far] = await admin()<{ id: string }[]>`
+      insert into hub.booking_slots (chapter_id, starts_at, ends_at)
+      values (${s.chapterA}, now() + interval '60 days', now() + interval '60 days 30 minutes') returning id`;
+    const [started] = await admin()<{ id: string }[]>`
+      insert into hub.booking_slots (chapter_id, starts_at, ends_at)
+      values (${s.chapterA}, now() - interval '5 minutes', now() + interval '25 minutes') returning id`;
+    const shown = (await freeSlots(r)).map((x) => x.id);
+    expect(shown).toContain(soon!.id);
+    expect(shown).toContain(far!.id);
+    expect(shown).not.toContain(started!.id);
+    expect(await errorOf(book(r, started!.id))).toMatch(/too_late/);
+  });
+
+  it("an interview can be booked, changed and cancelled right up until it starts, not after", async () => {
+    const r = await newRequest("Gil");
+    const [soon] = await admin()<{ id: string }[]>`
+      insert into hub.booking_slots (chapter_id, starts_at, ends_at)
+      values (${s.chapterA}, now() + interval '15 minutes', now() + interval '45 minutes') returning id`;
+    await book(r, soon!.id);
+    await db((tx) => tx`select hub.cancel_booking(${r.id}, ${r.hash})`);
+    expect((await info(r))[0]!.slot_id).toBeNull();
+
+    const late = await newRequest("Hap");
+    const startedSlot = await bookedSoon(late, -5);
+    expect(await errorOf(db((tx) => tx`select hub.cancel_booking(${late.id}, ${late.hash})`))).toMatch(/too_late/);
+    expect(startedSlot).toBeTruthy();
   });
 
   it("the call link refuses Ask to join until 10 minutes before the start", async () => {

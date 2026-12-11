@@ -81,7 +81,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
             )}
           </div>
         ) : (
-          <p className="text-ink-2">Your interview is less than 2 hours away, so it can&apos;t be changed here. If something has come up, reply to your confirmation email.</p>
+          <p className="text-ink-2">Your interview has started, so it can&apos;t be changed here. If something has come up, reply to your confirmation email.</p>
         ))}
       </div>
     );

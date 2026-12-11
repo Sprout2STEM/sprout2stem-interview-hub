@@ -159,3 +159,16 @@ test("adding times keeps what you chose and says exactly why any were skipped", 
   await page.getByRole("button", { name: "Add times" }).click();
   await expect(page.getByText("No times added. 2 had already passed.")).toBeVisible();
 });
+
+test("a time later today shows to applicants, however soon it is", async ({ browser }) => {
+  const sql = adminSql();
+  const [slot] = await sql<{ starts_at: Date }[]>`
+    insert into hub.booking_slots (chapter_id, starts_at, ends_at)
+    select id, date_trunc('minute', now()) + interval '41 minutes', date_trunc('minute', now()) + interval '71 minutes' from hub.chapters
+    returning starts_at`;
+  await sql.end();
+  const applicant = await applicantApplies(browser, `soon.${Date.now()}@${DOMAIN}`);
+  const time = new Intl.DateTimeFormat("en-US", { timeZone: NY, hour: "numeric", minute: "2-digit" }).format(slot!.starts_at).replace(/ /g, " ");
+  await expect(applicant.getByRole("region", { name: dayLabel(slot!.starts_at) }).getByRole("button", { name: new RegExp(`^${time}`) })).toBeVisible();
+  await applicant.context().close();
+});

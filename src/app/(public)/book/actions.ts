@@ -24,8 +24,8 @@ function refusal(e: unknown): string {
   if (m.includes("taken")) return "That time was just taken. Pick another.";
   if (m.includes("gone")) return "That time is no longer available. Pick another.";
   if (m.includes("too_late")) return m.includes("change") || m.includes("cancel")
-    ? "Your interview is less than 2 hours away, so it can't be changed here. Reply to your confirmation email instead."
-    : "That time is too soon to book. Pick a later one.";
+    ? "Your interview has already started, so it can't be changed here. Reply to your confirmation email instead."
+    : "That time has already started. Pick another.";
   if (m.includes("not_authorized")) return "This booking link doesn't work. Use the link from your email.";
   return "Something went wrong. Please try again.";
 }
@@ -72,7 +72,7 @@ export async function bookSlotAction(requestId: string, key: string, slotId: str
   }
 }
 
-/** Cancels the applicant's time (up to 2 hours before) and tells the team. */
+/** Cancels the applicant's time (until it starts) and tells the team. */
 export async function cancelBookingAction(requestId: string, key: string): Promise<BookingResult> {
   const problem = await guard(requestId, key);
   if (problem) return { ok: false, error: problem };
