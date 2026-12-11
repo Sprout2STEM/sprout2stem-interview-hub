@@ -168,6 +168,23 @@ export function openRequestToTeam(r: {
   };
 }
 
+/** To an applicant when the team clicks "Email it" on their interview call. */
+export function callInvite(r: { title: string; url: string; backupUrl: string | null }): Rendered {
+  return {
+    subject: "Your Sprout2STEM interview link",
+    text: [
+      "The Sprout2STEM team is ready for your interview.",
+      "",
+      `Open this link on a computer or phone with a camera and microphone:\n${r.url}`,
+      "",
+      "You'll see yourself first. Click \"Ask to join\", then wait a moment for the team to let you in.",
+      ...(r.backupUrl ? ["", `If the video doesn't connect, use this Google Meet link instead:\n${r.backupUrl}`] : []),
+      "",
+      "Keep this link to yourself: it's only for you.",
+    ].join("\n") + SIGNATURE,
+  };
+}
+
 export function interviewRequestReceived(name: string, url: string): Rendered {
   return {
     subject: "We received your interview request",

@@ -1,0 +1,88 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { personSecretHash } from "@/lib/call/keys";
+import { withApplicant } from "@/lib/db/context";
+import { isSameOrigin } from "@/lib/http";
+
+/**
+ * Relays the setup messages of an interview call (WebRTC). Browsers send audio and video directly
+ * to each other; this only passes short messages between the people the database lets into the
+ * call. Each request carries the person's id and secret (headers, or the body for the "leave" sent
+ * as the page closes); the database checks them every time.
+ */
+const NO_STORE = { "Cache-Control": "no-store" };
+const uuid = z.uuid();
+const secret = z.string().min(20).max(100);
+const description = z.object({ type: z.enum(["offer", "answer"]), sdp: z.string().min(1).max(15_000) });
+const candidate = z.object({
+  candidate: z.string().max(1_000),
+  sdpMid: z.string().max(64).nullish(),
+  sdpMLineIndex: z.number().int().min(0).max(64).nullish(),
+  usernameFragment: z.string().max(256).nullish(),
+});
+const message = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("join"), to: z.uuid().nullish(), payload: z.object({ reply: z.boolean().optional() }).optional() }),
+  z.object({ kind: z.literal("leave"), to: z.uuid().nullish(), person: z.uuid().optional(), secret: secret.optional() }),
+  z.object({ kind: z.literal("offer"), to: z.uuid(), payload: description }),
+  z.object({ kind: z.literal("answer"), to: z.uuid(), payload: description }),
+  z.object({ kind: z.literal("candidate"), to: z.uuid(), payload: candidate }),
+  z.object({ kind: z.literal("media"), payload: z.object({ audio: z.boolean(), video: z.boolean() }) }),
+]);
+
+function refusal(e: unknown) {
+  const m = (e as Error).message ?? "";
+  if (m.includes("not_authorized")) return NextResponse.json({ code: "not_in_call" }, { status: 403, headers: NO_STORE });
+  if (m.includes("ended")) return NextResponse.json({ code: "ended" }, { status: 410, headers: NO_STORE });
+  if (m.includes("rate_limited")) return NextResponse.json({ code: "slow_down" }, { status: 429, headers: NO_STORE });
+  throw e;
+}
+
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  const call = uuid.safeParse((await ctx.params).id);
+  const person = uuid.safeParse(req.headers.get("x-call-person"));
+  const key = secret.safeParse(req.headers.get("x-call-secret"));
+  const after = z.coerce.number().int().min(0).safeParse(new URL(req.url).searchParams.get("after") ?? "0");
+  if (!call.success || !person.success || !key.success || !after.success) return NextResponse.json({ code: "invalid" }, { status: 400, headers: NO_STORE });
+  const hash = personSecretHash(key.data);
+  try {
+    const result = await withApplicant(null, async (tx) => {
+      const [me] = await tx<{ state: string; kind: string; call_status: string; backup_url: string | null; people: unknown }[]>`
+        select * from hub.call_me(${call.data}, ${person.data}, ${hash})`;
+      const signals = await tx<{ id: string; from_person: string | null; kind: string; payload: unknown }[]>`
+        select * from hub.call_fetch(${call.data}, ${person.data}, ${hash}, ${after.data})`;
+      return { me: me!, signals };
+    });
+    return NextResponse.json(
+      {
+        me: { state: result.me.state, kind: result.me.kind },
+        call: { status: result.me.call_status, backup: result.me.backup_url },
+        people: result.me.people,
+        signals: result.signals.map((s) => ({ ...s, id: Number(s.id) })),
+      },
+      { headers: NO_STORE },
+    );
+  } catch (e) {
+    return refusal(e);
+  }
+}
+
+export async function POST(req: Request, ctx: { params: Promise<{ id: string }> }) {
+  if (!isSameOrigin(req)) return NextResponse.json({ code: "forbidden" }, { status: 403 });
+  const call = uuid.safeParse((await ctx.params).id);
+  const body = message.safeParse(await req.json().catch(() => null));
+  if (!call.success || !body.success) return NextResponse.json({ code: "invalid" }, { status: 400 });
+  const msg = body.data;
+  // A page that is closing can't set headers, so its "leave" carries the id and secret in the body.
+  const person = uuid.safeParse(req.headers.get("x-call-person") ?? (msg.kind === "leave" ? msg.person : undefined));
+  const key = secret.safeParse(req.headers.get("x-call-secret") ?? (msg.kind === "leave" ? msg.secret : undefined));
+  if (!person.success || !key.success) return NextResponse.json({ code: "invalid" }, { status: 400 });
+  const payload = msg.kind === "leave" ? {} : "payload" in msg ? msg.payload ?? {} : {};
+  const to = "to" in msg ? msg.to ?? null : null;
+  try {
+    await withApplicant(null, (tx) =>
+      tx`select hub.call_send(${call.data}, ${person.data}, ${personSecretHash(key.data)}, ${to}, ${msg.kind}, ${tx.json(payload as never)})`);
+    return NextResponse.json({ ok: true });
+  } catch (e) {
+    return refusal(e);
+  }
+}

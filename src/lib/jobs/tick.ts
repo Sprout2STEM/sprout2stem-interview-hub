@@ -118,6 +118,9 @@ export async function runTick(): Promise<TickReport> {
   }
 
   await pruneRateLimits();
+  // Interview call setup messages are kept a day at most.
+  const [firstChapter] = await allChapterIds();
+  if (firstChapter) await withJobs(firstChapter, (tx) => tx`select hub.prune_call_signals()`);
   await authSql()`delete from hub_auth.email_codes where created_at < now() - interval '1 day'`;
   await authSql()`delete from hub_auth.sessions where (expires_at < now() - interval '7 days') or (revoked_at < now() - interval '7 days')`;
   return report;
