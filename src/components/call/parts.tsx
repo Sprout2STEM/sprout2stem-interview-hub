@@ -51,7 +51,7 @@ export function CallButton({ label, onClick, off, on, disabled, children, classN
 /** An icon at the bottom right that opens a side panel. */
 export function PanelButton({ label, active, count, onClick, children }: { label: string; active: boolean; count?: number; onClick: () => void; children: ReactNode }) {
   return (
-    <button type="button" aria-label={count ? `${label} (${count})` : label} title={label} aria-pressed={active} onClick={onClick}
+    <button type="button" aria-label={count ? `${label} ${count}` : label} title={label} aria-pressed={active} onClick={onClick}
       className={`relative inline-flex size-11 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-[#8ab4f8] ${active ? "bg-[#8ab4f8]/20 text-[#8ab4f8]" : "text-white hover:bg-white/10"}`}>
       {children}
       {count ? <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-[#5f6368] px-1 text-center text-[11px] font-semibold leading-5 text-white">{count}</span> : null}

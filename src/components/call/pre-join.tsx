@@ -33,7 +33,8 @@ export function PreJoin({
     let cancelled = false;
     let got: MediaStream | null = null;
     (async () => {
-      const tries: MediaStreamConstraints[] = [{ audio: true, video: { width: { ideal: 1280 }, height: { ideal: 720 } } }, { audio: true }, { video: true }];
+      // 640×360 keeps a call of four smooth: each browser sends its picture to everyone else.
+      const tries: MediaStreamConstraints[] = [{ audio: true, video: { width: { ideal: 640 }, height: { ideal: 360 } } }, { audio: true }, { video: true }];
       for (const constraints of tries) {
         try {
           got = await navigator.mediaDevices.getUserMedia(constraints);

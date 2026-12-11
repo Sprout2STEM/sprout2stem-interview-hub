@@ -1,0 +1,150 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ADMIN_PASSWORD, expectNoA11yViolations, resetRateLimits, seedRequest, setAdminPassword, signInAdmin } from "./helpers";
+
+// Two separate browser windows (a team member and an applicant) hold a real video call; the video goes
+// straight between them. Edge's fake camera on Windows works in only one window at a time, so each
+// window gets its own painted test picture and test tone instead.
+test.describe.configure({ mode: "serial" });
+const MEDIA = { permissions: ["camera", "microphone"] };
+test.use(MEDIA);
+
+const fakeCamera = () => {
+  navigator.mediaDevices.getUserMedia = async (want?: MediaStreamConstraints) => {
+    const tracks: MediaStreamTrack[] = [];
+    if (want?.video) {
+      const canvas = Object.assign(document.createElement("canvas"), { width: 320, height: 180 });
+      const ctx = canvas.getContext("2d")!;
+      let hue = 0;
+      setInterval(() => {
+        ctx.fillStyle = `hsl(${(hue += 7) % 360} 70% 50%)`;
+        ctx.fillRect(0, 0, 320, 180);
+      }, 100);
+      tracks.push(...canvas.captureStream(10).getVideoTracks());
+    }
+    if (want?.audio) {
+      const audio = new AudioContext();
+      const tone = audio.createOscillator();
+      const out = audio.createMediaStreamDestination();
+      tone.connect(out);
+      tone.start();
+      tracks.push(...out.stream.getAudioTracks());
+    }
+    return new MediaStream(tracks);
+  };
+};
+test.beforeEach(async ({ context }) => context.addInitScript(fakeCamera));
+async function newWindow(browser: Browser, options: Parameters<Browser["newContext"]>[0] = {}): Promise<Page> {
+  const context = await browser.newContext({ ...MEDIA, ...options });
+  await context.addInitScript(fakeCamera);
+  return context.newPage();
+}
+
+async function teamInCall(page: Page, firstName: string): Promise<{ requestId: string; link: string }> {
+  await setAdminPassword(ADMIN_PASSWORD);
+  const requestId = await seedRequest(firstName);
+  await signInAdmin(page);
+  await page.goto(`/admin/requests/${requestId}`);
+  await page.getByRole("button", { name: "Start interview call" }).click();
+  await expect(page).toHaveURL(/\/admin\/calls\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("heading", { name: "Ready to join?" })).toBeVisible();
+  await page.getByLabel("Your name").fill("Priya");
+  await page.getByRole("button", { name: "Join now" }).click();
+  await expect(page.getByText("Priya (you)")).toBeVisible();
+  await page.getByRole("button", { name: "Call details" }).click();
+  const link = await page.getByLabel("The applicant's link").inputValue();
+  await page.getByRole("button", { name: "Close panel" }).click();
+  return { requestId, link };
+}
+
+async function applicantAsks(browser: Browser, link: string, firstName: string): Promise<Page> {
+  const applicant = await newWindow(browser);
+  await resetRateLimits();
+  await applicant.goto(link);
+  await expect(applicant.getByRole("heading", { name: "Ready to join?" })).toBeVisible();
+  await expect(applicant.getByText(`${firstName} T.`, { exact: true })).toBeVisible();
+  await applicant.getByRole("button", { name: "Ask to join" }).click();
+  await expect(applicant.getByRole("heading", { name: "Asking to be let in…" })).toBeVisible();
+  return applicant;
+}
+
+/** True once a tile shows moving video from the other browser. */
+async function seesVideoFrom(page: Page, name: string) {
+  const tile = page.locator("figure", { has: page.getByText(name, { exact: true }) });
+  await expect(tile).toBeVisible({ timeout: 20_000 });
+  await expect(tile.getByText("Connecting…")).toHaveCount(0, { timeout: 20_000 });
+  await expect.poll(() => tile.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth), { timeout: 20_000 }).toBeGreaterThan(0);
+}
+
+test("team starts a call, the applicant asks to join, the team admits them, and they see each other", async ({ page, browser }) => {
+  const { link } = await teamInCall(page, "Robin");
+  const applicant = await applicantAsks(browser, link, "Robin");
+
+  await expect(page.getByText("Robin T. wants to join")).toBeVisible();
+  await page.getByRole("button", { name: "Admit" }).click();
+
+  await expect(applicant.getByText("Robin T. (you)")).toBeVisible();
+  await seesVideoFrom(applicant, "Priya");
+  await seesVideoFrom(page, "Robin T.");
+  await expectNoA11yViolations(applicant);
+
+  // Turning the camera off shows the initial instead, on the other side too.
+  await applicant.getByRole("button", { name: "Turn off camera" }).click();
+  await expect(applicant.getByRole("button", { name: "Turn on camera" })).toBeVisible();
+  await expect(page.locator("figure", { has: page.getByText("Robin T.", { exact: true }) }).getByText("R", { exact: true })).toBeVisible();
+
+  await applicant.getByRole("button", { name: "Leave call" }).click();
+  await expect(applicant.getByRole("heading", { name: "You left the call." })).toBeVisible();
+  await expect(page.getByText("Robin T.", { exact: true })).toHaveCount(0, { timeout: 15_000 });
+  await applicant.context().close();
+});
+
+test("deny tells the applicant they weren't let in", async ({ page, browser }) => {
+  const { link } = await teamInCall(page, "Dana");
+  const applicant = await applicantAsks(browser, link, "Dana");
+  await page.getByRole("button", { name: "Deny" }).click();
+  await expect(applicant.getByRole("heading", { name: "The team didn't let you in." })).toBeVisible();
+  await applicant.context().close();
+});
+
+test("ending the call tells the applicant, and the link stops working", async ({ page, browser }) => {
+  const { link } = await teamInCall(page, "Eli");
+  const applicant = await applicantAsks(browser, link, "Eli");
+  await page.getByRole("button", { name: "More options" }).click();
+  await page.getByRole("button", { name: "End call for everyone" }).click();
+  await page.getByRole("button", { name: "Yes, end it for everyone" }).click();
+  await expect(page.getByRole("heading", { name: "This call has ended." })).toBeVisible();
+  await expect(applicant.getByRole("heading", { name: "This call has ended." })).toBeVisible();
+  await applicant.goto(link);
+  await expect(applicant.getByRole("heading", { name: "This call has ended." })).toBeVisible();
+  await applicant.context().close();
+});
+
+test("a wrong link is refused", async ({ page }) => {
+  await page.goto("/call/00000000-0000-4000-8000-000000000000/not-the-right-key-at-all-123456");
+  await expect(page.getByRole("heading", { name: "This link doesn't work." })).toBeVisible();
+});
+
+test("the call screens fit a phone and pass accessibility checks", async ({ page, browser }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  const { link } = await teamInCall(page, "Fay");
+  await expectNoA11yViolations(page);
+  const sideways = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(await sideways()).toBeLessThanOrEqual(1);
+
+  const applicant = await newWindow(browser, { viewport: { width: 375, height: 740 } });
+  await resetRateLimits();
+  await applicant.goto(link);
+  await expect(applicant.getByRole("heading", { name: "Ready to join?" })).toBeVisible();
+  await expectNoA11yViolations(applicant);
+  await applicant.getByRole("button", { name: "Ask to join" }).click();
+  await expect(applicant.getByRole("heading", { name: "Asking to be let in…" })).toBeVisible();
+  await expectNoA11yViolations(applicant);
+  expect(await applicant.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+
+  await page.getByRole("button", { name: "Admit" }).click();
+  await expect(applicant.getByText("Fay T. (you)")).toBeVisible();
+  await page.getByRole("button", { name: "People" }).click();
+  await expect(page.getByRole("complementary", { name: "People" }).getByText("Fay T.")).toBeVisible();
+  await expectNoA11yViolations(page);
+  await applicant.context().close();
+});

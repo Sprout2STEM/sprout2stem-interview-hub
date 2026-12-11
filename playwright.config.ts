@@ -7,7 +7,8 @@ const channel = process.env.PW_CHANNEL ?? (process.platform === "win32" ? "msedg
 // Playwright's Firefox build is unsigned, and Windows Smart App Control refuses to start it, so
 // Firefox runs where it can: anywhere other than Windows (e.g. CI), or when PW_FIREFOX=1.
 const withFirefox = process.env.PW_FIREFOX === "1" || process.platform !== "win32";
-const chromiumOnlySpecs = /responsive\.spec|a11y\.spec/;
+// The call test needs Edge's fake camera and microphone.
+const chromiumOnlySpecs = /responsive\.spec|a11y\.spec|call\.spec/;
 
 export default defineConfig({
   testDir: "tests/e2e",
