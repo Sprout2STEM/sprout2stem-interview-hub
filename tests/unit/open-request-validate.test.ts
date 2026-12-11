@@ -87,6 +87,16 @@ describe("validateOpenRequest", () => {
     if (!r.ok) expect(Object.keys(r.fieldErrors).sort()).toEqual(["email", "first_name", "grade", "privacy", `q_${SHARED.id}`, "times", "track"].sort());
   });
 
+  it("keeps one-line fields on one line (they go into the email's subject)", () => {
+    const r = validateOpenRequest(FORM, valid({ firstName: "Robin\r\nBcc: someone@example.com", lastName: "Test\tperson", grade: "10\n", school: "South\nBrunswick" }));
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.value.firstName).toBe("Robin Bcc: someone@example.com");
+    expect(r.value.lastName).toBe("Test person");
+    expect(r.value.grade).toBe("10");
+    expect(r.value.school).toBe("South Brunswick");
+  });
+
   it("never accepts under 13", () => {
     expect(validateOpenRequest(FORM, valid({ age: "under_13" })).ok).toBe(false);
   });

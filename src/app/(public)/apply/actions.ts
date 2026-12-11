@@ -5,7 +5,7 @@ import { adminEmail } from "@/lib/admin/auth";
 import { currentNotice } from "@/lib/applicant/privacy";
 import { allow } from "@/lib/auth/rate-limit";
 import { config } from "@/lib/config";
-import { defaultChapterId, withApplicant } from "@/lib/db/context";
+import { defaultChapterId, withApplicant, withJobs } from "@/lib/db/context";
 import { notificationEmails, sendQueuedSoon } from "@/lib/email/notify-team";
 import { enqueueEmail } from "@/lib/email/queue";
 import { openRequestToTeam } from "@/lib/email/templates";
@@ -47,6 +47,9 @@ export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): 
 
   const v = checked.value;
   const key = String(fd.get("submission") ?? "");
+  const chapterId = await defaultChapterId();
+  // The public role can't read team settings; the job runner's role can (and already sends these emails).
+  const teamAddresses = await withJobs(chapterId, (tx) => notificationEmails(tx));
   let reference: string;
   try {
     reference = await withApplicant(null, async (tx) => {
@@ -61,7 +64,7 @@ export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): 
         guardian: v.guardianEmail, department: form.tracks.find((t) => t.id === v.trackId)!.name, times: v.times,
         answers: v.answerList, adminUrl: new URL("/admin", config().APP_BASE_URL).toString(),
       });
-      const team = new Set([adminEmail(), ...(await notificationEmails(tx))].filter((a): a is string => !!a).map((a) => a.trim().toLowerCase()));
+      const team = new Set([adminEmail(), ...teamAddresses].filter((a): a is string => !!a).map((a) => a.trim().toLowerCase()));
       // Keyed by request and address, so a resent form never emails the team twice.
       for (const to of team) {
         await enqueueEmail(tx, { to, userId: null, template: "open_request.team", rendered, priority: 1, key: `open_request:${row!.id}:${to}` });
@@ -71,6 +74,6 @@ export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): 
   } catch (e) {
     return { error: refusal(e) };
   }
-  sendQueuedSoon(await defaultChapterId());
+  sendQueuedSoon(chapterId);
   redirect(`/apply/thanks?ref=${encodeURIComponent(reference)}`);
 }

@@ -72,9 +72,12 @@ function display(q: Question, v: unknown): string {
   return String(v).trim();
 }
 
+/** One-line fields (names, grade, school) end up in email subjects and headings: no line breaks or tabs. */
+const oneLine = (s: string) => (s ?? "").replace(/[\s\u0000-\u001f\u007f]+/g, " ").trim();
+
 export function validateOpenRequest(form: OpenForm, input: RawOpenRequest): ValidationResult {
   const fieldErrors: Record<string, string> = {};
-  const trim = (s: string) => (s ?? "").trim();
+  const trim = oneLine;
 
   if (input.age !== "13_17" && input.age !== "18_plus") fieldErrors.age = "Choose your age group.";
   if (!trim(input.firstName) || trim(input.firstName).length > 100) fieldErrors.first_name = "Enter your first name.";
@@ -87,7 +90,7 @@ export function validateOpenRequest(form: OpenForm, input: RawOpenRequest): Vali
   if (input.age === "13_17" && !EMAIL.safeParse(guardian).success) fieldErrors.guardian_email = "Enter a parent or guardian's email address.";
   const track = form.tracks.find((t) => t.id === input.track);
   if (!track) fieldErrors.track = "Choose a department.";
-  const times = trim(input.times);
+  const times = (input.times ?? "").trim(); // several lines are fine here: it only goes in the email body
   if (times.length < 3 || times.length > 1000) fieldErrors.times = "Tell us which days and times work for you.";
   if (!input.privacy) fieldErrors.privacy = "Tick the box to say you've read the privacy notice.";
 

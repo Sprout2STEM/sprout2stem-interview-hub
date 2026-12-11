@@ -82,6 +82,28 @@ test("a full request is stored once and emailed to the team", async ({ page }) =
   expect(emails[0]!.body_text).toContain("Weekday evenings after 6");
 });
 
+test("the team notification addresses get the email too", async ({ page }) => {
+  const sql = adminSql();
+  const team = `team.${Date.now()}@${DOMAIN}`;
+  await sql`insert into hub.platform_settings (chapter_id, key, value)
+            select id, 'notification_emails', ${sql.json([team] as never)} from hub.chapters
+            on conflict (chapter_id, key) do update set value = excluded.value`;
+  try {
+    const email = uniqueEmail("team");
+    await startForm(page);
+    await fillDetails(page, email);
+    await page.getByRole("button", { name: "Send request" }).click();
+    await expect(page).toHaveURL(/\/apply\/thanks/);
+    const [{ id }] = await sql<[{ id: string }]>`select id from hub.open_requests where email = ${email}`;
+    const to = await sql<{ to_email: string }[]>`
+      select to_email from hub.outbound_emails where idempotency_key like ${`open_request:${id}:%`} order by to_email`;
+    expect(to.map((r) => r.to_email)).toEqual([`admin@${DOMAIN}`, team].sort());
+  } finally {
+    await sql`delete from hub.platform_settings where key = 'notification_emails'`;
+    await sql.end();
+  }
+});
+
 test("missing answers are shown next to the question", async ({ page }) => {
   await startForm(page);
   await page.getByRole("button", { name: "Send request" }).click();
