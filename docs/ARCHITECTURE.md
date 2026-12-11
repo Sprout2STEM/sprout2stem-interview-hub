@@ -19,14 +19,17 @@ The Sprout2STEM Interview Hub is one Next.js application backed by one PostgreSQ
 | Area | Path | Who |
 |---|---|---|
 | Public | `/`, `/apply` (age question, then the request form), `/apply/not-eligible`, `/apply/thanks`, `/privacy` | Anyone |
-| Admin | `/admin` (first-time setup, sign-in, or the request list), `/admin/forgot`, `/admin/requests/[id]`, `/admin/settings` | Whoever has the admin password |
-| API | `/api/health`, `/api/internal/tick` (job runner, bearer secret) | As named |
+| Admin | `/admin` (first-time setup, sign-in, or the request list), `/admin/forgot`, `/admin/requests/[id]`, `/admin/settings` (all in the `(main)` group, with the admin header), `/admin/calls/[id]` (full-screen interview call) | Whoever has the admin password |
+| Interview call | `/call/[id]/[key]` (the applicant's invite link) | Whoever has the link |
+| API | `/api/health`, `/api/call/[id]` (call setup messages; person id + secret in headers), `/api/internal/tick` (job runner, bearer secret) | As named |
 
 Since 2026-12-11 there are no accounts. The old addresses (`/sign-in`, `/sign-up`, `/forgot-password`, `/start`, `/portal/*`, `/guardian/*`) redirect to `/apply`, and `/hub/*` to `/admin` (`next.config.ts`).
 
 **Open requests.** `/apply` runs as `hub_applicant_rt` with no identity (like the other public pages). `hub.submit_open_request` re-checks every field and answer against the open round's published form, stores the label of each question with its answer, and ignores a second copy of the same form (`submission_key`). The action then queues one email per team address (the `ADMIN_EMAIL`/`SMTP_USER` Gmail plus `notification_emails`) and sends it right after the response.
 
 **Admin.** The password's scrypt hash is in `hub_auth.admin_password` (one row) and sessions in `hub_auth.admin_sessions` (token hash only; 30 days; cookie `__Host-hub_admin`). `hub.admin_list_requests`, `hub.admin_get_request`, `hub.admin_set_handled` and `hub.admin_delete_request` take the session's token hash and refuse unless it is a live session, so the database itself refuses a request without a signed-in admin. Setting or resetting the password needs a code emailed to the Sprout2STEM Gmail (code purpose `admin_setup`, 10 minutes).
+
+**Interview calls.** A call (`hub.open_calls`) belongs to one open request. Browsers connect directly (WebRTC, a mesh of at most 4, Google's public STUN servers, no relay server); `/api/call/[id]` passes short setup messages (`hub.open_call_signals`, deleted after a day by the job runner). Each person (`hub.open_call_people`) has a random secret stored as an HMAC and sent with every message; `hub.call_me`, `hub.call_send` and `hub.call_fetch` check it. Team functions (`hub.admin_start_call`, `admin_join_call`, `admin_admit`, `admin_end_call`, `admin_set_backup`, `admin_call_info`) check the admin session. The applicant's link is `/call/<callId>/<key>` where key = HMAC(SESSION_PEPPER, call id); the database keeps a hash of the key and checks it (`hub.call_invite_info`, `hub.applicant_ask_to_join`). A waiting applicant only ever receives "admitted", "denied" or "ended". Client: `src/lib/call/session.ts` (connections), `src/components/call/` (the Meet-style screens).
 
 The rest of this document describes the database and workflows from before 2026-12-11. The tables, roles and functions are all still in the database.
 

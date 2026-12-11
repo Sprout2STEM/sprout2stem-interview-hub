@@ -130,6 +130,14 @@ Technical notes: the restore loads tables with `session_replication_role = repli
 - **Change it** (for example when someone leaves the team): `/admin` → **Settings** → current password, then the new one twice. Other browsers are signed out; yours stays signed in.
 - **Codes don't arrive:** codes go to `ADMIN_EMAIL` (else `SMTP_USER`). If the Gmail's own password was changed, Google cancels the app password and nothing sends: see "Email" below.
 
+## Interview calls (since 2026-12-11)
+
+1. Open the request in `/admin` and click **Start interview call**. Allow the camera and microphone, type your name, click **Join now**.
+2. Click **Call details** (ⓘ, bottom right): **Copy link** and send it yourself, or **Email it** to the applicant.
+3. When "<name> wants to join" appears, click **Admit** (or **Deny**). Up to 4 people in a call; other team members can join the same call from the same request.
+4. **If the video won't connect** (some school or office networks block direct video): create a Google Meet link and paste it under **Backup Google Meet link** in Call details. The applicant sees it while waiting and if the video can't connect.
+5. Finish with ⋮ → **End call for everyone**. The link stops working. Leaving with the red button keeps the call open for the others.
+
 ## Staff access (before 2026-12-11; the staff hub is no longer on the site)
 
 - **New staff:** Organization → Members and roles → invite (email plus role, and a department for leads and interviewers). They sign in, accept the confidentiality agreement, and leaders set up the authenticator.
