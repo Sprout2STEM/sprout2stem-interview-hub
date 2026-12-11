@@ -10,6 +10,7 @@ import { notificationEmails, sendQueuedSoon } from "@/lib/email/notify-team";
 import { enqueueEmail } from "@/lib/email/queue";
 import { openRequestToTeam } from "@/lib/email/templates";
 import { loadOpenForm } from "@/lib/open-requests/form";
+import { formatReference } from "@/lib/open-requests/reference";
 import { rawFromFormData, validateOpenRequest } from "@/lib/open-requests/validate";
 import { clientKey } from "@/lib/request";
 
@@ -50,7 +51,7 @@ export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): 
         select * from hub.submit_open_request(${v.trackId}, ${v.firstName}, ${v.lastName}, ${v.email}, ${v.grade}, ${v.school},
           ${v.ageGroup}, ${v.guardianEmail}, ${v.times}, ${tx.json(v.answers as never)}, ${notice},
           ${/^[\w-]{16,64}$/.test(key) ? key : null})`;
-      const ref = `S2S-${String(row!.reference).padStart(4, "0")}`;
+      const ref = formatReference(row!.reference);
       const rendered = openRequestToTeam({
         reference: ref, name: `${v.firstName} ${v.lastName}`, email: v.email, grade: v.grade, school: v.school, ageGroup: v.ageGroup,
         guardian: v.guardianEmail, department: form.tracks.find((t) => t.id === v.trackId)!.name, times: v.times,
