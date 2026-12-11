@@ -1,15 +1,23 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useTransition, type FormEvent } from "react";
 import { addTimesAction, type AddTimesState } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Field, Input, Select } from "@/components/ui";
 
 /** "Mon Dec 15, 4:00–6:00 PM, 30 minutes" adds 4:00, 4:30, 5:00 and 5:30. */
 export function AddTimesForm({ defaultDate, zone }: { defaultDate: string; zone: string }) {
-  const [state, action] = useActionState(addTimesAction, { error: null } as AddTimesState);
+  const [state, action, isPending] = useActionState(addTimesAction, { error: null } as AddTimesState);
+  const [transitionPending, startTransition] = useTransition();
+  // Submitting this way (not through the form's action) keeps the day and times on screen afterwards,
+  // so the message below always matches what's shown.
+  const submit = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    startTransition(() => action(fd));
+  };
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={submit} className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-4">
         <Field label="Day" htmlFor="date">
           <Input id="date" name="date" type="date" defaultValue={defaultDate} required />
@@ -26,10 +34,10 @@ export function AddTimesForm({ defaultDate, zone }: { defaultDate: string; zone:
           </Select>
         </Field>
       </div>
-      <p className="text-sm text-ink-3">Times are in {zone}. Overlapping or past times are skipped.</p>
+      <p className="text-sm text-ink-3">Times are in {zone}. Times that have already passed, or overlap ones you&apos;ve added, are skipped.</p>
       {state.error && <Alert tone="danger">{state.error}</Alert>}
       {state.done && <Alert tone="success">{state.done}</Alert>}
-      <SubmitButton pendingLabel="Adding…">Add times</SubmitButton>
+      <SubmitButton pending={isPending || transitionPending} pendingLabel="Adding…">Add times</SubmitButton>
     </form>
   );
 }

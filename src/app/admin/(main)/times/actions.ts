@@ -28,14 +28,25 @@ export async function addTimesAction(_prev: AddTimesState, fd: FormData): Promis
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Choose a day." };
   if (!/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to)) return { error: "Choose a start and an end time." };
   try {
-    const [row] = await withApplicant(null, (tx) => tx<{ added: number; skipped: number }[]>`
-      select * from hub.admin_add_slots(${session}, ${date}::date, ${from}::time, ${to}::time, ${minutes})`);
-    const added = row?.added ?? 0;
-    const skipped = row?.skipped ?? 0;
-    const times = (n: number) => `${n} time${n === 1 ? "" : "s"}`;
+    const { added, skipped, past } = await withApplicant(null, async (tx) => {
+      // How many of the block's times had already passed (the same rule admin_add_slots skips by).
+      const [p] = await tx<{ past: number }[]>`
+        select count(*)::int as past
+          from generate_series(0, 47) i, hub.chapters ch
+         where ch.id = hub.chapter() and ${minutes}::int in (15, 20, 30, 45, 60)
+           and (${date}::date + ${from}::time) + make_interval(mins => (i + 1) * ${minutes}::int) <= (${date}::date + ${to}::time)
+           and ((${date}::date + ${from}::time) + make_interval(mins => i * ${minutes}::int)) at time zone ch.timezone <= now()`;
+      const [row] = await tx<{ added: number; skipped: number }[]>`
+        select * from hub.admin_add_slots(${session}, ${date}::date, ${from}::time, ${to}::time, ${minutes})`;
+      return { added: row?.added ?? 0, skipped: row?.skipped ?? 0, past: p?.past ?? 0 };
+    });
+    const overlapped = Math.max(0, skipped - past);
+    const reasons = [past ? `${past} had already passed.` : "", overlapped ? `${overlapped} overlapped times you'd already added.` : ""].filter(Boolean).join(" ");
     if (added > 0) revalidatePath("/admin/times");
-    if (added === 0) return { error: `No times added: ${skipped ? `all ${times(skipped)} overlapped others or were in the past.` : "the block is shorter than one interview."}` };
-    return { error: null, done: `Added ${times(added)}.${skipped ? ` Skipped ${times(skipped)} that overlapped others or were in the past.` : ""}` };
+    if (added === 0) return { error: skipped ? `No times added. ${reasons}` : "No times added: the time range is shorter than one interview." };
+    // Noon UTC keeps the day's name right whatever the server's time zone.
+    const day = formatSlotDay(new Date(`${date}T12:00:00Z`), "UTC");
+    return { error: null, done: `Added ${added} time${added === 1 ? "" : "s"} on ${day}.${reasons ? ` ${reasons}` : ""}` };
   } catch (e) {
     const m = (e as Error).message ?? "";
     const reason = m.match(/^validation: (.+)$/)?.[1];

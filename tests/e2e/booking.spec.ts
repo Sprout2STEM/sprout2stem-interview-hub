@@ -19,7 +19,7 @@ async function addTimes(page: Page, day: Date, from: string, to: string) {
   await page.getByLabel("To").fill(to);
   await page.getByLabel("Each interview").selectOption("30");
   await page.getByRole("button", { name: "Add times" }).click();
-  await expect(page.getByText(/^Added \d+ times?\./)).toBeVisible();
+  await expect(page.getByText(/^Added \d+ times? on /)).toBeVisible();
 }
 
 async function applicantApplies(browser: Browser, email: string): Promise<Page> {
@@ -138,4 +138,24 @@ test("interview times can start at any minute, not just quarter hours", async ({
   const section = page.getByRole("region", { name: dayLabel(day) });
   await expect(section.getByText("4:10 PM–4:40 PM")).toBeVisible();
   await expect(section.getByText("4:40 PM–5:10 PM")).toBeVisible();
+});
+
+test("adding times keeps what you chose and says exactly why any were skipped", async ({ page }) => {
+  const day = new Date(testDay().getTime() + 3 * 24 * 60 * 60 * 1000);
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  await addTimes(page, day, "13:00", "14:00");
+  await expect(page.getByText(`Added 2 times on ${dayLabel(day)}.`)).toBeVisible();
+  // The form still shows the day and times you chose.
+  await expect(page.getByLabel("Day", { exact: true })).toHaveValue(isoDay(day));
+  await expect(page.getByLabel("From")).toHaveValue("13:00");
+  await expect(page.getByLabel("To")).toHaveValue("14:00");
+
+  await page.getByRole("button", { name: "Add times" }).click();
+  await expect(page.getByText("No times added. 2 overlapped times you'd already added.")).toBeVisible();
+
+  const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  await page.getByLabel("Day", { exact: true }).fill(isoDay(yesterday));
+  await page.getByRole("button", { name: "Add times" }).click();
+  await expect(page.getByText("No times added. 2 had already passed.")).toBeVisible();
 });
