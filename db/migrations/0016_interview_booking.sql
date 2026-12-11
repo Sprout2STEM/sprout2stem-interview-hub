@@ -178,7 +178,8 @@ language plpgsql security definer set search_path = pg_catalog, hub, pg_temp
 as $$
 begin
   update hub.open_requests set booking_hash = p_hash
-   where id = p_request and chapter_id = hub.chapter() and booking_hash is null and created_at > now() - interval '10 minutes';
+   where id = p_request and chapter_id = hub.chapter() and (booking_hash is null or booking_hash = p_hash) -- the same form sent twice
+     and created_at > now() - interval '10 minutes';
   if not found then raise exception 'not_authorized'; end if;
 end;
 $$;
@@ -196,14 +197,14 @@ end;
 $$;
 
 create function hub.booking_info(p_request uuid, p_hash text)
-returns table (first_name text, last_name text, reference bigint, slot_id uuid, starts_at timestamptz, ends_at timestamptz, call_id uuid, timezone text)
+returns table (first_name text, last_name text, email text, reference bigint, slot_id uuid, starts_at timestamptz, ends_at timestamptz, call_id uuid, timezone text)
 language plpgsql stable security definer set search_path = pg_catalog, hub, pg_temp
 as $$
 declare
   r hub.open_requests := hub.booking_request(p_request, p_hash);
 begin
   return query
-    select r.first_name, r.last_name, r.reference, s.id, s.starts_at, s.ends_at,
+    select r.first_name, r.last_name, r.email, r.reference, s.id, s.starts_at, s.ends_at,
            (select c.id from hub.open_calls c where c.request_id = r.id and c.status = 'open' limit 1),
            (select ch.timezone from hub.chapters ch where ch.id = r.chapter_id)
       from (select 1) one left join hub.booking_slots s on s.request_id = r.id;
@@ -227,7 +228,7 @@ end;
 $$;
 
 create function hub.book_slot(p_request uuid, p_hash text, p_slot uuid, p_new_call uuid, p_invite_hash text)
-returns table (call_id uuid, starts_at timestamptz, ends_at timestamptz, changed boolean)
+returns table (call_id uuid, starts_at timestamptz, ends_at timestamptz, changed boolean, booked_at timestamptz)
 language plpgsql security definer set search_path = pg_catalog, hub, pg_temp
 as $$
 #variable_conflict use_column
@@ -237,10 +238,12 @@ declare
   old hub.booking_slots;
   c hub.open_calls;
   v_changed boolean := false;
+  v_booked timestamptz;
 begin
   select * into sl from hub.booking_slots where id = p_slot and chapter_id = r.chapter_id for update;
   if not found then raise exception 'gone: that time is no longer available'; end if;
   if sl.request_id is not null and sl.request_id <> r.id then raise exception 'taken: that time was just taken'; end if;
+  v_booked := sl.booked_at; -- already theirs (a double click): nothing changes
   if sl.request_id is null then
     if sl.starts_at < now() + interval '2 hours' then raise exception 'too_late: that time is too soon to book'; end if;
     if sl.starts_at >= now() + interval '28 days' then raise exception 'gone: that time is no longer available'; end if;
@@ -250,7 +253,7 @@ begin
       update hub.booking_slots set request_id = null, booked_at = null, reminded_at = null where id = old.id;
       v_changed := true;
     end if;
-    update hub.booking_slots set request_id = r.id, booked_at = now(), reminded_at = null where id = sl.id;
+    update hub.booking_slots set request_id = r.id, booked_at = now(), reminded_at = null where id = sl.id returning booked_at into v_booked;
   end if;
 
   select * into c from hub.open_calls where request_id = r.id and status = 'open' for update;
@@ -261,7 +264,7 @@ begin
     values (p_new_call, r.chapter_id, r.id, p_invite_hash, left('Interview: ' || r.first_name || ' ' || left(r.last_name, 1) || '.', 120), sl.starts_at, sl.ends_at)
     returning * into c;
   end if;
-  return query select c.id, sl.starts_at, sl.ends_at, v_changed;
+  return query select c.id, sl.starts_at, sl.ends_at, v_changed, v_booked;
 end;
 $$;
 

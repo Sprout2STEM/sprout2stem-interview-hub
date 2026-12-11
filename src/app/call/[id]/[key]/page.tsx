@@ -1,18 +1,26 @@
 import type { Metadata } from "next";
 import { ApplicantCall } from "./applicant-call";
+import { ReloadAt } from "./reload-at";
 import { CallMessage } from "@/components/call/meet-call";
+import { formatSlot, formatSlotTime, zoneName } from "@/lib/booking/time";
 import { inviteHash } from "@/lib/call/keys";
 import { withApplicant } from "@/lib/db/context";
+import { requestNow } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Your interview", referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
+
+/** Joining opens this long before a booked interview (the database enforces it too). */
+const OPENS_EARLY_MS = 10 * 60 * 1000;
+
+interface InviteInfo { name: string; status: string; starts_at: Date | null; ends_at: Date | null; timezone: string }
 
 /** The applicant's invite link (/call/<callId>/<key>). The key is checked by the database. */
 export default async function InvitePage({ params }: { params: Promise<{ id: string; key: string }> }) {
   const { id, key } = await params;
   const valid = /^[0-9a-f-]{36}$/.test(id) && /^[\w-]{20,100}$/.test(key);
   const [call] = valid
-    ? await withApplicant(null, (tx) => tx<{ name: string; status: string }[]>`select * from hub.call_invite_info(${id}, ${inviteHash(key)})`)
+    ? await withApplicant(null, (tx) => tx<InviteInfo[]>`select * from hub.call_invite_info(${id}, ${inviteHash(key)})`)
     : [];
   if (!call) {
     return (
@@ -25,6 +33,16 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
     return (
       <CallMessage title="This call has ended.">
         <p className="max-w-md text-white/75">If you still need to talk with the team, reply to the email your link came in.</p>
+      </CallMessage>
+    );
+  }
+  const opensAt = call.starts_at ? call.starts_at.getTime() - OPENS_EARLY_MS : null;
+  if (call.starts_at && opensAt !== null && requestNow() < opensAt) {
+    return (
+      <CallMessage title={`Your interview starts at ${formatSlotTime(call.starts_at, call.timezone)}`}>
+        <p className="max-w-md text-white/75">{formatSlot(call.starts_at, call.ends_at ?? call.starts_at, call.timezone)} ({zoneName(call.timezone)}).</p>
+        <p className="max-w-md text-white/75">You can join from 10 minutes before. Keep this page open: it gets ready by itself.</p>
+        <ReloadAt at={opensAt} />
       </CallMessage>
     );
   }

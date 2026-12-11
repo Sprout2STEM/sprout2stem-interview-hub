@@ -8,7 +8,8 @@ import { config } from "@/lib/config";
 import { defaultChapterId, withApplicant, withJobs } from "@/lib/db/context";
 import { notificationEmails, sendQueuedSoon } from "@/lib/email/notify-team";
 import { enqueueEmail } from "@/lib/email/queue";
-import { openRequestToTeam } from "@/lib/email/templates";
+import { bookingLink, openRequestToTeam } from "@/lib/email/templates";
+import { bookingHash, bookingKey, bookingUrl } from "@/lib/booking/keys";
 import { loadOpenForm } from "@/lib/open-requests/form";
 import { formatReference } from "@/lib/open-requests/reference";
 import { rawFromFormData, validateOpenRequest } from "@/lib/open-requests/validate";
@@ -50,9 +51,9 @@ export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): 
   const chapterId = await defaultChapterId();
   // The public role can't read team settings; the job runner's role can (and already sends these emails).
   const teamAddresses = await withJobs(chapterId, (tx) => notificationEmails(tx));
-  let reference: string;
+  let booking: string;
   try {
-    reference = await withApplicant(null, async (tx) => {
+    booking = await withApplicant(null, async (tx) => {
       const notice = v.ageGroup === "13_17" ? (await currentNotice(tx, "teen")).version : form.noticeVersion;
       const [row] = await tx<{ id: string; reference: string }[]>`
         select * from hub.submit_open_request(${v.trackId}, ${v.firstName}, ${v.lastName}, ${v.email}, ${v.grade}, ${v.school},
@@ -69,11 +70,17 @@ export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): 
       for (const to of team) {
         await enqueueEmail(tx, { to, userId: null, template: "open_request.team", rendered, priority: 1, key: `open_request:${row!.id}:${to}` });
       }
-      return ref;
+      // Their own booking page, to pick an interview time now or later (the link is emailed too).
+      await tx`select hub.set_booking_hash(${row!.id}, ${bookingHash(bookingKey(row!.id))})`;
+      await enqueueEmail(tx, {
+        to: v.email, userId: null, template: "booking.link", priority: 1, key: `booking_link:${row!.id}`,
+        rendered: bookingLink({ firstName: v.firstName, reference: ref, url: bookingUrl(row!.id) }),
+      });
+      return `/book/${row!.id}/${bookingKey(row!.id)}?new=1`;
     });
   } catch (e) {
     return { error: refusal(e) };
   }
   sendQueuedSoon(chapterId);
-  redirect(`/apply/thanks?ref=${encodeURIComponent(reference)}`);
+  redirect(booking);
 }

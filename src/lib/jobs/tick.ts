@@ -5,6 +5,11 @@ import { enqueueEmail, processEmailQueue } from "@/lib/email/queue";
 import { decisionReady, interviewerAssigned, interviewReminder, scorecardOverdue } from "@/lib/email/templates";
 import { formatDateTime } from "@/lib/format";
 import { pruneRateLimits } from "@/lib/auth/rate-limit";
+import { bookingUrl } from "@/lib/booking/keys";
+import { adminRequestUrl, queueEmails, teamAddresses } from "@/lib/booking/notify";
+import { formatSlot, zoneName } from "@/lib/booking/time";
+import { inviteUrl } from "@/lib/call/keys";
+import { bookingReminder, bookingReminderToTeam } from "@/lib/email/templates";
 
 export interface TickReport {
   chapters: number;
@@ -26,6 +31,31 @@ async function once(tx: Tx, key: string, kind: string): Promise<boolean> {
  * The scheduled job runner. Safe to run as often as every minute and to run twice at once:
  * every step is idempotent (unique keys, SKIP LOCKED queue claims, idempotent email keys).
  */
+interface DueReminder {
+  slot_id: string; starts_at: Date; ends_at: Date; first_name: string; last_name: string; email: string;
+  call_id: string | null; request_id: string; timezone: string;
+}
+
+/** Booked interviews starting within about 90 minutes: one reminder to the applicant and one to the team. */
+async function sendBookingReminders(chapterId: string): Promise<void> {
+  const due = await withJobs(chapterId, (tx) => tx<DueReminder[]>`select * from hub.due_interview_reminders()`);
+  if (due.length === 0) return;
+  const team = await teamAddresses();
+  for (const d of due) {
+    const when = formatSlot(d.starts_at, d.ends_at, d.timezone);
+    const zone = zoneName(d.timezone);
+    const name = `${d.first_name} ${d.last_name}`;
+    await withJobs(chapterId, async (tx) => {
+      const key = `booking_reminder:${d.slot_id}:${d.starts_at.getTime()}`;
+      await queueEmails(tx, [d.email], "booking.reminder", bookingReminder({
+        firstName: d.first_name, when, zone, callUrl: d.call_id ? inviteUrl(d.call_id) : bookingUrl(d.request_id),
+      }), key);
+      await queueEmails(tx, team, "booking.reminder_team", bookingReminderToTeam({ name, when, zone, adminUrl: adminRequestUrl(d.request_id) }), `${key}:team`);
+      await tx`select hub.mark_reminded(${d.slot_id})`;
+    });
+  }
+}
+
 export async function runTick(): Promise<TickReport> {
   const base = config().APP_BASE_URL;
   const report: TickReport = { chapters: 0, released: 0, emails: { sent: 0, manual: 0, deferred: 0, failed: 0 }, reminders: 0, retentionReports: 0 };
@@ -109,6 +139,8 @@ export async function runTick(): Promise<TickReport> {
         report.retentionReports++;
       }
     });
+
+    await sendBookingReminders(chapterId);
 
     const e = await processEmailQueue(chapterId);
     report.emails.sent += e.sent;

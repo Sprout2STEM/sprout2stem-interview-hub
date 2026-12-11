@@ -185,6 +185,90 @@ export function callInvite(r: { title: string; url: string; backupUrl: string | 
   };
 }
 
+// ───────────── Interview booking (2026-12-11) ─────────────
+
+/** To an applicant right after their request, or when the team clicks "Send booking link". */
+export function bookingLink(r: { firstName: string; reference: string; url: string }): Rendered {
+  return {
+    subject: "Pick your Sprout2STEM interview time",
+    text: [
+      `Hi ${r.firstName},`,
+      "",
+      `Thanks for your interview request (${r.reference}). Pick a time that works for you here:`,
+      r.url,
+      "",
+      "You can come back to this link to change or cancel your time, up to 2 hours before.",
+      "",
+      "If you didn't ask for an interview with Sprout2STEM, you can ignore this email.",
+    ].join("\n") + SIGNATURE,
+  };
+}
+
+/** To an applicant when they book or change their time. */
+export function bookingConfirmed(r: { firstName: string; when: string; zone: string; callUrl: string; bookingUrl: string; calendarUrl: string; changed: boolean }): Rendered {
+  return {
+    subject: `${r.changed ? "New time for your" : "Your"} Sprout2STEM interview: ${r.when}`,
+    text: [
+      `Hi ${r.firstName},`,
+      "",
+      `Your interview is ${r.changed ? "now " : ""}on ${r.when} (${r.zone}).`,
+      "",
+      `Join your interview (it opens 10 minutes before):\n${r.callUrl}`,
+      "",
+      `Add it to Google Calendar:\n${r.calendarUrl}`,
+      "",
+      `Need another time? Change or cancel here, up to 2 hours before:\n${r.bookingUrl}`,
+      "",
+      "Use a computer or phone with a camera and microphone, somewhere quiet.",
+    ].join("\n") + SIGNATURE,
+  };
+}
+
+/** To the team when an applicant books, changes or cancels. */
+export function bookingToTeam(r: { what: "booked" | "changed" | "cancelled"; name: string; reference: string; when: string; zone: string; adminUrl: string }): Rendered {
+  const line = { booked: `${r.name} booked an interview for ${r.when}`, changed: `${r.name} moved their interview to ${r.when}`, cancelled: `${r.name} cancelled their interview on ${r.when}` }[r.what];
+  return {
+    subject: `Interview ${r.what}: ${r.name} (${r.when})`,
+    text: [`${line} (${r.zone}).`, "", `Reference: ${r.reference}`, "", `Their request and the call:\n${r.adminUrl}`].join("\n") + SIGNATURE,
+  };
+}
+
+/** To an applicant about an hour before. */
+export function bookingReminder(r: { firstName: string; when: string; zone: string; callUrl: string }): Rendered {
+  return {
+    subject: `Reminder: your Sprout2STEM interview at ${r.when}`,
+    text: [
+      `Hi ${r.firstName},`,
+      "",
+      `Your interview starts soon: ${r.when} (${r.zone}).`,
+      "",
+      `Join here (it opens 10 minutes before), click "Ask to join", and the team will let you in:\n${r.callUrl}`,
+    ].join("\n") + SIGNATURE,
+  };
+}
+
+/** To the team about an hour before an interview. */
+export function bookingReminderToTeam(r: { name: string; when: string; zone: string; adminUrl: string }): Rendered {
+  return {
+    subject: `Reminder: interview with ${r.name} at ${r.when}`,
+    text: [`Interview with ${r.name}: ${r.when} (${r.zone}).`, "", `Open the request and click "Join call":\n${r.adminUrl}`].join("\n") + SIGNATURE,
+  };
+}
+
+/** To an applicant when the team cancels their booked time. */
+export function bookingCancelledByTeam(r: { firstName: string; when: string; zone: string; bookingUrl: string }): Rendered {
+  return {
+    subject: "Please pick a new time for your Sprout2STEM interview",
+    text: [
+      `Hi ${r.firstName},`,
+      "",
+      `The team had to cancel your interview time (${r.when}, ${r.zone}). Sorry about that.`,
+      "",
+      `Please pick a new time here:\n${r.bookingUrl}`,
+    ].join("\n") + SIGNATURE,
+  };
+}
+
 export function interviewRequestReceived(name: string, url: string): Rendered {
   return {
     subject: "We received your interview request",

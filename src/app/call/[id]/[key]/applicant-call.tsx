@@ -9,6 +9,7 @@ const PROBLEMS = {
   ended: "This call has ended.",
   invalid: "This link doesn't work. Check that you used the whole link, or ask the team for a new one.",
   busy: "Too many tries from this device. Wait a few minutes and try again.",
+  early: "Your interview hasn't started yet. You can join from 10 minutes before the time in your email.",
 } as const;
 
 /** The applicant's side: "Ready to join?", "Ask to join", the waiting room, then the call. */
