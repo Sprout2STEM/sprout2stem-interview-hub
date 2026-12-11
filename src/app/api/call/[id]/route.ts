@@ -26,7 +26,7 @@ const message = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("offer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("answer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("candidate"), to: z.uuid(), payload: candidate }),
-  z.object({ kind: z.literal("media"), payload: z.object({ audio: z.boolean(), video: z.boolean() }) }),
+  z.object({ kind: z.literal("media"), to: z.uuid().nullish(), payload: z.object({ audio: z.boolean(), video: z.boolean() }) }),
 ]);
 
 function refusal(e: unknown) {
