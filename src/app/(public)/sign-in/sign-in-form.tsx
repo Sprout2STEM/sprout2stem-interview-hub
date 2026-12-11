@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { signInAction, type SignInState } from "./actions";
 import { CodeStep } from "@/components/code-step";
 import { SubmitButton } from "@/components/submit-button";
@@ -11,6 +11,8 @@ const initial: SignInState = { step: "password", email: "", error: null };
 
 export function SignInForm({ next, notice }: { next: string; notice?: string }) {
   const [state, action] = useActionState(signInAction, initial);
+  // Lets people check what's in the box, e.g. an old password the browser filled in by itself.
+  const [showPassword, setShowPassword] = useState(false);
 
   if (state.step === "code") {
     return (
@@ -29,8 +31,10 @@ export function SignInForm({ next, notice }: { next: string; notice?: string }) 
         <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" required defaultValue={state.email} />
       </Field>
       <Field label="Password" htmlFor="password">
-        <Input id="password" name="password" type="password" autoComplete="current-password" required />
+        <Input id="password" name="password" type={showPassword ? "text" : "password"} autoComplete="current-password" required
+          autoCapitalize="none" autoCorrect="off" spellCheck={false} />
       </Field>
+      <Checkbox label="Show password" checked={showPassword} onChange={(event) => setShowPassword(event.target.checked)} />
       <div className="flex flex-wrap items-center gap-4">
         <SubmitButton pendingLabel="Checking…">Continue</SubmitButton>
         <Link href="/forgot-password" className="text-sm">Forgot your password?</Link>

@@ -142,6 +142,18 @@ test("sign-in says exactly what's wrong, and repeated guessing is locked out", a
   await resetRateLimits();
 });
 
+test("\"Show password\" reveals what's in the password box and hides it again", async ({ page }) => {
+  await page.goto("/sign-in");
+  const box = page.getByLabel("Password", { exact: true });
+  await box.fill("what-did-i-type");
+  await expect(box).toHaveAttribute("type", "password");
+  await page.getByLabel("Show password").check();
+  await expect(box).toHaveAttribute("type", "text");
+  await expect(box).toHaveValue("what-did-i-type");
+  await page.getByLabel("Show password").uncheck();
+  await expect(box).toHaveAttribute("type", "password");
+});
+
 test("an expired verification code is refused, and a resent code signs in", async ({ page }) => {
   await resetRateLimits();
   await page.goto("/sign-in");
@@ -178,6 +190,8 @@ test("forgot password: a code, then a new password; the old one stops working", 
   await page.getByRole("button", { name: "Continue" }).click();
   await page.getByLabel("New password", { exact: true }).fill("a brand new demo password");
   await page.getByLabel("Confirm new password").fill("a brand new demo password");
+  await page.getByLabel("Show passwords").check();
+  await expect(page.getByLabel("Confirm new password")).toHaveAttribute("type", "text");
   await page.getByRole("button", { name: "Save new password" }).click();
   await expect(page).toHaveURL(/\/sign-in\?reset=1/);
   await expect(page.getByText("Your password was changed.", { exact: false })).toBeVisible();
