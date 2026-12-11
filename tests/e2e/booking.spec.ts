@@ -40,6 +40,7 @@ async function emailsTo(address: string, template: string): Promise<string[]> {
 }
 
 test("team adds times, an applicant books one right after applying, changes it, and the team cancels it", async ({ page, browser }) => {
+  test.slow(); // a long journey with two browsers; WebKit needs more than the usual minute
   const day = testDay();
   await setAdminPassword(ADMIN_PASSWORD);
   await signInAdmin(page);
