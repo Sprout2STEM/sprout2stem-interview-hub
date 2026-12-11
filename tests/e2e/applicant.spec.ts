@@ -110,7 +110,7 @@ test("an applicant aged 13 to 17 must give a parent or guardian contact", async 
   await sql.end();
 });
 
-test("a wrong email or password says it's invalid, and repeated guessing is locked out", async ({ page }) => {
+test("sign-in says exactly what's wrong, and repeated guessing is locked out", async ({ page }) => {
   await resetRateLimits();
   await page.goto("/sign-in");
   // Each attempt waits for its own answer (the form clears the password when the server replies).
@@ -121,9 +121,19 @@ test("a wrong email or password says it's invalid, and repeated guessing is lock
     await expect(page.getByLabel("Password", { exact: true })).toHaveValue("");
   };
   await attempt(`devon@${DOMAIN}`, "not-the-password");
-  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  await expect(page.getByText("That password is wrong.", { exact: false })).toBeVisible();
   await attempt(`nobody.here@${DOMAIN}`, DEMO_ACCOUNT_PASSWORD);
-  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  await expect(page.getByText("There's no account with that email address.", { exact: false })).toBeVisible();
+  await attempt("not-an-email", DEMO_ACCOUNT_PASSWORD);
+  await expect(page.getByText("Enter a valid email address", { exact: false })).toBeVisible();
+  // An account that exists but never set a password (like a staff account made before passwords).
+  const noPassword = `no.password.yet@${DOMAIN}`;
+  const sql = adminSql();
+  await sql`insert into hub_auth.users (email) values (${noPassword}) on conflict (email) do update set password_hash = null`;
+  await attempt(noPassword, DEMO_ACCOUNT_PASSWORD);
+  await expect(page.getByText("This account doesn't have a password yet.", { exact: false })).toBeVisible();
+  await sql`delete from hub_auth.users where email = ${noPassword}`;
+  await sql.end();
   for (let i = 0; i < 11; i++) await attempt(`blake@${DOMAIN}`, `guess-${i}`);
   await expect(page.getByText("Too many sign-in attempts.", { exact: false })).toBeVisible();
   // Even the right password is refused until the window passes.
@@ -175,7 +185,7 @@ test("forgot password: a code, then a new password; the old one stops working", 
   await page.getByLabel("Email address").fill(email);
   await page.getByLabel("Password", { exact: true }).fill(DEMO_ACCOUNT_PASSWORD);
   await page.getByRole("button", { name: "Continue" }).click();
-  await expect(page.getByText("Invalid email or password.")).toBeVisible();
+  await expect(page.getByText("That password is wrong.", { exact: false })).toBeVisible();
   await signIn(page, email, "a brand new demo password");
   await expect(page).toHaveURL(/\/portal/);
 });

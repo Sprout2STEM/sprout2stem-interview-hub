@@ -19,7 +19,18 @@ export interface SignInState {
   expiresAt?: number;
 }
 
-const INVALID = "Invalid email or password.";
+/**
+ * Sign-in says exactly what's wrong (owner's decision, 2026-12-11). Signing up already tells you when
+ * an email has an account, so naming the reason here reveals nothing new; guessing stays rate-limited.
+ */
+const SIGN_IN_ERRORS = {
+  badEmail: "Enter a valid email address, like name@example.com.",
+  noPassword: "Enter your password.",
+  noAccount: "There's no account with that email address. Check the spelling, or click \"Create an account\" below.",
+  passwordNotSet: "This account doesn't have a password yet. Click \"Forgot your password?\" below to set one.",
+  wrongPassword: "That password is wrong. Try again, or click \"Forgot your password?\" to choose a new one.",
+  disabled: "This account has been switched off. Ask the President or the coordinator to turn it back on.",
+} as const;
 
 /** One action drives every step so the form always shows the step the server decided. */
 export async function signInAction(prev: SignInState, form: FormData): Promise<SignInState> {
@@ -32,16 +43,22 @@ export async function signInAction(prev: SignInState, form: FormData): Promise<S
 async function checkPassword(form: FormData): Promise<SignInState> {
   const email = normalizeEmail(String(form.get("email") ?? ""));
   const password = String(form.get("password") ?? "");
-  if (!z.email().safeParse(email).success || !password) return { step: "password", email, error: INVALID };
+  const fail = (error: string): SignInState => ({ step: "password", email, error });
+  if (!z.email().safeParse(email).success) return fail(SIGN_IN_ERRORS.badEmail);
+  if (!password) return fail(SIGN_IN_ERRORS.noPassword);
 
   const key = await clientKey();
   if (!(await allow(`pw:email:${email}`, 10, 900)) || !(await allow(`pw:client:${key}`, 30, 900))) {
-    return { step: "password", email, error: "Too many sign-in attempts. Wait 15 minutes and try again." };
+    return fail("Too many sign-in attempts. Wait 15 minutes and try again.");
   }
   const [user] = await authSql()<{ id: string; password_hash: string | null; disabled_at: Date | null }[]>`
     select id, password_hash, disabled_at from hub_auth.users where email = ${email}`;
-  const ok = await verifyPassword(user?.password_hash, password);
-  if (!user || !ok || user.disabled_at) return { step: "password", email, error: INVALID };
+  if (!user) return fail(SIGN_IN_ERRORS.noAccount);
+  // A switched-off account can't reset its password, so say so instead of sending it there.
+  if (!user.password_hash) return fail(user.disabled_at ? SIGN_IN_ERRORS.disabled : SIGN_IN_ERRORS.passwordNotSet);
+  if (!(await verifyPassword(user.password_hash, password))) return fail(SIGN_IN_ERRORS.wrongPassword);
+  // Only after the right password, so a guess can't learn that an account is switched off.
+  if (user.disabled_at) return fail(SIGN_IN_ERRORS.disabled);
 
   await startChallenge("sign_in", email, { userId: user.id });
   return send(email, key);
