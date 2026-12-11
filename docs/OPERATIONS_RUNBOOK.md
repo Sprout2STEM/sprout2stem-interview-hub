@@ -130,6 +130,14 @@ Technical notes: the restore loads tables with `session_replication_role = repli
 - **Change it** (for example when someone leaves the team): `/admin` → **Settings** → current password, then the new one twice. Other browsers are signed out; yours stays signed in.
 - **Codes don't arrive:** codes go to `ADMIN_EMAIL` (else `SMTP_USER`). If the Gmail's own password was changed, Google cancels the app password and nothing sends: see "Email" below.
 
+## Interview times and booking (since 2026-12-11)
+
+1. `/admin` → **Interview times** → choose a day, from, to and length → **Add times**. Overlapping or past times are skipped.
+2. Applicants pick a time right after sending their request (and from the link in their email). You get an email for each booking, change and cancellation, and a reminder about an hour before.
+3. The request shows the time. At the time, click **Join call** and admit them.
+4. **Cancel booking** (on the request or on Interview times) frees the time and emails the applicant to pick another. **Remove** deletes a free time.
+5. Requests sent before booking existed: open the request and click **Send booking link**.
+
 ## Interview calls (since 2026-12-11)
 
 1. Open the request in `/admin` and click **Start interview call**. Allow the camera and microphone, type your name, click **Join now**.

@@ -19,8 +19,9 @@ The Sprout2STEM Interview Hub is one Next.js application backed by one PostgreSQ
 | Area | Path | Who |
 |---|---|---|
 | Public | `/`, `/apply` (age question, then the request form), `/apply/not-eligible`, `/apply/thanks`, `/privacy` | Anyone |
-| Admin | `/admin` (first-time setup, sign-in, or the request list), `/admin/forgot`, `/admin/requests/[id]`, `/admin/settings` (all in the `(main)` group, with the admin header), `/admin/calls/[id]` (full-screen interview call) | Whoever has the admin password |
+| Admin | `/admin` (first-time setup, sign-in, or the request list), `/admin/forgot`, `/admin/requests/[id]`, `/admin/settings`, `/admin/times` (interview times) (all in the `(main)` group, with the admin header), `/admin/calls/[id]` (full-screen interview call) | Whoever has the admin password |
 | Interview call | `/call/[id]/[key]` (the applicant's invite link) | Whoever has the link |
+| Booking | `/book/[id]/[key]` (the applicant's booking page) | Whoever has the link |
 | API | `/api/health`, `/api/call/[id]` (call setup messages; person id + secret in headers), `/api/internal/tick` (job runner, bearer secret) | As named |
 
 Since 2026-12-11 there are no accounts. The old addresses (`/sign-in`, `/sign-up`, `/forgot-password`, `/start`, `/portal/*`, `/guardian/*`) redirect to `/apply`, and `/hub/*` to `/admin` (`next.config.ts`).
@@ -30,6 +31,8 @@ Since 2026-12-11 there are no accounts. The old addresses (`/sign-in`, `/sign-up
 **Admin.** The password's scrypt hash is in `hub_auth.admin_password` (one row) and sessions in `hub_auth.admin_sessions` (token hash only; 30 days; cookie `__Host-hub_admin`). `hub.admin_list_requests`, `hub.admin_get_request`, `hub.admin_set_handled` and `hub.admin_delete_request` take the session's token hash and refuse unless it is a live session, so the database itself refuses a request without a signed-in admin. Setting or resetting the password needs a code emailed to the Sprout2STEM Gmail (code purpose `admin_setup`, 10 minutes).
 
 **Interview calls.** A call (`hub.open_calls`) belongs to one open request. Browsers connect directly (WebRTC, a mesh of at most 4, Google's public STUN servers, no relay server); `/api/call/[id]` passes short setup messages (`hub.open_call_signals`, deleted after a day by the job runner). Each person (`hub.open_call_people`) has a random secret stored as an HMAC and sent with every message; `hub.call_me`, `hub.call_send` and `hub.call_fetch` check it. Team functions (`hub.admin_start_call`, `admin_join_call`, `admin_admit`, `admin_end_call`, `admin_set_backup`, `admin_call_info`) check the admin session. The applicant's link is `/call/<callId>/<key>` where key = HMAC(SESSION_PEPPER, call id); the database keeps a hash of the key and checks it (`hub.call_invite_info`, `hub.applicant_ask_to_join`). A waiting applicant only ever receives "admitted", "denied" or "ended". Client: `src/lib/call/session.ts` (connections), `src/components/call/` (the Meet-style screens).
+
+**Interview booking.** `hub.booking_slots` holds the team's open times (one booking each; `request_id` unique). The booking page's key is HMAC(SESSION_PEPPER, "booking:" + request id); the request stores only its hash (`booking_hash`, set right after the request is stored, or by the team's **Send booking link**). `hub.book_slot` locks the slot row, frees the request's previous slot, and sets `starts_at`/`ends_at` on the request's open call (creating it if needed); `hub.cancel_booking` and `hub.admin_cancel_booking` free the slot and end that call. `hub.applicant_ask_to_join` refuses earlier than 10 minutes before `starts_at`. The job runner sends reminders through `hub.due_interview_reminders`/`hub.mark_reminded`. Times are stored as instants and shown in `hub.chapters.timezone`.
 
 The rest of this document describes the database and workflows from before 2026-12-11. The tables, roles and functions are all still in the database.
 

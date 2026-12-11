@@ -75,6 +75,46 @@ export async function seedRequest(firstName: string): Promise<string> {
   return row!.id;
 }
 
+/** Answers every question shown for the chosen department, by its field name (q_<id>). */
+export async function answerQuestions(page: Page, trackId: string) {
+  const sql = adminSql();
+  const qs = await sql<{ id: string; kind: string }[]>`
+    select fq.id, fq.kind from hub.form_questions fq
+    join hub.form_versions fv on fv.id = fq.form_version_id join hub.cycles c on c.id = fv.cycle_id
+    where fv.status = 'published' and c.status = 'open' and (fq.track_id is null or fq.track_id = ${trackId})
+    order by fq.position`;
+  await sql.end();
+  for (const q of qs) {
+    const field = page.locator(`[name="q_${q.id}"]`);
+    if (q.kind === "single_choice") await field.selectOption({ index: 1 });
+    else if (q.kind === "multi_choice") await field.first().check();
+    else if (q.kind === "yes_no") await page.locator(`[name="q_${q.id}"][value="yes"]`).check();
+    else if (q.kind === "url") await field.fill("https://example.com/me");
+    else await field.fill("A test answer.");
+  }
+}
+
+export async function startForm(page: Page, age: "13 to 17" | "18 or older" = "18 or older") {
+  await resetRateLimits();
+  await page.goto("/apply");
+  await page.getByLabel(age).check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await expect(page.getByRole("heading", { name: "Request an interview" })).toBeVisible();
+}
+
+export async function fillDetails(page: Page, email: string): Promise<string> {
+  await page.getByLabel("First name").fill("Robin");
+  await page.getByLabel("Last name").fill("Testperson");
+  await page.getByLabel("Email address", { exact: true }).fill(email);
+  await page.getByLabel("Grade").fill("10");
+  await page.getByLabel("When are you free for an interview?").fill("Weekday evenings after 6");
+  await page.getByLabel("Department").selectOption({ index: 1 });
+  const trackId = await page.getByLabel("Department").inputValue();
+  await answerQuestions(page, trackId);
+  await page.getByLabel(/I've read the privacy notice/).check();
+  return trackId;
+}
+
 /** WCAG 2.2 A/AA automated checks. Automated checks find only some problems; see docs/KNOWN_LIMITATIONS.md. */
 export async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();

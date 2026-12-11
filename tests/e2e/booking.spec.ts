@@ -1,0 +1,130 @@
+import { expect, test, type Browser, type Page } from "@playwright/test";
+import { ADMIN_PASSWORD, DOMAIN, adminSql, expectNoA11yViolations, fillDetails, seedRequest, setAdminPassword, signInAdmin, startForm } from "./helpers";
+
+const NY = "America/New_York";
+const dayLabel = (d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: NY, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(d);
+const isoDay = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: NY, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+
+/** A day of its own for each browser the suite runs in, since they share one database. */
+function testDay(): Date {
+  const offset = { desktop: 5, webkit: 9, firefox: 13 }[test.info().project.name] ?? 17;
+  return new Date(Date.now() + offset * 24 * 60 * 60 * 1000);
+}
+
+async function addTimes(page: Page, day: Date, from: string, to: string) {
+  await page.goto("/admin/times");
+  await expect(page.getByRole("heading", { name: "Interview times" })).toBeVisible();
+  await page.getByLabel("Day", { exact: true }).fill(isoDay(day));
+  await page.getByLabel("From").fill(from);
+  await page.getByLabel("To").fill(to);
+  await page.getByLabel("Each interview").selectOption("30");
+  await page.getByRole("button", { name: "Add times" }).click();
+  await expect(page.getByText(/^Added \d+ times?\./)).toBeVisible();
+}
+
+async function applicantApplies(browser: Browser, email: string): Promise<Page> {
+  const applicant = await (await browser.newContext()).newPage();
+  await startForm(applicant);
+  await fillDetails(applicant, email);
+  await applicant.getByRole("button", { name: "Send request" }).click();
+  await expect(applicant).toHaveURL(/\/book\/[0-9a-f-]{36}\/[\w-]+\?new=1$/);
+  await expect(applicant.getByRole("heading", { name: "Pick a time for your interview, Robin" })).toBeVisible();
+  return applicant;
+}
+
+async function emailsTo(address: string, template: string): Promise<string[]> {
+  const sql = adminSql();
+  const rows = await sql<{ subject: string }[]>`select subject from hub.outbound_emails where to_email = ${address} and template = ${template} order by created_at`;
+  await sql.end();
+  return rows.map((r) => r.subject);
+}
+
+test("team adds times, an applicant books one right after applying, changes it, and the team cancels it", async ({ page, browser }) => {
+  const day = testDay();
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  await addTimes(page, day, "16:00", "17:00");
+  const section = page.getByRole("region", { name: dayLabel(day) });
+  await expect(section.getByText("Free")).toHaveCount(2);
+
+  const email = `booker.${Date.now()}@${DOMAIN}`;
+  const applicant = await applicantApplies(browser, email);
+  expect(await emailsTo(email, "booking.link")).toHaveLength(1);
+  await expectNoA11yViolations(applicant);
+
+  // Book 4:00 PM.
+  const mySection = applicant.getByRole("region", { name: dayLabel(day) });
+  await mySection.getByRole("button", { name: /^4:00 PM/ }).click();
+  await expect(applicant.getByText(`${dayLabel(day)}, 4:00–4:30 PM`)).toBeVisible();
+  await applicant.getByRole("button", { name: "Book this time" }).click();
+  await expect(applicant.getByRole("heading", { name: "Your interview is booked" })).toBeVisible();
+  await expect(applicant.getByText(`${dayLabel(day)}, 4:00–4:30 PM`)).toBeVisible();
+  await expectNoA11yViolations(applicant);
+  await expect.poll(() => emailsTo(email, "booking.confirmed")).toHaveLength(1);
+  await expect.poll(() => emailsTo(`admin@${DOMAIN}`, "booking.team").then((s) => s.filter((x) => x.includes("Robin Testperson")))).not.toHaveLength(0);
+
+  // The team sees it on the times page and on the request.
+  await page.goto("/admin/times");
+  await expect(section.getByText("Booked")).toHaveCount(1);
+  await section.getByRole("link", { name: "Robin T." }).first().click();
+  await expect(page.getByText(`${dayLabel(day)}, 4:00–4:30 PM`)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Join call" })).toBeVisible();
+
+  // The call link is there, but it isn't time yet.
+  const join = await applicant.getByRole("link", { name: "Join your interview" }).getAttribute("href");
+  await applicant.goto(join!);
+  await expect(applicant.getByRole("heading", { name: "Your interview starts at 4:00 PM" })).toBeVisible();
+  await applicant.goBack();
+
+  // Change to 4:30.
+  await applicant.getByRole("button", { name: "Change time" }).click();
+  await applicant.getByRole("region", { name: dayLabel(day) }).getByRole("button", { name: /^4:30 PM/ }).click();
+  await applicant.getByRole("button", { name: "Book this time" }).click();
+  await expect(applicant.getByText(`${dayLabel(day)}, 4:30–5:00 PM`)).toBeVisible();
+  await expect.poll(() => emailsTo(email, "booking.confirmed")).toHaveLength(2);
+
+  // The team cancels it: the applicant is asked to pick again.
+  await page.goto("/admin/times");
+  await section.getByRole("button", { name: "Cancel booking" }).click();
+  await section.getByRole("button", { name: "Yes, cancel it" }).click();
+  await expect(section.getByText("Booked")).toHaveCount(0);
+  await expect.poll(() => emailsTo(email, "booking.cancelled_by_team")).toHaveLength(1);
+  await applicant.reload();
+  await expect(applicant.getByRole("heading", { name: "Pick a time for your interview, Robin" })).toBeVisible();
+  await applicant.context().close();
+});
+
+test("an applicant can cancel their own time, and a wrong booking link is refused", async ({ page, browser }) => {
+  const day = new Date(testDay().getTime() + 24 * 60 * 60 * 1000);
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  await addTimes(page, day, "10:00", "10:30");
+  const applicant = await applicantApplies(browser, `canceller.${Date.now()}@${DOMAIN}`);
+  await applicant.getByRole("region", { name: dayLabel(day) }).getByRole("button", { name: /^10:00 AM/ }).click();
+  await applicant.getByRole("button", { name: "Book this time" }).click();
+  await expect(applicant.getByRole("heading", { name: "Your interview is booked" })).toBeVisible();
+  await applicant.getByRole("button", { name: "Cancel" }).click();
+  await applicant.getByRole("button", { name: "Yes, cancel my interview" }).click();
+  await expect(applicant.getByRole("heading", { name: "Pick a time for your interview, Robin" })).toBeVisible();
+
+  await applicant.setViewportSize({ width: 375, height: 740 });
+  expect(await applicant.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
+  await applicant.goto("/book/00000000-0000-4000-8000-000000000000/not-the-right-key-at-all-123456");
+  await expect(applicant.getByRole("heading", { name: "This booking link doesn't work." })).toBeVisible();
+  await applicant.context().close();
+});
+
+test("an older request gets a booking link from the team", async ({ page }) => {
+  await setAdminPassword(ADMIN_PASSWORD);
+  const id = await seedRequest(`Old${Date.now() % 100000}`);
+  const sql = adminSql();
+  const [{ email }] = await sql<[{ email: string }]>`select email from hub.open_requests where id = ${id}`;
+  await sql.end();
+  await signInAdmin(page);
+  await page.goto(`/admin/requests/${id}`);
+  await expect(page.getByText("This request is from before booking")).toBeVisible();
+  await page.getByRole("button", { name: "Send booking link" }).click();
+  await expect(page.getByText(`Booking link emailed to ${email}.`)).toBeVisible();
+  expect(await emailsTo(email, "booking.link")).toHaveLength(1);
+  await expectNoA11yViolations(page);
+});
