@@ -8,8 +8,11 @@ export interface Rendered {
   text: string;
 }
 
-export function verificationCode(code: string, purpose: "sign_in" | "sign_up" | "password_reset" | "step_up", ttlSeconds: number): Rendered {
-  const what = { sign_in: "sign in", sign_up: "finish creating your account", password_reset: "reset your password", step_up: "confirm this request" }[purpose];
+export function verificationCode(code: string, purpose: "sign_in" | "sign_up" | "password_reset" | "step_up" | "admin_setup", ttlSeconds: number): Rendered {
+  const what = {
+    sign_in: "sign in", sign_up: "finish creating your account", password_reset: "reset your password", step_up: "confirm this request",
+    admin_setup: "choose the /admin password for the Interview Hub",
+  }[purpose];
   const lasts = ttlSeconds < 120 ? `${ttlSeconds} seconds` : `${Math.round(ttlSeconds / 60)} minutes`;
   return {
     subject: `Your Sprout2STEM verification code: ${code}`,

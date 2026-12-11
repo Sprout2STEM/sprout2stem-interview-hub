@@ -27,6 +27,8 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(465),
   SMTP_SECURE: z.string().optional().transform((v) => v !== "false"),
   SMTP_USER: z.string().optional(),
+  // Where /admin password setup and reset codes go. Defaults to SMTP_USER (the Sprout2STEM Gmail).
+  ADMIN_EMAIL: z.string().email().optional().or(z.literal("").transform(() => undefined)),
   SMTP_PASSWORD: z.string().optional(),
   EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).max(100).default(90),
   EMAIL_MONTHLY_LIMIT: z.coerce.number().int().min(0).max(3000).default(2700),

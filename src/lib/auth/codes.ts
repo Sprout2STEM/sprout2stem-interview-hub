@@ -8,10 +8,10 @@ import { sendEmail } from "@/lib/email/provider";
 import { verificationCode } from "@/lib/email/templates";
 import { allow } from "./rate-limit";
 
-export type CodePurpose = "sign_in" | "sign_up" | "password_reset" | "step_up";
+export type CodePurpose = "sign_in" | "sign_up" | "password_reset" | "step_up" | "admin_setup";
 
-/** Sign-in, sign-up and password-reset codes last one minute; the account-deletion check, ten. */
-export const CODE_TTL_SECONDS: Record<CodePurpose, number> = { sign_in: 60, sign_up: 60, password_reset: 60, step_up: 600 };
+/** Sign-in, sign-up and password-reset codes last one minute; the account-deletion check and the /admin password code, ten. */
+export const CODE_TTL_SECONDS: Record<CodePurpose, number> = { sign_in: 60, sign_up: 60, password_reset: 60, step_up: 600, admin_setup: 600 };
 export const MAX_ATTEMPTS = 5;
 
 export type RequestCodeResult =

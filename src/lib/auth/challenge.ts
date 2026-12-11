@@ -4,7 +4,7 @@ import { config } from "@/lib/config";
 import { hmac, randomToken } from "@/lib/crypto";
 import { authSql } from "@/lib/db/context";
 
-export type ChallengePurpose = "sign_in" | "sign_up" | "password_reset";
+export type ChallengePurpose = "sign_in" | "sign_up" | "password_reset" | "admin_setup";
 
 export interface Challenge {
   id: string;
