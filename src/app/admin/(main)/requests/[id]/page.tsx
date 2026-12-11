@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteRequestAction, setHandledAction } from "../../actions";
 import { DeleteRequestButton } from "../../forms";
+import { startCallAction } from "@/app/admin/calls/actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Badge, KeyValue, Panel } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -75,6 +76,10 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       </Panel>
 
       <div className="flex flex-wrap items-center gap-4">
+        <form action={startCallAction}>
+          <input type="hidden" name="request" value={r.id} />
+          <SubmitButton pendingLabel="Opening the call…">Start interview call</SubmitButton>
+        </form>
         <form action={setHandledAction}>
           <input type="hidden" name="id" value={r.id} />
           <input type="hidden" name="handled" value={r.handled_at ? "false" : "true"} />

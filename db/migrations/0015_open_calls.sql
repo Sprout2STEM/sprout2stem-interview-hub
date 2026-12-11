@@ -131,6 +131,15 @@ begin
 end;
 $$;
 
+/** For the applicant's link page: their own name and the call's status. Nothing for a wrong link. */
+create function hub.call_invite_info(p_call uuid, p_invite_hash text) returns table (name text, status text)
+language sql stable security definer set search_path = pg_catalog, hub, pg_temp
+as $$
+  select left(r.first_name || ' ' || left(r.last_name, 1) || '.', 80), c.status
+    from hub.open_calls c join hub.open_requests r on r.id = c.request_id
+   where c.id = p_call and c.chapter_id = hub.chapter() and c.invite_hash = p_invite_hash
+$$;
+
 create function hub.applicant_ask_to_join(p_call uuid, p_invite_hash text, p_secret_hash text) returns table (person uuid, name text)
 language plpgsql security definer set search_path = pg_catalog, hub, pg_temp
 as $$
@@ -300,13 +309,13 @@ $$;
 revoke execute on function
   hub.call_person(uuid, uuid, text), hub.call_admitted_count(uuid),
   hub.admin_start_call(text, uuid, uuid, text, text), hub.admin_join_call(text, uuid, text, text),
-  hub.applicant_ask_to_join(uuid, text, text), hub.admin_admit(text, uuid, uuid, boolean), hub.admin_end_call(text, uuid),
+  hub.call_invite_info(uuid, text), hub.applicant_ask_to_join(uuid, text, text), hub.admin_admit(text, uuid, uuid, boolean), hub.admin_end_call(text, uuid),
   hub.admin_set_backup(text, uuid, text), hub.admin_call_info(text, uuid), hub.call_me(uuid, uuid, text),
   hub.call_send(uuid, uuid, text, uuid, text, jsonb), hub.call_fetch(uuid, uuid, text, bigint), hub.prune_call_signals()
 from public;
 grant execute on function
   hub.admin_start_call(text, uuid, uuid, text, text), hub.admin_join_call(text, uuid, text, text),
-  hub.applicant_ask_to_join(uuid, text, text), hub.admin_admit(text, uuid, uuid, boolean), hub.admin_end_call(text, uuid),
+  hub.call_invite_info(uuid, text), hub.applicant_ask_to_join(uuid, text, text), hub.admin_admit(text, uuid, uuid, boolean), hub.admin_end_call(text, uuid),
   hub.admin_set_backup(text, uuid, text), hub.admin_call_info(text, uuid), hub.call_me(uuid, uuid, text),
   hub.call_send(uuid, uuid, text, uuid, text, jsonb), hub.call_fetch(uuid, uuid, text, bigint)
 to hub_applicant_rt;

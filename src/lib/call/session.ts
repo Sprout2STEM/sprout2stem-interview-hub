@@ -7,9 +7,20 @@ const ICE: RTCConfiguration = { iceServers: [{ urls: ["stun:stun.l.google.com:19
 
 type Kind = "join" | "offer" | "answer" | "candidate" | "leave" | "media" | "admitted" | "denied" | "ended";
 interface Signal { id: number; from_person: string | null; kind: Kind; payload: Record<string, unknown> }
-interface Peer { pc: RTCPeerConnection; stream: MediaStream | null; pending: RTCIceCandidateInit[]; offered: boolean; audio: boolean; video: boolean }
+interface Peer { pc: RTCPeerConnection; stream: MediaStream | null; pending: RTCIceCandidateInit[]; offered: boolean; audio: boolean; video: boolean; screen: boolean }
 
-export interface RemoteTile { id: string; name: string; stream: MediaStream | null; audio: boolean; video: boolean; connecting: boolean }
+export interface RemoteTile {
+  id: string;
+  name: string;
+  stream: MediaStream | null;
+  audio: boolean;
+  video: boolean;
+  /** They are presenting their screen (shown whole, not cropped). */
+  screen: boolean;
+  connecting: boolean;
+  /** Still not connected after 20 seconds: time to offer the backup link. */
+  stuck: boolean;
+}
 export interface CallPerson { id: string; name: string; kind: "team" | "applicant"; state: "waiting" | "admitted" }
 export interface CallMeta { state: string; kind: string; status: string; backup: string | null; people: CallPerson[] }
 export type GoneReason = "ended" | "denied" | "removed";
@@ -26,18 +37,37 @@ export interface CallSessionOptions {
   onGone: (reason: GoneReason) => void;
 }
 
+const STUCK_AFTER_MS = 20_000;
+const MAX_RETRIES = 5;
+
+/** A tiny black picture sent when there is no camera, so a screen can be shared later without reconnecting. */
+function blankVideoTrack(): MediaStreamTrack | null {
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = 16;
+  canvas.getContext("2d")?.fillRect(0, 0, 16, 16);
+  return canvas.captureStream(1).getVideoTracks()[0] ?? null;
+}
+
 export class CallSession {
   private peers = new Map<string, Peer>();
+  private waitingSince = new Map<string, number>();
+  private retries = new Map<string, number>();
+  /** Messages go out one at a time, so they arrive in the order they were made. */
+  private outbox: Promise<void> = Promise.resolve();
+  /** The shared screen while presenting; otherwise the camera (or a blank picture) is sent. */
+  private screenTrack: MediaStreamTrack | null = null;
+  private readonly cameraTrack: MediaStreamTrack | null;
   private names = new Map<string, string>();
   private lastId = 0;
   private timer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
   private joined = false;
   private readonly startedAt = Date.now();
-  private media: { audio: boolean; video: boolean };
+  private media: { audio: boolean; video: boolean; screen: boolean };
 
   constructor(private readonly o: CallSessionOptions) {
-    this.media = { audio: o.audio, video: o.video };
+    this.media = { audio: o.audio, video: o.video, screen: false };
+    this.cameraTrack = o.local.getVideoTracks()[0] ?? blankVideoTrack();
   }
 
   private get url() {
@@ -69,24 +99,34 @@ export class CallSession {
 
   /** Turns this person's microphone or camera on or off, and tells the others so their tile shows it. */
   setMedia(audio: boolean, video: boolean) {
-    this.media = { audio, video };
+    const screen = this.screenTrack !== null;
+    this.media = { audio, video: video || screen, screen };
     for (const t of this.o.local.getAudioTracks()) t.enabled = audio;
     for (const t of this.o.local.getVideoTracks()) t.enabled = video;
     if (this.joined) void this.post({ kind: "media", payload: this.media });
   }
 
-  /** Swaps what everyone sees (camera ↔ shared screen) without reconnecting. */
-  async replaceVideo(track: MediaStreamTrack | null) {
+  /** Shows everyone this screen instead of the camera, or (null) goes back to the camera. No reconnecting. */
+  async present(screen: MediaStreamTrack | null) {
+    this.screenTrack = screen;
+    const outgoing = screen ?? this.cameraTrack;
     for (const peer of this.peers.values()) {
-      const video = peer.pc.getTransceivers().find((t) => t.receiver.track.kind === "video");
-      await video?.sender.replaceTrack(track).catch(() => {});
+      const sender = peer.pc.getSenders().find((x) => x.track?.kind === "video");
+      await sender?.replaceTrack(outgoing).catch(() => {});
     }
   }
 
-  private async post(body: { kind: Kind; to?: string; payload?: unknown }) {
-    const res = await fetch(this.url, { method: "POST", headers: this.headers, body: JSON.stringify(body) });
-    if (res.status === 410 && !this.stopped) this.gone("ended");
-    else if (res.status === 403 && !this.stopped && this.joined) this.gone("removed");
+  private post(body: { kind: Kind; to?: string; payload?: unknown }): Promise<void> {
+    this.outbox = this.outbox.then(async () => {
+      try {
+        const res = await fetch(this.url, { method: "POST", headers: this.headers, body: JSON.stringify(body), keepalive: body.kind === "leave" });
+        if (res.status === 410) this.gone("ended");
+        else if (res.status === 403 && this.joined) this.gone("removed");
+      } catch {
+        // A network blip: a lost setup message shows up as a failed connection, which is retried.
+      }
+    });
+    return this.outbox;
   }
 
   private gone(reason: GoneReason) {
@@ -180,6 +220,7 @@ export class CallSession {
       const peer = this.peers.get(from) ?? this.create(from);
       peer.audio = s.payload.audio !== false;
       peer.video = s.payload.video !== false;
+      peer.screen = s.payload.screen === true;
     } else if (s.kind === "leave") {
       this.close(from);
     }
@@ -188,32 +229,50 @@ export class CallSession {
 
   private create(id: string): Peer {
     const pc = new RTCPeerConnection(ICE);
-    const peer: Peer = { pc, stream: null, pending: [], offered: false, audio: true, video: true };
-    for (const track of this.o.local.getTracks()) pc.addTrack(track, this.o.local);
-    // Always offer to receive audio and video, even when this browser has no camera or microphone.
-    if (this.o.local.getAudioTracks().length === 0) pc.addTransceiver("audio", { direction: "recvonly" });
-    if (this.o.local.getVideoTracks().length === 0) pc.addTransceiver("video", { direction: "sendrecv" });
+    const peer: Peer = { pc, stream: null, pending: [], offered: false, audio: true, video: true, screen: false };
+    if (!this.waitingSince.has(id)) this.waitingSince.set(id, Date.now());
+    const mic = this.o.local.getAudioTracks()[0];
+    if (mic) pc.addTrack(mic, this.o.local);
+    else pc.addTransceiver("audio", { direction: "recvonly" }); // no microphone: still hear the others
+    const picture = this.screenTrack ?? this.cameraTrack;
+    if (picture) pc.addTrack(picture, this.o.local);
     pc.ontrack = (e) => {
-      peer.stream = e.streams[0] ?? new MediaStream([e.track]);
-      if (!e.streams[0]) peer.stream.addTrack(e.track);
+      // One stream per person, whatever order their sound and picture arrive in.
+      const earlier = peer.stream?.getTracks().filter((t) => t !== e.track) ?? [];
+      peer.stream = new MediaStream([...earlier, e.track]);
       this.emit();
     };
     pc.onicecandidate = (e) => {
       if (e.candidate) void this.post({ kind: "candidate", to: id, payload: e.candidate.toJSON() });
     };
     pc.onconnectionstatechange = () => {
+      if (pc.connectionState === "connected") {
+        this.waitingSince.delete(id);
+        this.retries.delete(id);
+      } else if (pc.connectionState === "failed" && this.peers.get(id) === peer) {
+        this.reconnect(id);
+      }
       this.emit();
-      if (pc.connectionState === "failed" && this.o.person < id) void this.offer(id, true);
     };
     this.peers.set(id, peer);
     return peer;
   }
 
-  private async offer(id: string, restart = false) {
+  /** The connection dropped: start over with that person, a few times at most. */
+  private reconnect(id: string) {
+    const tries = (this.retries.get(id) ?? 0) + 1;
+    this.retries.set(id, tries);
+    if (tries > MAX_RETRIES || this.stopped) return;
+    this.close(id);
+    this.create(id);
+    void this.post({ kind: "join", to: id });
+  }
+
+  private async offer(id: string) {
     const peer = this.peers.get(id);
     if (!peer || this.stopped) return;
     peer.offered = true;
-    await peer.pc.setLocalDescription(await peer.pc.createOffer({ iceRestart: restart }));
+    await peer.pc.setLocalDescription(await peer.pc.createOffer());
     void this.post({ kind: "offer", to: id, payload: peer.pc.localDescription!.toJSON() });
   }
 
@@ -224,8 +283,9 @@ export class CallSession {
   private close(id: string) {
     const peer = this.peers.get(id);
     if (!peer) return;
-    peer.pc.close();
     this.peers.delete(id);
+    peer.pc.onconnectionstatechange = peer.pc.onicecandidate = peer.pc.ontrack = null;
+    peer.pc.close();
   }
 
   private emit() {
@@ -236,7 +296,9 @@ export class CallSession {
         stream: p.stream,
         audio: p.audio,
         video: p.video,
+        screen: p.screen,
         connecting: p.pc.connectionState !== "connected",
+        stuck: p.pc.connectionState !== "connected" && Date.now() - (this.waitingSince.get(id) ?? Date.now()) > STUCK_AFTER_MS,
       })),
     );
   }

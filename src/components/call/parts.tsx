@@ -97,8 +97,10 @@ function useSpeaking(stream: MediaStream | null, enabled: boolean): boolean {
 }
 
 /** One person's tile: their video, or a coloured circle with their initial, and their name at the bottom left. */
-export function VideoTile({ name, stream, self, mirrored, audio, video, connecting, big }: {
-  name: string; stream: MediaStream | null; self?: boolean; mirrored?: boolean; audio: boolean; video: boolean; connecting?: boolean; big?: boolean;
+export function VideoTile({ name, stream, self, mirrored, audio, video, screen, connecting, big }: {
+  name: string; stream: MediaStream | null; self?: boolean; mirrored?: boolean; audio: boolean; video: boolean;
+  /** A shared screen: shown whole instead of cropped to fill the tile. */
+  screen?: boolean; connecting?: boolean; big?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const speaking = useSpeaking(stream, audio);
@@ -109,7 +111,7 @@ export function VideoTile({ name, stream, self, mirrored, audio, video, connecti
   return (
     <figure className={`relative h-full min-h-0 w-full overflow-hidden rounded-xl bg-[#3c4043] transition-shadow ${speaking ? "ring-[3px] ring-[#8ab4f8]" : ""}`}>
       {/* Your own tile is always silent here, so you don't hear yourself. */}
-      <video ref={ref} autoPlay playsInline muted={self} className={`absolute inset-0 h-full w-full object-cover ${mirrored ? "-scale-x-100" : ""} ${showVideo ? "" : "invisible"}`} />
+      <video ref={ref} autoPlay playsInline muted={self} className={`absolute inset-0 h-full w-full ${screen ? "object-contain" : "object-cover"} ${mirrored ? "-scale-x-100" : ""} ${showVideo ? "" : "invisible"}`} />
       {!showVideo && (
         <div className="absolute inset-0 flex items-center justify-center">
           <span className={`flex items-center justify-center rounded-full font-medium text-white ${circleColour(name)} ${big ? "size-28 text-5xl" : "size-20 text-3xl"}`} aria-hidden="true">

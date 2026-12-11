@@ -30,17 +30,6 @@ export function PreJoin({
   const handedOver = useRef(false);
 
   useEffect(() => {
-    if (askName) {
-      try {
-        const saved = localStorage.getItem("hub-call-name");
-        if (saved) setName(saved);
-      } catch {
-        /* storage unavailable */
-      }
-    }
-  }, [askName]);
-
-  useEffect(() => {
     let cancelled = false;
     let got: MediaStream | null = null;
     (async () => {
@@ -57,6 +46,15 @@ export function PreJoin({
         got?.getTracks().forEach((t) => t.stop());
         return;
       }
+      if (askName) {
+        try {
+          // The name this browser used last time, unless one is being typed already.
+          const saved = localStorage.getItem("hub-call-name");
+          if (saved) setName((n) => n || saved);
+        } catch {
+          /* storage unavailable */
+        }
+      }
       const s = got ?? new MediaStream();
       if (s.getVideoTracks().length === 0) setVideo(false);
       if (s.getAudioTracks().length === 0) setAudio(false);
@@ -70,7 +68,7 @@ export function PreJoin({
       // The tracks go on into the call; stop them only if we never got there.
       if (!handedOver.current) got?.getTracks().forEach((t) => t.stop());
     };
-  }, []);
+  }, [askName]);
 
   useEffect(() => {
     stream?.getAudioTracks().forEach((t) => (t.enabled = audio));
