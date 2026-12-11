@@ -2,7 +2,19 @@
 
 For whoever looks after the Interview Hub next: an officer, the next technical lead, or the adult adviser. Read this first, then the documents it points to.
 
-## Where things stand (2026-12-06)
+## Since 2026-12-11: no accounts, one form, one admin password
+
+On the owner's decision (sign-in kept failing), the site no longer has accounts. Design: [docs/superpowers/specs/2026-12-11-open-interview-requests-design.md](superpowers/specs/2026-12-11-open-interview-requests-design.md).
+
+- **Applicants** go to `/apply`: an age question (under 13 is turned away and nothing is stored), then one form with their details, the department, when they're free, the shared questions and that department's questions from the open round's published application form. They get a reference (S2S-####) on screen. Nothing is emailed to them.
+- **Every request is emailed** to the Sprout2STEM Gmail (`ADMIN_EMAIL`, else `SMTP_USER`) and to the team notification addresses, with every answer.
+- **The team reads requests at `/admin`** with one shared password. The first visit emails a setup code to the Sprout2STEM Gmail; then the password is chosen. It is saved (scrypt hash) in `hub_auth.admin_password` and stays until changed (Settings, or "Forgot the password?", which emails a code to the same Gmail). A browser stays signed in for 30 days. `/admin` lists requests (New / All), shows each one, marks it handled, and deletes it.
+- **Removed from the site:** sign-in, sign-up, forgot password, the applicant portal and the whole staff hub (`/hub`), with redirects from the old addresses. The database still holds everything from before (accounts, applications, interviews, scorecards); nothing was deleted. Migration `0014_open_requests.sql` adds the new tables and functions.
+- **Still to do:** the privacy notices still describe accounts; update their wording with the adult adviser.
+
+The sections below describe the Hub before this change. Read them for the database, email, backups and jobs, which work as before.
+
+## Where things stood (2026-12-06)
 
 - The whole recruitment flow is built and tested locally with **synthetic data**: applications, screening, scheduling, interviews with the two-interviewer waiting room, independent scorecards, deliberation, decisions and offers, notifications, reports, organization admin, privacy requests and encrypted backups.
 - **Live site: https://sprout2stem-interview-hub.vercel.app**, on the team's Vercel Hobby plan with a free Neon database the owner created. No payment method was added anywhere; total cost so far $0. **The demonstration data was removed on 2026-12-06** (`npm run demo:remove`). Only the two real admin accounts remain, plus the organization's setup: privacy notices, the question bank, and the "Spring 2027 recruitment" round as an unapproved draft. The departments are Sprout2STEM's real ones (Computer Science, Science, Math, Marketing; set 2026-12-06). Each has its own interview kit, rubric and department question, and they appear in application form version 2. The President or coordinator can add, rename, remove and restore departments under Cycles and settings → Departments. The banner says it isn't open to real applicants yet; it disappears when the President switches to real data after the adviser's approval (runbook → "Opening to real applicants"). Sign-in is email + password, then a 1-minute emailed code. The admin account (the organization's own Gmail; roles Super Admin and coordinator since 2026-12-06, so it can use every admin page: interview requests, applicants, cycles, the application form, departments and organization settings) and the President account use the owners' real addresses: they set a password with "Forgot your password?", and the live site does not ask for an authenticator (two-step sign-in was switched off on the owner's decision; see SECURITY.md). Copy everything in `.local/` (`hosted-secrets.env`, the backup private key, the authenticator QR codes and recovery codes) into the password manager.

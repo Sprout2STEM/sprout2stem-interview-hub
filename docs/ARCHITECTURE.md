@@ -18,12 +18,17 @@ The Sprout2STEM Interview Hub is one Next.js application backed by one PostgreSQ
 
 | Area | Path | Who |
 |---|---|---|
-| Public | `/`, `/apply` and `/apply/continue` (application password), `/start` (age screen), `/start/not-eligible`, `/sign-in`, `/privacy`, `/guardian/[token]` | Anyone |
-| Applicant portal | `/portal`, `/portal/welcome` (profile), `/portal/application`, `/portal/interview` (booking, device check, waiting room), `/portal/decision`, `/portal/notifications`, `/portal/account` | Signed-in applicants |
-| Staff hub | `/hub`, `/hub/access` (application passwords), `/hub/responses` (answers by department), `/hub/meetings`, `/hub/interviews/[id]` (answers, kit, scorecard, notes, room), `/hub/scheduling`, `/hub/applicants`, `/hub/deliberation`, `/hub/decisions`, `/hub/analytics`, `/hub/cycles`, `/hub/materials`, `/hub/organization/*`, `/hub/security` | Staff, by role |
-| API | `/api/health`, `/api/applicant/answers` (autosave), `/api/room/[id]` (presence), `/api/internal/tick` (job runner, bearer secret) | As named |
+| Public | `/`, `/apply` (age question, then the request form), `/apply/not-eligible`, `/apply/thanks`, `/privacy` | Anyone |
+| Admin | `/admin` (first-time setup, sign-in, or the request list), `/admin/forgot`, `/admin/requests/[id]`, `/admin/settings` | Whoever has the admin password |
+| API | `/api/health`, `/api/internal/tick` (job runner, bearer secret) | As named |
 
-Applicant code may not import staff data access. ESLint enforces this (`eslint.config.mjs`).
+Since 2026-12-11 there are no accounts. The old addresses (`/sign-in`, `/sign-up`, `/forgot-password`, `/start`, `/portal/*`, `/guardian/*`) redirect to `/apply`, and `/hub/*` to `/admin` (`next.config.ts`).
+
+**Open requests.** `/apply` runs as `hub_applicant_rt` with no identity (like the other public pages). `hub.submit_open_request` re-checks every field and answer against the open round's published form, stores the label of each question with its answer, and ignores a second copy of the same form (`submission_key`). The action then queues one email per team address (the `ADMIN_EMAIL`/`SMTP_USER` Gmail plus `notification_emails`) and sends it right after the response.
+
+**Admin.** The password's scrypt hash is in `hub_auth.admin_password` (one row) and sessions in `hub_auth.admin_sessions` (token hash only; 30 days; cookie `__Host-hub_admin`). `hub.admin_list_requests`, `hub.admin_get_request`, `hub.admin_set_handled` and `hub.admin_delete_request` take the session's token hash and refuse unless it is a live session, so the database itself refuses a request without a signed-in admin. Setting or resetting the password needs a code emailed to the Sprout2STEM Gmail (code purpose `admin_setup`, 10 minutes).
+
+The rest of this document describes the database and workflows from before 2026-12-11. The tables, roles and functions are all still in the database.
 
 ## How a request reaches the data
 

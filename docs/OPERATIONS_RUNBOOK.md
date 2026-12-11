@@ -123,7 +123,14 @@ Technical notes: the restore loads tables with `session_replication_role = repli
 - **`TOMBSTONE_PEPPER` can't be rotated.** Tombstones are one-way hashes of accounts that no longer exist, so they can't be recomputed. A leaked pepper only lets someone check whether a specific account ID they already know was deleted. Keep it in two places.
 - **When a key holder leaves:** change passwords they knew, rotate the database passwords and session pepper, generate a new backup key pair, and keep the old private key until the old backups expire.
 
-## Staff access
+## The /admin password (since 2026-12-11)
+
+- **First time:** open `/admin`, click **Email me a setup code**, open the Sprout2STEM Gmail, type the code (it lasts 10 minutes), then choose the password twice. Tick **Show passwords** to check it before saving. That browser is signed in for 30 days.
+- **Forgot it:** on `/admin`, click **Forgot the password?** and do the same. Every browser that used the old password is signed out.
+- **Change it** (for example when someone leaves the team): `/admin` → **Settings** → current password, then the new one twice. Other browsers are signed out; yours stays signed in.
+- **Codes don't arrive:** codes go to `ADMIN_EMAIL` (else `SMTP_USER`). If the Gmail's own password was changed, Google cancels the app password and nothing sends: see "Email" below.
+
+## Staff access (before 2026-12-11; the staff hub is no longer on the site)
 
 - **New staff:** Organization → Members and roles → invite (email plus role, and a department for leads and interviewers). They sign in, accept the confidentiality agreement, and leaders set up the authenticator.
 - **Lost authenticator:** the person uses a recovery code. If those are lost too, the President (or a Super Admin) confirms who they are by a channel other than email, then uses **Reset authenticator** on Members and roles. That removes the authenticator, signs the person out everywhere, and logs the reset. They set up a new one at their next sign-in. Nobody can reset their own, so a President who loses theirs needs a Super Admin; give a second trusted officer the Super Admin role for this.
