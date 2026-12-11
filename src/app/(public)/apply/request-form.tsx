@@ -75,6 +75,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
       <p className="text-ink-2">No account needed. The team reads every request and replies by email.</p>
       <input type="hidden" name="age" value={age} />
       <input type="hidden" name="submission" value={submission} />
+      <input type="hidden" name="form_version" value={form.formVersionId} />
       <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
         <label htmlFor="website">Leave this empty</label>
         <input id="website" name="website" type="text" tabIndex={-1} autoComplete="off" defaultValue="" />

@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DOMAIN, clearAuthenticator, signIn, signInStaffWithMfa } from "./helpers";
+import { ADMIN_PASSWORD, seedRequest, setAdminPassword, signInAdmin } from "./helpers";
 
 // Record every CSP violation the browser reports, from the first byte of each page.
 test.beforeEach(async ({ page }) => {
@@ -22,7 +22,7 @@ async function expectNoViolations(page: Page) {
 
 test("every page gets a strict policy with a fresh nonce", async ({ page }) => {
   const first = await page.goto("/");
-  const second = await page.goto("/sign-in");
+  const second = await page.goto("/apply");
   const a = first!.headers()["content-security-policy"] ?? "";
   const b = second!.headers()["content-security-policy"] ?? "";
   expect(a).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
@@ -39,7 +39,7 @@ test("every page gets a strict policy with a fresh nonce", async ({ page }) => {
 });
 
 test("injected markup can't run script (the usual cross-site scripting route)", async ({ page }) => {
-  await page.goto("/sign-in");
+  await page.goto("/apply");
   const ran = await page.evaluate(async () => {
     const w = window as unknown as { __pwned?: boolean };
     w.__pwned = false;
@@ -54,32 +54,25 @@ test("injected markup can't run script (the usual cross-site scripting route)", 
   expect(reported.some((v) => v.startsWith("script-src"))).toBe(true);
 });
 
-test("public and applicant pages work with no policy violations", async ({ page }) => {
-  for (const path of ["/", "/start", "/sign-in", "/privacy"]) {
+test("public pages and the request form work with no policy violations", async ({ page }) => {
+  for (const path of ["/", "/apply", "/apply/thanks?ref=S2S-0001", "/privacy"]) {
     await page.goto(path);
     await expectNoViolations(page);
   }
-  await signIn(page, `casey@${DOMAIN}`);
-  for (const path of ["/portal", "/portal/application", "/portal/interview", "/portal/interview/check", "/portal/decision", "/portal/account"]) {
-    await page.goto(path);
-    await expectNoViolations(page);
-  }
-});
-
-test("staff pages work with no policy violations, including the usage bars", async ({ page }) => {
-  await signInStaffWithMfa(page, `priya@${DOMAIN}`);
-  for (const path of ["/hub", "/hub/applicants", "/hub/deliberation", "/hub/decisions", "/hub/analytics", "/hub/cycles", "/hub/materials",
-    "/hub/organization/members", "/hub/organization/health", "/hub/organization/settings", "/hub/security/setup"]) {
-    await page.goto(path);
-    await expectNoViolations(page);
-  }
-});
-
-test("the authenticator QR code renders with no policy violations", async ({ page }) => {
-  await clearAuthenticator(`ethan@${DOMAIN}`);
-  await signIn(page, `ethan@${DOMAIN}`);
-  await page.goto("/hub/security/setup");
-  await page.getByRole("button", { name: "Start setup" }).click();
-  await expect(page.getByRole("img", { name: "QR code for your authenticator app" }).locator("svg")).toBeVisible();
+  await page.goto("/apply");
+  await page.getByLabel("18 or older").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Department").selectOption({ index: 1 });
+  await expect(page.getByRole("heading", { name: "Your answers" })).toBeVisible();
   await expectNoViolations(page);
+});
+
+test("admin pages work with no policy violations", async ({ page }) => {
+  await setAdminPassword(ADMIN_PASSWORD);
+  const id = await seedRequest("Jordan");
+  await signInAdmin(page);
+  for (const path of ["/admin", "/admin?show=all", `/admin/requests/${id}`, "/admin/settings"]) {
+    await page.goto(path);
+    await expectNoViolations(page);
+  }
 });

@@ -8,7 +8,7 @@ import { panelPromise, panelWords } from "@/lib/panel";
 export const dynamic = "force-dynamic";
 
 export default async function LandingPage() {
-  const { chapter, cycles, tracks, support, invitesRequired } = await getPublicData();
+  const { chapter, cycles, tracks, support } = await getPublicData();
   const cycle = openCycle(cycles) ?? cycles.find((c) => c.status !== "archived");
   const isOpen = !!openCycle(cycles);
   const tz = chapter.timezone;
@@ -34,26 +34,19 @@ export default async function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             {isOpen ? (
-              <LinkButton href={invitesRequired ? "/apply" : "/start"} className="px-6 text-base">
-                {invitesRequired ? "I have an application password" : "Start your application"}
+              <LinkButton href="/apply" className="px-6 text-base">
+                Request an interview
               </LinkButton>
             ) : (
               <p className="rounded-[var(--radius-panel)] border border-line bg-surface px-4 py-3 text-ink-2">
-                Applications aren&apos;t open right now.
+                Interview requests aren&apos;t open right now.
                 {cycle?.opens_at && <> The next round opens {formatDate(cycle.opens_at, tz)}.</>}
               </p>
             )}
-            <LinkButton href="/sign-in" variant="secondary">
-              Continue an application
-            </LinkButton>
           </div>
-          {isOpen && invitesRequired && (
-            <p className="mt-3 max-w-xl text-ink-2">
-              To apply, ask the Sprout2STEM team for an application password for the department you want to join.
-            </p>
-          )}
+          {isOpen && <p className="mt-3 max-w-xl text-ink-2">No account needed: fill in one form and the team will email you.</p>}
           {isOpen && cycle?.closes_at && (
-            <p className="mt-3 text-sm text-ink-3">Applications close {formatDate(cycle.closes_at, tz)}.</p>
+            <p className="mt-3 text-sm text-ink-3">Requests close {formatDate(cycle.closes_at, tz)}.</p>
           )}
         </section>
 
@@ -65,13 +58,13 @@ export default async function LandingPage() {
                 label="Recruitment timeline"
                 steps={[
                   {
-                    title: "Apply",
-                    detail: <>Create an account, tell us about yourself and apply to the departments you&apos;d like to join.{cycle.closes_at && <> Closes {formatDate(cycle.closes_at, tz)}.</>}</>,
+                    title: "Request an interview",
+                    detail: <>Fill in one form: about you, the department you&apos;d like to join, its questions, and when you&apos;re free.{cycle.closes_at && <> Closes {formatDate(cycle.closes_at, tz)}.</>}</>,
                     state: stepState(cycle.opens_at, cycle.closes_at),
                   },
                   {
-                    title: "Request an interview",
-                    detail: <>After you submit, tell us when you&apos;re free. We&apos;ll email you to choose a time.</>,
+                    title: "We email you",
+                    detail: <>The team reads every request and replies by email to arrange a time.</>,
                     state: stepState(cycle.opens_at, cycle.interviews_end),
                   },
                   {
@@ -118,8 +111,8 @@ export default async function LandingPage() {
         <div>
           <h2 className="text-xl">Your information</h2>
           <p className="mt-3 text-ink-2">
-            We collect only what we need to review your application. Interviewers&apos; notes and scores are never shown to applicants or
-            shared outside the recruitment team. You can withdraw or ask us to delete your data at any time.
+            We collect only what we need to arrange your interview. Your request is seen only by the recruitment team. You can ask us to
+            delete it at any time.
           </p>
           <p className="mt-2">
             <a href="/privacy">Read the privacy notice</a>

@@ -18,6 +18,15 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Accounts were removed on 2026-12-11: old links go to the open request form or the admin page.
+  // Temporary (307) so the old paths could be reused one day.
+  async redirects() {
+    const toApply = ["/sign-in", "/sign-up", "/forgot-password", "/start/:path*", "/apply/continue", "/portal/:path*", "/guardian/:path*"];
+    return [
+      ...toApply.map((source) => ({ source, destination: "/apply", permanent: false })),
+      { source: "/hub/:path*", destination: "/admin", permanent: false },
+    ];
+  },
 };
 
 export default nextConfig;

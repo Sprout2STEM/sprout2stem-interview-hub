@@ -14,6 +14,18 @@ export type CodePurpose = "sign_in" | "sign_up" | "password_reset" | "step_up" |
 export const CODE_TTL_SECONDS: Record<CodePurpose, number> = { sign_in: 60, sign_up: 60, password_reset: 60, step_up: 600, admin_setup: 600 };
 export const MAX_ATTEMPTS = 5;
 
+export const codeErrors = {
+  invalid: "That code isn't right. Check the newest email and try again.",
+  expired: "That code has expired. Choose \"Resend verification code\" to get a new one.",
+  locked: "Too many wrong attempts. Choose \"Resend verification code\" to get a new one.",
+} as const;
+
+export const sendErrors = {
+  rate_limited: "Too many codes were requested. Wait a few minutes and try again.",
+  email_unavailable: "We couldn't send the email right now. Try again in a minute, or contact the recruitment team if it keeps happening.",
+  budget_exhausted: "Verification emails are paused for today because the Hub reached its free sending limit. Try again tomorrow.",
+} as const;
+
 export type RequestCodeResult =
   | { ok: true; devCode?: string; expiresAt: number }
   | { ok: false; reason: "rate_limited" | "email_unavailable" | "budget_exhausted" };

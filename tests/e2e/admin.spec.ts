@@ -1,50 +1,5 @@
-import { randomBytes, scryptSync } from "node:crypto";
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { DOMAIN, adminSql, resetRateLimits, shownCode } from "./helpers";
-
-const PASSWORD = "a long admin password";
-
-/** Same format as src/lib/auth/password.ts (scrypt$N$r$p$salt$hash), so tests can start from a known password. */
-function scryptHash(password: string): string {
-  const salt = randomBytes(16);
-  const hash = scryptSync(password.normalize("NFKC"), salt, 32, { N: 2 ** 17, r: 8, p: 1, maxmem: 256 * 1024 * 1024 });
-  return `scrypt$${2 ** 17}$8$1$${salt.toString("base64url")}$${hash.toString("base64url")}`;
-}
-
-async function setAdminPassword(password: string | null) {
-  const sql = adminSql();
-  await sql`delete from hub_auth.admin_sessions`;
-  await sql`delete from hub_auth.admin_password`;
-  if (password) await sql`insert into hub_auth.admin_password (id, password_hash) values (true, ${scryptHash(password)})`;
-  await sql.end();
-}
-
-async function signInAdmin(page: Page, password = PASSWORD) {
-  await resetRateLimits();
-  await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Admin sign-in" })).toBeVisible();
-  await page.getByLabel("Password", { exact: true }).fill(password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Interview requests" })).toBeVisible();
-}
-
-/** One request in the open round, stored the way the form stores it. */
-async function seedRequest(firstName: string): Promise<string> {
-  const sql = adminSql();
-  const [t] = await sql<{ track: string; cycle: string; form: string; chapter: string }[]>`
-    select t.id as track, c.id as cycle, fv.id as form, c.chapter_id as chapter
-    from hub.cycles c join hub.form_versions fv on fv.cycle_id = c.id and fv.status = 'published' join hub.tracks t on t.cycle_id = c.id
-    where c.status = 'open' order by t.created_at limit 1`;
-  const [row] = await sql<{ id: string }[]>`
-    insert into hub.open_requests (chapter_id, cycle_id, form_version_id, track_id, reference, first_name, last_name, email, grade,
-                                   age_group, available_times, answers)
-    values (${t!.chapter}, ${t!.cycle}, ${t!.form}, ${t!.track}, nextval(pg_get_serial_sequence('hub.applications', 'applicant_number')),
-            ${firstName}, 'Testperson', ${`${firstName.toLowerCase()}.${Date.now()}@${DOMAIN}`}, '11', '18_plus', 'Saturday mornings',
-            ${sql.json([{ label: "Why Sprout2STEM?", answer: "To help younger students." }] as never)})
-    returning id`;
-  await sql.end();
-  return row!.id;
-}
+import { ADMIN_PASSWORD as PASSWORD, DOMAIN, resetRateLimits, seedRequest, setAdminPassword, shownCode, signInAdmin } from "./helpers";
 
 async function freshPage(browser: Browser): Promise<Page> {
   return (await browser.newContext()).newPage();

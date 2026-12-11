@@ -1,37 +1,32 @@
 import { expect, test, type Page } from "@playwright/test";
-import { DOMAIN, signIn } from "./helpers";
+import { ADMIN_PASSWORD, seedRequest, setAdminPassword, signInAdmin } from "./helpers";
 
 async function expectNoSideways(page: Page) {
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(overflow, `horizontal overflow on ${page.url()}`).toBeLessThanOrEqual(1);
 }
 
-test("public and applicant pages fit the screen without sideways scrolling", async ({ page }) => {
-  for (const path of ["/", "/start", "/sign-in", "/privacy"]) {
+test("public pages and the request form fit the screen without sideways scrolling", async ({ page }) => {
+  for (const path of ["/", "/apply", "/apply/thanks?ref=S2S-0001", "/privacy"]) {
     await page.goto(path);
     await expectNoSideways(page);
   }
-  await signIn(page, `casey@${DOMAIN}`);
-  for (const path of ["/portal", "/portal/application", "/portal/interview", "/portal/interview/check", "/portal/account"]) {
-    await page.goto(path);
-    await expectNoSideways(page);
-  }
+  await page.goto("/apply");
+  await page.getByLabel("18 or older").check();
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByLabel("Department").selectOption({ index: 1 });
+  await expect(page.getByRole("heading", { name: "Your answers" })).toBeVisible();
+  await expectNoSideways(page);
 });
 
-test("interviewers can use the staff menu and their interview page on a small screen", async ({ page }) => {
-  await signIn(page, `noah@${DOMAIN}`);
-  await expect(page).toHaveURL(/\/hub/);
+test("the admin pages work on a small screen", async ({ page }) => {
+  await setAdminPassword(ADMIN_PASSWORD);
+  const id = await seedRequest("Rowan");
+  await signInAdmin(page);
   await expectNoSideways(page);
-  const width = page.viewportSize()?.width ?? 0;
-  if (width < 1024) {
-    await page.getByText("Menu", { exact: true }).click();
-    await page.getByRole("link", { name: "My interviews" }).first().click();
-  } else {
-    await page.getByRole("link", { name: "My interviews" }).first().click();
-  }
-  await expect(page).toHaveURL(/\/hub\/interviews$/);
+  await page.goto(`/admin/requests/${id}`);
+  await expect(page.getByRole("heading", { name: /Rowan Testperson/ })).toBeVisible();
   await expectNoSideways(page);
-  await page.getByRole("row", { name: /Casey Diaz/ }).getByRole("link").first().click();
-  await expect(page.getByRole("heading", { name: "Casey Diaz" })).toBeVisible();
+  await page.goto("/admin/settings");
   await expectNoSideways(page);
 });

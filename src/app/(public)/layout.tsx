@@ -1,24 +1,16 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/brand";
-import { getViewer } from "@/lib/auth/viewer";
 
-export default async function PublicLayout({ children }: { children: React.ReactNode }) {
-  const viewer = await getViewer().catch(() => null);
+export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-[calc(100dvh-2.5rem)] flex-col">
       <header className="border-b border-line bg-surface">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
           <Wordmark />
-          <nav aria-label="Account">
-            {viewer ? (
-              <Link href={viewer.staff ? "/hub" : "/portal"} className="font-semibold no-underline">
-                {viewer.staff ? "Open the staff hub" : "Go to your portal"}
-              </Link>
-            ) : (
-              <Link href="/sign-in" className="font-semibold no-underline">
-                Sign in
-              </Link>
-            )}
+          <nav aria-label="Main">
+            <Link href="/apply" className="font-semibold no-underline">
+              Request an interview
+            </Link>
           </nav>
         </div>
       </header>

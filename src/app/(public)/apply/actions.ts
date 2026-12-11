@@ -35,6 +35,10 @@ export async function submitOpenRequest(_prev: OpenRequestState, fd: FormData): 
 
   const form = await loadOpenForm();
   if (!form) return { error: "Interview requests aren't open right now." };
+  // The page's questions must be the ones being checked, or new questions would be "missing" with nothing to fill in.
+  if (fd.get("form_version") !== form.formVersionId) {
+    return { error: "The questions changed after you opened this page. Copy your longer answers, reload the page, and send it again." };
+  }
   const checked = validateOpenRequest(form, rawFromFormData(fd, form));
   if (!checked.ok) return { error: checked.error, fieldErrors: checked.fieldErrors };
   if (!(await allow(`open_request:client:${await clientKey()}`, REQUESTS_PER_HOUR, 3600))) {

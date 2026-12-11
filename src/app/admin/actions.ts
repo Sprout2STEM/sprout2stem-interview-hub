@@ -5,8 +5,7 @@ import {
   adminEmail, checkAdminPassword, endAdminSession, hasAdminPassword, requireAdmin, setAdminPassword, startAdminSession,
 } from "@/lib/admin/auth";
 import { finishChallenge, markChallengeVerified, readChallenge, startChallenge } from "@/lib/auth/challenge";
-import { requestEmailCode, verifyEmailCode } from "@/lib/auth/codes";
-import { codeErrors, sendErrors } from "@/lib/auth/finish-sign-in";
+import { codeErrors, requestEmailCode, sendErrors, verifyEmailCode } from "@/lib/auth/codes";
 import { passwordProblem } from "@/lib/auth/password";
 import { allow } from "@/lib/auth/rate-limit";
 import { withApplicant } from "@/lib/db/context";

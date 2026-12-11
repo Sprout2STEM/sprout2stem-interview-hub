@@ -103,6 +103,18 @@ test("13 to 17 needs a parent or guardian email", async ({ page }) => {
   expect(await requestCount(email)).toBe(1);
 });
 
+test("if the questions changed after the page opened, it asks them to reload and keeps their answers", async ({ page }) => {
+  const email = uniqueEmail("stale");
+  await startForm(page);
+  await fillDetails(page, email);
+  // As if the team published a new version of the form while this page was open.
+  await page.locator('[name="form_version"]').evaluate((el) => ((el as HTMLInputElement).value = "00000000-0000-4000-8000-000000000000"));
+  await page.getByRole("button", { name: "Send request" }).click();
+  await expect(page.getByText("The questions changed after you opened this page.", { exact: false })).toBeVisible();
+  await expect(page.getByLabel("First name")).toHaveValue("Robin");
+  expect(await requestCount(email)).toBe(0);
+});
+
 test("the hidden spam trap drops a request without storing it", async ({ page }) => {
   const email = uniqueEmail("bot");
   await startForm(page);
