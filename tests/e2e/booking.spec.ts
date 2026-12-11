@@ -129,3 +129,13 @@ test("an older request gets a booking link from the team", async ({ page }) => {
   expect(await emailsTo(email, "booking.link")).toHaveLength(1);
   await expectNoA11yViolations(page);
 });
+
+test("interview times can start at any minute, not just quarter hours", async ({ page }) => {
+  const day = new Date(testDay().getTime() + 2 * 24 * 60 * 60 * 1000);
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  await addTimes(page, day, "16:10", "17:10");
+  const section = page.getByRole("region", { name: dayLabel(day) });
+  await expect(section.getByText("4:10 PM–4:40 PM")).toBeVisible();
+  await expect(section.getByText("4:40 PM–5:10 PM")).toBeVisible();
+});

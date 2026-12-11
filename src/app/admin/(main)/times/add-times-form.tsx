@@ -15,10 +15,10 @@ export function AddTimesForm({ defaultDate, zone }: { defaultDate: string; zone:
           <Input id="date" name="date" type="date" defaultValue={defaultDate} required />
         </Field>
         <Field label="From" htmlFor="from">
-          <Input id="from" name="from" type="time" step={900} defaultValue="16:00" required />
+          <Input id="from" name="from" type="time" defaultValue="16:00" required />
         </Field>
         <Field label="To" htmlFor="to">
-          <Input id="to" name="to" type="time" step={900} defaultValue="18:00" required />
+          <Input id="to" name="to" type="time" defaultValue="18:00" required />
         </Field>
         <Field label="Each interview" htmlFor="minutes">
           <Select id="minutes" name="minutes" defaultValue="30">
