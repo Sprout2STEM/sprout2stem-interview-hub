@@ -82,7 +82,7 @@ describe("interview calls", () => {
   it("the invite page learns the applicant's name and whether the call is open, only with the right invite", async () => {
     const { call, invite } = await startCall(await newRequest("Noa"));
     const info = (key: string) => db((tx) => tx<{ name: string; status: string }[]>`select * from hub.call_invite_info(${call}, ${key})`);
-    expect(await info(invite)).toEqual([{ name: "Noa T.", status: "open" }]);
+    expect(await info(invite)).toEqual([{ name: "Noa T.", status: "open", starts_at: null, ends_at: null, timezone: "America/New_York" }]);
     expect(await info("wrong-invite")).toEqual([]);
     await db((tx) => tx`select hub.admin_end_call(${session}, ${call})`);
     expect((await info(invite))[0]!.status).toBe("ended");
