@@ -4,8 +4,11 @@ import { notFound } from "next/navigation";
 import { deleteRequestAction, setHandledAction } from "../../actions";
 import { DeleteRequestButton } from "../../forms";
 import { startCallAction } from "@/app/admin/calls/actions";
+import { cancelBookingAsTeamAction, sendBookingLinkAction } from "../../times/actions";
+import { ConfirmSubmit } from "../../times/confirm-submit";
+import { formatSlot, zoneName } from "@/lib/booking/time";
 import { SubmitButton } from "@/components/submit-button";
-import { Badge, KeyValue, Panel } from "@/components/ui";
+import { Alert, Badge, KeyValue, LinkButton, Panel } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
 import { withApplicant } from "@/lib/db/context";
 import { formatDateTime } from "@/lib/format";
@@ -26,12 +29,20 @@ function answerText(a: unknown): string {
   return String(a ?? "");
 }
 
-export default async function RequestPage({ params }: { params: Promise<{ id: string }> }) {
+interface Booking { slot_id: string | null; starts_at: Date | null; ends_at: Date | null; call_id: string | null; call_status: string | null; has_booking_link: boolean }
+
+export default async function RequestPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ sent?: string }> }) {
   const hash = await requireAdmin();
   const { id } = await params;
+  const { sent } = await searchParams;
   if (!/^[0-9a-f-]{36}$/.test(id)) notFound();
-  const [r] = await withApplicant(null, (tx) => tx<Detail[]>`select * from hub.admin_get_request(${hash}, ${id})`);
-  if (!r) notFound();
+  const [r, booking, tz] = await withApplicant(null, async (tx) => {
+    const [r] = await tx<Detail[]>`select * from hub.admin_get_request(${hash}, ${id})`;
+    const [b] = await tx<Booking[]>`select * from hub.admin_request_booking(${hash}, ${id})`;
+    const [c] = await tx<{ timezone: string }[]>`select timezone from hub.chapters where id = hub.chapter()`;
+    return [r, b, c!.timezone] as const;
+  });
+  if (!r || !booking) notFound();
   const name = `${r.first_name} ${r.last_name}`;
 
   return (
@@ -44,6 +55,44 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
           <Badge tone={r.handled_at ? "neutral" : "sky"}>{r.handled_at ? "Handled" : "New"}</Badge>
         </p>
       </div>
+
+      <Panel title="Interview">
+        <div className="space-y-4">
+          {sent === "booking" && <Alert tone="success">Booking link emailed to {r.email}.</Alert>}
+          {booking.slot_id && booking.starts_at && booking.ends_at ? (
+            <>
+              <p className="text-lg font-semibold">{formatSlot(booking.starts_at, booking.ends_at, tz)} <span className="font-normal text-ink-3">({zoneName(tz)})</span></p>
+              <div className="flex flex-wrap items-center gap-3">
+                {booking.call_id && <LinkButton href={`/admin/calls/${booking.call_id}`}>Join call</LinkButton>}
+                <ConfirmSubmit action={cancelBookingAsTeamAction} fields={{ slot: booking.slot_id, back: `/admin/requests/${r.id}` }}
+                  label="Cancel booking" confirm="Yes, cancel it and ask them to pick a new time" />
+              </div>
+            </>
+          ) : (
+            <>
+              <p className="text-ink-2">
+                Not booked yet. {booking.has_booking_link ? "They got a link to pick a time when they applied." : "This request is from before booking, so they haven't had a booking link."}
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <form action={sendBookingLinkAction}>
+                  <input type="hidden" name="request" value={r.id} />
+                  <SubmitButton variant={booking.has_booking_link ? "secondary" : "primary"} pendingLabel="Sending…">
+                    {booking.has_booking_link ? "Send the booking link again" : "Send booking link"}
+                  </SubmitButton>
+                </form>
+                {booking.call_id ? (
+                  <LinkButton href={`/admin/calls/${booking.call_id}`} variant="secondary">Join call</LinkButton>
+                ) : (
+                  <form action={startCallAction}>
+                    <input type="hidden" name="request" value={r.id} />
+                    <SubmitButton variant="secondary" pendingLabel="Opening the call…">Start interview call</SubmitButton>
+                  </form>
+                )}
+              </div>
+            </>
+          )}
+        </div>
+      </Panel>
 
       <Panel title="Details">
         <KeyValue
@@ -76,10 +125,6 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       </Panel>
 
       <div className="flex flex-wrap items-center gap-4">
-        <form action={startCallAction}>
-          <input type="hidden" name="request" value={r.id} />
-          <SubmitButton pendingLabel="Opening the call…">Start interview call</SubmitButton>
-        </form>
         <form action={setHandledAction}>
           <input type="hidden" name="id" value={r.id} />
           <input type="hidden" name="handled" value={r.handled_at ? "false" : "true"} />

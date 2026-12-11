@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
 import { bookingHash, bookingKey, bookingUrl } from "@/lib/booking/keys";
@@ -32,6 +33,7 @@ export async function addTimesAction(_prev: AddTimesState, fd: FormData): Promis
     const added = row?.added ?? 0;
     const skipped = row?.skipped ?? 0;
     const times = (n: number) => `${n} time${n === 1 ? "" : "s"}`;
+    if (added > 0) revalidatePath("/admin/times");
     if (added === 0) return { error: `No times added: ${skipped ? `all ${times(skipped)} overlapped others or were in the past.` : "the block is shorter than one interview."}` };
     return { error: null, done: `Added ${times(added)}.${skipped ? ` Skipped ${times(skipped)} that overlapped others or were in the past.` : ""}` };
   } catch (e) {

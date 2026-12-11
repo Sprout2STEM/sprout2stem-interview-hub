@@ -5,6 +5,7 @@ import { adminEmail, adminSessionHash, hasAdminPassword } from "@/lib/admin/auth
 import { withApplicant } from "@/lib/db/context";
 import { formatDate } from "@/lib/format";
 import { formatReference } from "@/lib/open-requests/reference";
+import { formatSlotDay, formatSlotTime } from "@/lib/booking/time";
 
 interface Row {
   id: string; reference: string; first_name: string; last_name: string; email: string; grade: string;
@@ -36,7 +37,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const all = (await searchParams).show === "all";
-  const rows = await withApplicant(null, (tx) => tx<Row[]>`select * from hub.admin_list_requests(${hash}, ${!all})`);
+  const [rows, times, tz] = await withApplicant(null, async (tx) => {
+    const rows = await tx<Row[]>`select * from hub.admin_list_requests(${hash}, ${!all})`;
+    const times = await tx<{ request_id: string; starts_at: Date }[]>`select * from hub.admin_booking_times(${hash})`;
+    const [c] = await tx<{ timezone: string }[]>`select timezone from hub.chapters where id = hub.chapter()`;
+    return [rows, new Map(times.map((t) => [t.request_id, t.starts_at])), c!.timezone] as const;
+  });
   return (
     <div>
       <h1 className="text-[1.75rem] sm:text-[2rem]">Interview requests</h1>
@@ -55,7 +61,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <thead>
               <tr>
                 <th className={th}>Name</th><th className={th}>Reference</th><th className={th}>Department</th>
-                <th className={th}>Grade</th><th className={th}>Received</th><th className={th}>Status</th>
+                <th className={th}>Grade</th><th className={th}>Interview</th><th className={th}>Received</th><th className={th}>Status</th>
               </tr>
             </thead>
             <tbody>
@@ -65,6 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <td className={`${td} font-mono`}>{formatReference(r.reference)}</td>
                   <td className={td}>{r.department}</td>
                   <td className={td}>{r.grade}</td>
+                  <td className={td}>{times.has(r.id) ? `${formatSlotDay(times.get(r.id)!, tz).replace(/, d{4}$/, "")}, ${formatSlotTime(times.get(r.id)!, tz)}` : "Not booked"}</td>
                   <td className={td}>{formatDate(r.created_at)}</td>
                   <td className={td}>{r.handled_at ? "Handled" : "New"}</td>
                 </tr>

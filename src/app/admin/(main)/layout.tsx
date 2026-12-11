@@ -18,6 +18,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           {signedIn && (
             <nav aria-label="Admin" className="flex flex-wrap items-center gap-5">
               <Link href="/admin" className="font-semibold no-underline">Requests</Link>
+              <Link href="/admin/times" className="font-semibold no-underline">Interview times</Link>
               <Link href="/admin/settings" className="font-semibold no-underline">Settings</Link>
               <form action={adminSignOutAction}>
                 <SubmitButton variant="quiet" pendingLabel="Signing out…">Sign out</SubmitButton>
