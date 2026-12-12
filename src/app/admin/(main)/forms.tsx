@@ -9,12 +9,17 @@ import {
 import { CodeStep } from "@/components/code-step";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Button, Checkbox, Field, Input } from "@/components/ui";
+import { friendlyAction } from "@/lib/forms/friendly-action";
 
 const noAutocorrect = { autoCapitalize: "none", autoCorrect: "off", spellCheck: false } as const;
 
+const adminCode = friendlyAction(adminCodeAction);
+const adminSignIn = friendlyAction(adminSignInAction);
+const changeAdminPassword = friendlyAction(changeAdminPasswordAction);
+
 /** First-time setup and "Forgot the password?": a code to the team Gmail, then the new password. */
 export function AdminCodeFlow({ mode, email }: { mode: "setup" | "forgot"; email: string }) {
-  const [state, action] = useActionState(adminCodeAction, { step: "start", error: null } as AdminCodeState);
+  const [state, action] = useActionState(adminCode, { step: "start", error: null } as AdminCodeState);
   const [show, setShow] = useState(false);
   const e = state.fieldErrors ?? {};
 
@@ -53,7 +58,7 @@ export function AdminCodeFlow({ mode, email }: { mode: "setup" | "forgot"; email
 }
 
 export function AdminSignInForm() {
-  const [state, action] = useActionState(adminSignInAction, { error: null } as SignInState);
+  const [state, action] = useActionState(adminSignIn, { error: null } as SignInState);
   const [show, setShow] = useState(false);
   return (
     <form action={action} className="space-y-5" noValidate>
@@ -72,7 +77,7 @@ export function AdminSignInForm() {
 }
 
 export function ChangePasswordForm() {
-  const [state, action] = useActionState(changeAdminPasswordAction, { error: null } as ChangePasswordState);
+  const [state, action] = useActionState(changeAdminPassword, { error: null } as ChangePasswordState);
   const [show, setShow] = useState(false);
   const e = state.fieldErrors ?? {};
   const type = show ? "text" : "password";

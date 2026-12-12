@@ -7,6 +7,7 @@ import { submitOpenRequest, type OpenRequestState } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import type { OpenForm, Question } from "@/lib/open-requests/types";
+import { friendlyAction } from "@/lib/forms/friendly-action";
 
 const AGES = [
   { value: "under_13", label: "Under 13" },
@@ -15,6 +16,7 @@ const AGES = [
 ] as const;
 
 const initial: OpenRequestState = { error: null };
+const submitRequest = friendlyAction(submitOpenRequest);
 
 export function RequestForm({ form }: { form: OpenForm }) {
   const router = useRouter();
@@ -23,7 +25,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
   const [track, setTrack] = useState("");
   // One random key per filled-in form: a double click or resend is stored once.
   const [submission] = useState(() => crypto.randomUUID());
-  const [state, action, isPending] = useActionState(submitOpenRequest, initial);
+  const [state, action, isPending] = useActionState(submitRequest, initial);
   const [transitionPending, startTransition] = useTransition();
   const pending = isPending || transitionPending;
   const e = state.fieldErrors ?? {};

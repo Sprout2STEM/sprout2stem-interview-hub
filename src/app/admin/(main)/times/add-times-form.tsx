@@ -4,10 +4,13 @@ import { useActionState, useTransition, type FormEvent } from "react";
 import { addTimesAction, type AddTimesState } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Field, Input, Select } from "@/components/ui";
+import { friendlyAction } from "@/lib/forms/friendly-action";
+
+const addTimes = friendlyAction(addTimesAction);
 
 /** "Mon Dec 15, 4:00–6:00 PM, 30 minutes" adds 4:00, 4:30, 5:00 and 5:30. */
 export function AddTimesForm({ defaultDate, zone }: { defaultDate: string; zone: string }) {
-  const [state, action, isPending] = useActionState(addTimesAction, { error: null } as AddTimesState);
+  const [state, action, isPending] = useActionState(addTimes, { error: null } as AddTimesState);
   const [transitionPending, startTransition] = useTransition();
   // Submitting this way (not through the form's action) keeps the day and times on screen afterwards,
   // so the message below always matches what's shown.
@@ -36,7 +39,7 @@ export function AddTimesForm({ defaultDate, zone }: { defaultDate: string; zone:
       </div>
       <p className="text-sm text-ink-3">Times are in {zone}. Times that have already passed, or overlap ones you&apos;ve added, are skipped.</p>
       {state.error && <Alert tone="danger">{state.error}</Alert>}
-      {state.done && <Alert tone="success">{state.done}</Alert>}
+      {state.done && !state.error && <Alert tone="success">{state.done}</Alert>}
       <SubmitButton pending={isPending || transitionPending} pendingLabel="Adding…">Add times</SubmitButton>
     </form>
   );

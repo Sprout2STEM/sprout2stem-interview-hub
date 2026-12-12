@@ -152,12 +152,52 @@ test("adding times keeps what you chose and says exactly why any were skipped", 
   await expect(page.getByLabel("To")).toHaveValue("14:00");
 
   await page.getByRole("button", { name: "Add times" }).click();
-  await expect(page.getByText("No times added. 2 overlapped times you'd already added.")).toBeVisible();
+  await expect(page.getByText(
+    `Those times overlap interview times you've already added: 1:00–1:30 PM and 1:30–2:00 PM on ${dayLabel(day)}. Choose times that don't overlap, or remove the existing ones first.`,
+  )).toBeVisible();
+
+  // A block that runs into one existing time: the rest are added, and the message names the one in the way.
+  await page.getByLabel("From").fill("13:45");
+  await page.getByLabel("To").fill("15:15");
+  await page.getByRole("button", { name: "Add times" }).click();
+  await expect(page.getByText(`Added 2 times on ${dayLabel(day)}. Skipped 1 that overlaps 1:30–2:00 PM, which you'd already added.`)).toBeVisible();
 
   const yesterday = new Date(Date.now() - 24 * 60 * 60 * 1000);
   await page.getByLabel("Day", { exact: true }).fill(isoDay(yesterday));
   await page.getByRole("button", { name: "Add times" }).click();
-  await expect(page.getByText("No times added. 2 had already passed.")).toBeVisible();
+  await expect(page.getByText("Those times have already passed. Choose a later day or time.")).toBeVisible();
+});
+
+/** Answers form posts the way the live site does when the page was loaded before an update. */
+async function pretendTheSiteWasUpdated(page: Page) {
+  await page.route("**/admin/times", (route) => route.request().method() === "POST"
+    ? route.fulfill({ status: 404, headers: { "x-nextjs-action-not-found": "1", "content-type": "text/plain" }, body: "Server action not found." })
+    : route.fallback());
+}
+
+test("a page left open across an update asks you to reload instead of breaking", async ({ page }) => {
+  const day = new Date(testDay().getTime() + 4 * 24 * 60 * 60 * 1000);
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  await addTimes(page, day, "09:00", "09:30");
+  await page.getByLabel("From").fill("10:05");
+  await page.getByLabel("To").fill("11:05");
+  await pretendTheSiteWasUpdated(page);
+
+  // The Add times form says so in place and keeps what you typed.
+  await page.getByRole("button", { name: "Add times" }).click();
+  await expect(page.getByText("This page is out of date because the Hub was updated after you opened it. Reload the page, then try again.")).toBeVisible();
+  await expect(page.getByLabel("From")).toHaveValue("10:05");
+  await expect(page.getByRole("heading", { name: "Interview times" })).toBeVisible();
+
+  // Other buttons show a full page that says the same, with a way back.
+  await page.getByRole("region", { name: dayLabel(day) }).getByRole("button", { name: "Remove 9:00 AM" }).click();
+  await expect(page.getByRole("heading", { name: "This page is out of date" })).toBeVisible();
+  await expectNoA11yViolations(page);
+  await page.unrouteAll();
+  await page.getByRole("button", { name: "Reload page" }).click();
+  await expect(page.getByRole("heading", { name: "Interview times" })).toBeVisible();
+  await expect(page.getByRole("region", { name: dayLabel(day) }).getByText("9:00 AM–9:30 AM")).toBeVisible();
 });
 
 test("a time later today shows to applicants, however soon it is", async ({ browser }) => {

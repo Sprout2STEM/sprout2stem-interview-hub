@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
+import { addTimesMessage } from "@/lib/booking/add-times-message";
 import { bookingHash, bookingKey, bookingUrl } from "@/lib/booking/keys";
 import { queueEmails } from "@/lib/booking/notify";
 import { formatSlotDay, formatSlotTime, zoneName } from "@/lib/booking/time";
@@ -28,25 +29,29 @@ export async function addTimesAction(_prev: AddTimesState, fd: FormData): Promis
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Choose a day." };
   if (!/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to)) return { error: "Choose a start and an end time." };
   try {
-    const { added, skipped, past } = await withApplicant(null, async (tx) => {
-      // How many of the block's times had already passed (the same rule admin_add_slots skips by).
-      const [p] = await tx<{ past: number }[]>`
-        select count(*)::int as past
+    const { added, skipped, past, clashes, tz } = await withApplicant(null, async (tx) => {
+      // The block's times, by the same rule admin_add_slots uses, so we can say why any are skipped.
+      const block = () => tx`
+        select ((${date}::date + ${from}::time) + make_interval(mins => i * ${minutes}::int)) at time zone ch.timezone as s,
+               ((${date}::date + ${from}::time) + make_interval(mins => (i + 1) * ${minutes}::int)) at time zone ch.timezone as e
           from generate_series(0, 47) i, hub.chapters ch
          where ch.id = hub.chapter() and ${minutes}::int in (15, 20, 30, 45, 60)
-           and (${date}::date + ${from}::time) + make_interval(mins => (i + 1) * ${minutes}::int) <= (${date}::date + ${to}::time)
-           and ((${date}::date + ${from}::time) + make_interval(mins => i * ${minutes}::int)) at time zone ch.timezone <= now()`;
+           and (${date}::date + ${from}::time) + make_interval(mins => (i + 1) * ${minutes}::int) <= (${date}::date + ${to}::time)`;
+      const [p] = await tx<{ past: number }[]>`select count(*)::int as past from (${block()}) b where b.s <= now()`;
+      // The times already added that the block's other times run into (read before adding the new ones).
+      const clashes = await tx<{ starts_at: Date; ends_at: Date }[]>`
+        select x.starts_at, x.ends_at from hub.admin_list_slots(${session}) x
+         where exists (select 1 from (${block()}) b where b.s > now() and tstzrange(b.s, b.e) && tstzrange(x.starts_at, x.ends_at))
+         order by x.starts_at`;
       const [row] = await tx<{ added: number; skipped: number }[]>`
         select * from hub.admin_add_slots(${session}, ${date}::date, ${from}::time, ${to}::time, ${minutes})`;
-      return { added: row?.added ?? 0, skipped: row?.skipped ?? 0, past: p?.past ?? 0 };
+      const [ch] = await tx<{ timezone: string }[]>`select timezone from hub.chapters where id = hub.chapter()`;
+      return { added: row?.added ?? 0, skipped: row?.skipped ?? 0, past: p?.past ?? 0, clashes, tz: ch!.timezone };
     });
-    const overlapped = Math.max(0, skipped - past);
-    const reasons = [past ? `${past} had already passed.` : "", overlapped ? `${overlapped} overlapped times you'd already added.` : ""].filter(Boolean).join(" ");
     if (added > 0) revalidatePath("/admin/times");
-    if (added === 0) return { error: skipped ? `No times added. ${reasons}` : "No times added: the time range is shorter than one interview." };
     // Noon UTC keeps the day's name right whatever the server's time zone.
     const day = formatSlotDay(new Date(`${date}T12:00:00Z`), "UTC");
-    return { error: null, done: `Added ${added} time${added === 1 ? "" : "s"} on ${day}.${reasons ? ` ${reasons}` : ""}` };
+    return addTimesMessage({ added, past, overlapped: Math.max(0, skipped - past), clashes, day, tz });
   } catch (e) {
     const m = (e as Error).message ?? "";
     const reason = m.match(/^validation: (.+)$/)?.[1];

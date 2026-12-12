@@ -13,12 +13,17 @@ export function formatSlotDay(at: Date, tz: string): string {
   return plain(new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(at));
 }
 
-/** "Tuesday, December 15, 2026, 4:00–4:30 PM" */
-export function formatSlot(start: Date, end: Date, tz: string): string {
+/** "4:00–4:30 PM", or "11:30 AM–12:30 PM" across noon. */
+export function formatSlotRange(start: Date, end: Date, tz: string): string {
   const from = formatSlotTime(start, tz);
   const to = formatSlotTime(end, tz);
   const sameHalf = from.slice(-2) === to.slice(-2);
-  return `${formatSlotDay(start, tz)}, ${sameHalf ? from.slice(0, -3) : from}–${to}`;
+  return `${sameHalf ? from.slice(0, -3) : from}–${to}`;
+}
+
+/** "Tuesday, December 15, 2026, 4:00–4:30 PM" */
+export function formatSlot(start: Date, end: Date, tz: string): string {
+  return `${formatSlotDay(start, tz)}, ${formatSlotRange(start, end, tz)}`;
 }
 
 /** The calendar day in that time zone, for grouping: "2026-12-15". */
