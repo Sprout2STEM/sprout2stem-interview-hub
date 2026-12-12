@@ -117,6 +117,11 @@ export async function fillDetails(page: Page, email: string): Promise<string> {
 
 /** WCAG 2.2 A/AA automated checks. Automated checks find only some problems; see docs/KNOWN_LIMITATIONS.md. */
 export async function expectNoA11yViolations(page: Page) {
+  // Cards and headlines rise in for under a second as a page opens. Check the page as people see
+  // it once those entrances settle, not half-faded mid-animation.
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
+  );
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
   expect(summary, `accessibility violations on ${page.url()}`).toEqual([]);

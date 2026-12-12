@@ -16,7 +16,7 @@ export async function DemoBanner() {
   }
   if (mode === "real") return null;
   return (
-    <div role="note" className="border-b border-pollen bg-pollen-tint px-4 py-2 text-center text-sm text-ink">
+    <div role="note" className="border-b border-pollen/40 bg-pollen-tint px-4 py-2 text-center text-sm text-ink">
       {mode === "unavailable" ? (
         <>The Interview Hub can&apos;t reach its database right now.</>
       ) : (

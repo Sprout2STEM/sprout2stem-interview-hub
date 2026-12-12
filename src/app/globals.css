@@ -50,6 +50,8 @@
     color: var(--color-ink);
     background: var(--color-paper);
     color-scheme: dark;
+    /* The floating top bar is sticky: keep focused fields and anchor targets clear of it. */
+    scroll-padding-top: 6.5rem;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;

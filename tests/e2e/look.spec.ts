@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { ADMIN_PASSWORD, setAdminPassword, signInAdmin } from "./helpers";
 
 // The Sprout2STEM website's look (sprout2stem.onrender.com), as the member portal also wears it.
 
@@ -52,4 +53,21 @@ test("reduced motion stops the world", async ({ page }) => {
   const still = await frame();
   await page.waitForTimeout(400);
   expect(await frame()).toBe(still);
+});
+
+test("the top bar shows where you are", async ({ page }) => {
+  await page.goto("/");
+  const main = page.getByRole("navigation", { name: "Main" });
+  await expect(main.getByRole("link", { name: "Request an interview" })).not.toHaveAttribute("aria-current", "page");
+  await page.goto("/apply");
+  await expect(main.getByRole("link", { name: "Request an interview" })).toHaveAttribute("aria-current", "page");
+
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  await page.goto("/admin/times");
+  const admin = page.getByRole("navigation", { name: "Admin" });
+  await expect(admin.getByRole("link", { name: "Interview times" })).toHaveAttribute("aria-current", "page");
+  await expect(admin.getByRole("link", { name: "Requests" })).not.toHaveAttribute("aria-current", "page");
+  await page.goto("/admin");
+  await expect(admin.getByRole("link", { name: "Requests" })).toHaveAttribute("aria-current", "page");
 });

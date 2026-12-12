@@ -1,23 +1,21 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/brand";
+import { NavPill } from "@/components/nav-pill";
+import { TopBar } from "@/components/top-bar";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-[calc(100dvh-2.5rem)] flex-col">
-      <header className="border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-          <Wordmark />
-          <nav aria-label="Main">
-            <Link href="/apply" className="font-semibold no-underline">
-              Request an interview
-            </Link>
-          </nav>
-        </div>
-      </header>
+      <TopBar>
+        <Wordmark />
+        <nav aria-label="Main">
+          <NavPill href="/apply">Request an interview</NavPill>
+        </nav>
+      </TopBar>
       <main id="main" className="flex-1">
         {children}
       </main>
-      <footer className="border-t border-line">
+      <footer className="mt-10 border-t border-white/[0.08] bg-paper/60 backdrop-blur-sm">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-ink-3 sm:px-6">
           <p>Sprout2STEM is a student-led STEM organization.</p>
           <Link href="/privacy">Privacy notice</Link>

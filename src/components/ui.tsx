@@ -7,13 +7,15 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 
 type Variant = "primary" | "secondary" | "quiet" | "danger";
 
+// Pills, as on the Sprout2STEM site. The lime main button is the page's accent: one per screen where possible.
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 min-h-11 font-semibold text-[0.95rem] transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-11 font-semibold text-[0.95rem] transition-[background-color,border-color,color,box-shadow,filter] duration-200 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "bg-leaf text-white hover:bg-leaf-dark",
-  secondary: "border border-line-strong bg-surface text-ink hover:border-ink-3 hover:bg-sunken",
-  quiet: "text-ink-2 hover:bg-sunken",
-  danger: "border border-danger/40 bg-surface text-danger hover:bg-danger-tint",
+  primary:
+    "bg-[linear-gradient(135deg,var(--color-lime),var(--color-sprout))] text-sprout-ink shadow-[0_8px_24px_-8px_rgba(47,216,112,0.55)] hover:brightness-110 hover:shadow-[0_10px_30px_-6px_rgba(200,245,66,0.55)]",
+  secondary: "border border-white/15 bg-white/[0.05] text-ink hover:border-white/30 hover:bg-white/10",
+  quiet: "text-ink-2 hover:bg-white/[0.07] hover:text-ink",
+  danger: "border border-danger/50 bg-transparent text-danger hover:bg-danger-tint",
 };
 
 export function buttonClass(variant: Variant = "primary", extra?: string) {
@@ -65,7 +67,7 @@ export function Select(props: ComponentProps<"select">) {
 export function Checkbox({ label, hint, ...props }: ComponentProps<"input"> & { label: ReactNode; hint?: ReactNode }) {
   return (
     <label className="flex cursor-pointer items-start gap-3">
-      <input type="checkbox" {...props} className="mt-1 size-5 shrink-0 accent-[var(--color-leaf)]" />
+      <input type="checkbox" {...props} className="mt-1 size-5 shrink-0 accent-[var(--color-sprout)]" />
       <span>
         <span className="block">{label}</span>
         {hint && <span className="block text-sm text-ink-3">{hint}</span>}
@@ -101,16 +103,17 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badg
   return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold", badgeTones[tone])}>{children}</span>;
 }
 
-export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
+export function PageHeader({ title, description, actions, back, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; eyebrow?: string }) {
   return (
-    <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+    <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-3xl">
         {back && (
-          <Link href={back.href} className="mb-2 inline-block text-sm text-ink-3 no-underline hover:text-ink">
+          <Link href={back.href} className="mb-3 inline-flex min-h-11 items-center text-sm text-ink-3 no-underline hover:text-ink">
             ‹ {back.label}
           </Link>
         )}
-        <h1 className="text-[1.75rem] sm:text-[2rem]">{title}</h1>
+        {eyebrow && !back && <p className="eyebrow mb-4">{eyebrow}</p>}
+        <h1 className="display-title text-[2rem] leading-[1.1] sm:text-[2.5rem]">{title}</h1>
         {description && <div className="mt-1.5 text-ink-2">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -120,11 +123,11 @@ export function PageHeader({ title, description, actions, back }: { title: strin
 
 export function Panel({ title, description, actions, children, className }: { title?: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={cx("rounded-[var(--radius-panel)] border border-line bg-surface", className)}>
+    <section className={cx("glass spot rise rounded-[var(--radius-panel)]", className)}>
       {(title || actions) && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-3.5">
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-white/[0.08] px-5 py-4">
           <div>
-            {title && <h2 className="text-[1.05rem]">{title}</h2>}
+            {title && <h2 className="text-[1.2rem]">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}
           </div>
           {actions}
@@ -137,7 +140,7 @@ export function Panel({ title, description, actions, children, className }: { ti
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-[var(--radius-panel)] border border-dashed border-line-strong px-6 py-10 text-center">
+    <div className="rise rounded-[var(--radius-panel)] border border-dashed border-white/15 bg-surface/50 px-6 py-10 text-center">
       <p className="font-semibold">{title}</p>
       {children && <div className="mx-auto mt-1 max-w-md text-ink-3">{children}</div>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -176,7 +179,7 @@ export function Bar({ percent, tone = "leaf" }: { percent: number; tone?: "leaf"
 export function Table({ children, caption }: { children: ReactNode; caption?: string }) {
   return (
     // Focusable so keyboard users can scroll a wide table sideways on small screens.
-    <div className="overflow-x-auto rounded-[var(--radius-panel)] border border-line bg-surface" tabIndex={0} role="region" aria-label={caption ?? "Table"}>
+    <div className="glass rise overflow-x-auto rounded-[var(--radius-panel)]" tabIndex={0} role="region" aria-label={caption ?? "Table"}>
       <table className="w-full border-collapse text-left text-[0.95rem]">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}
@@ -185,8 +188,8 @@ export function Table({ children, caption }: { children: ReactNode; caption?: st
   );
 }
 
-export const th = "border-b border-line bg-sunken/60 px-4 py-2.5 text-sm font-semibold text-ink-2 whitespace-nowrap";
-export const td = "border-b border-line px-4 py-2.5 align-top";
+export const th = "border-b border-white/[0.08] bg-white/[0.03] px-4 py-3 text-sm font-semibold text-ink-3 whitespace-nowrap";
+export const td = "border-b border-white/[0.06] px-4 py-3 align-top";
 
 export function FormError({ message }: { message?: string | null }) {
   if (!message) return null;
