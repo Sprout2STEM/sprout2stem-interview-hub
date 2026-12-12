@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { bookSlotAction, cancelBookingAction } from "../../actions";
+import { Bloom } from "@/components/bloom";
+import { Ink } from "@/components/ink";
 import { Alert, Button, EmptyState, Panel } from "@/components/ui";
 import { dayKey, formatSlot, formatSlotDay, formatSlotTime, zoneName } from "@/lib/booking/time";
 
@@ -24,10 +26,12 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
   const [changing, setChanging] = useState(false);
   const [askCancel, setAskCancel] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // True right after they book here, so the flower grows once (not on later visits).
+  const [justBooked, setJustBooked] = useState(false);
   const myZone = useSyncExternalStore(noChange, browserZone, () => timezone);
   const local = (iso: string) => (myZone !== timezone ? formatSlotTime(new Date(iso), myZone) : null);
 
-  const run = (work: () => Promise<{ ok: true } | { ok: false; error: string }>) =>
+  const run = (work: () => Promise<{ ok: true } | { ok: false; error: string }>, then?: () => void) =>
     startTransition(async () => {
       setError(null);
       const result = await work();
@@ -39,6 +43,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
       }
       setChosen(null);
       setChanging(false);
+      then?.();
       setAskCancel(false);
       router.refresh();
     });
@@ -49,7 +54,10 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
     const end = new Date(booked.end);
     return (
       <div className="space-y-5">
-        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">{booked.past ? "Your interview has passed" : "Your interview is booked"}</h1>
+        <div className="flex items-end gap-3">
+          {justBooked && !booked.past && <Bloom className="booking-bloom h-14 w-12" />}
+          <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>{booked.past ? "Your interview has passed" : "Your interview is booked"}</Ink></h1>
+        </div>
         <Panel>
           <p className="text-lg font-semibold">{formatSlot(start, end, timezone)}</p>
           <p className="mt-1 text-ink-2">
@@ -94,7 +102,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">{changing ? "Pick a new time" : `Pick a time for your interview, ${firstName}`}</h1>
+        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>{changing ? "Pick a new time" : `Pick a time for your interview, ${firstName}`}</Ink></h1>
         <p className="mt-2 text-ink-2">
           Times are in {zoneName(timezone)}{myZone !== timezone ? `, with your time beside each one` : ""}. Interviews are online: you&apos;ll get a link to join.
         </p>
@@ -106,7 +114,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
           <p className="text-lg">Book <strong>{formatSlot(new Date(chosen.start), new Date(chosen.end), timezone)}</strong>?</p>
           {local(chosen.start) && <p className="mt-1 text-ink-2">That&apos;s {local(chosen.start)} your time.</p>}
           <div className="mt-4 flex flex-wrap gap-3">
-            <Button onClick={() => run(() => bookSlotAction(requestId, bookingKey, chosen.id))} disabled={pending}>
+            <Button onClick={() => run(() => bookSlotAction(requestId, bookingKey, chosen.id), () => setJustBooked(true))} disabled={pending}>
               {pending ? "Booking…" : "Book this time"}
             </Button>
             <Button variant="quiet" onClick={() => setChosen(null)} disabled={pending}>Pick another</Button>

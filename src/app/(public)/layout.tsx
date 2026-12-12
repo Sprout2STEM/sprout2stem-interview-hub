@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "@/components/brand";
 import { NavPill } from "@/components/nav-pill";
+import { PageFade } from "@/components/page-fade";
 import { TopBar } from "@/components/top-bar";
 
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
@@ -13,7 +14,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
         </nav>
       </TopBar>
       <main id="main" className="flex-1">
-        {children}
+        <PageFade>{children}</PageFade>
       </main>
       <footer className="mt-16 border-t border-line bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-ink-3 sm:px-6">

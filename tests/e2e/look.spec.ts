@@ -38,7 +38,7 @@ test("the home panel grows a plant for each step of the round", async ({ page })
   // The plants grow in once as the page opens, then everything is still.
   const names = await page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => (a as CSSAnimation).animationName));
   expect(names.length).toBeGreaterThan(0);
-  expect([...new Set(names)].sort()).toEqual(["plant-draw", "plant-unfurl"]);
+  expect([...new Set(names)].sort()).toEqual(["plant-draw", "plant-unfurl", "seed-drift"]);
   await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });

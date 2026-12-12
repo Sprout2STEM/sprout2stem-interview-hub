@@ -182,9 +182,106 @@
   .growth .plant-leaf { animation: plant-unfurl 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.15) backwards; animation-delay: calc(var(--grow-delay) + 0.55s); }
 }
 
+/* ------------------------------ Garden effects ------------------------------
+   Each plays once, mostly right after someone does something. Nothing loops. With reduced motion
+   there are no keyframe animations (the global rule above shortens transitions to nothing). */
+
+/* A flower that grows once: after booking, and after a decision is sent. */
+@media (prefers-reduced-motion: no-preference) {
+  .bloom-once .plant-stem { animation: plant-draw 0.8s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; }
+  .bloom-once .plant-leaf { animation: plant-unfurl 0.55s cubic-bezier(0.2, 0.8, 0.3, 1.15) 0.45s backwards; }
+  .bloom-once .plant-leaf.bloom { animation-delay: 0.8s; }
+}
+
+/* Seeds drift up through the home panel once as it opens, then they're gone. */
+.seed { position: absolute; opacity: 0; }
+@keyframes seed-drift {
+  0% { opacity: 0; transform: translate(0, 0) rotate(0deg); }
+  15% { opacity: 0.9; }
+  80% { opacity: 0.6; }
+  100% { opacity: 0; transform: translate(var(--drift-x), -170px) rotate(var(--drift-turn)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .seeds .seed { animation: seed-drift 4.6s cubic-bezier(0.25, 0.6, 0.35, 1) backwards; }
+  .seeds .seed:nth-child(1) { left: 14%; bottom: 20%; --drift-x: 30px; --drift-turn: 50deg; animation-delay: 1.5s; }
+  .seeds .seed:nth-child(2) { left: 33%; bottom: 24%; --drift-x: -22px; --drift-turn: -35deg; animation-delay: 1.9s; }
+  .seeds .seed:nth-child(3) { left: 52%; bottom: 22%; --drift-x: 18px; --drift-turn: 30deg; animation-delay: 2.2s; }
+  .seeds .seed:nth-child(4) { left: 71%; bottom: 30%; --drift-x: -28px; --drift-turn: -45deg; animation-delay: 2.5s; }
+  .seeds .seed:nth-child(5) { left: 86%; bottom: 26%; --drift-x: 20px; --drift-turn: 40deg; animation-delay: 2.8s; }
+  .seeds .seed:nth-child(6) { left: 62%; bottom: 40%; --drift-x: 24px; --drift-turn: 25deg; animation-delay: 3.1s; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seeds { display: none; }
+}
+
+/* Department leaves sway a little when you point at them. */
+.specimen { transform-origin: 50% 90%; transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
+li:hover > .specimen { transform: rotate(-9deg); }
+
+/* A hand-drawn underline that draws itself the first time a heading is seen (components/ink.tsx). */
+.ink { position: relative; display: inline-block; padding-bottom: 0.2em; }
+.ink-line { position: absolute; left: -0.04em; bottom: -0.08em; width: min(100%, 9em); height: 0.3em; overflow: visible; pointer-events: none; }
+.ink-line path {
+  fill: none;
+  stroke: var(--color-leaf);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.ink[data-drawn="true"] .ink-line path { stroke-dashoffset: 0; }
+.on-pine .ink-line path { stroke: var(--color-sun); }
+
+/* Just-added interview times sprout into the list, glowing green for a moment. */
+@keyframes sprout-in {
+  0% { opacity: 0; transform: translateY(6px); background-color: var(--color-leaf-tint); }
+  35% { opacity: 1; transform: none; background-color: var(--color-leaf-tint); }
+  100% { background-color: transparent; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sprout-in { animation: sprout-in 2.6s ease-out backwards; }
+  .sprout-in:nth-child(2) { animation-delay: 90ms; }
+  .sprout-in:nth-child(3) { animation-delay: 180ms; }
+  .sprout-in:nth-child(n + 4) { animation-delay: 270ms; }
+}
+
+/* Choosing a scorecard level fills its tile with green, like water soaking in. */
+.level-tile {
+  background-image: linear-gradient(var(--color-leaf-tint), var(--color-leaf-tint));
+  background-repeat: no-repeat;
+  background-position: left center;
+  background-size: 0% 100%;
+  transition: background-size 0.45s cubic-bezier(0.3, 0.7, 0.2, 1), border-color 0.2s ease;
+}
+.level-tile:has(:checked) { background-size: 100% 100%; border-color: var(--color-leaf); }
+
+/* The leaf check beside "… scorecard is submitted." */
+@media (prefers-reduced-motion: no-preference) {
+  .leaf-check .check { animation: plant-draw 0.6s ease-out 0.15s backwards; }
+  .leaf-check .leaf { animation: plant-unfurl 0.45s cubic-bezier(0.2, 0.8, 0.3, 1.15) backwards; transform-box: fill-box; transform-origin: 50% 50%; }
+}
+.leaf-check .check { stroke-dasharray: 1; }
+
+/* Pages fade into each other (components/page-fade.tsx); the top bar holds still. */
+::view-transition-old(.page-fade) { animation: 140ms ease-in both page-fade-out; }
+::view-transition-new(.page-fade) { animation: 240ms ease-out 60ms both page-fade-in; }
+@keyframes page-fade-out { to { opacity: 0; } }
+@keyframes page-fade-in { from { opacity: 0; transform: translateY(8px); } }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+.site-header { view-transition-name: site-header; }
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
 /* Printing: plain white paper, black headings, darker greys, no shadows. */
 @media print {
   :root { --color-ink: #000000; --color-ink-2: #1f2a24; --color-ink-3: #3b4a42; }
   html, body { background: #ffffff !important; }
   .card { box-shadow: none !important; }
+  .ink-line path { stroke-dashoffset: 0 !important; }
+  .seeds { display: none !important; }
 }

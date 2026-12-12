@@ -1,5 +1,8 @@
 import { requestNow } from "@/lib/time";
 import { GrowthPlate, type GrowthStep } from "@/components/growth-plate";
+import { Ink } from "@/components/ink";
+import { SeasonDecor } from "@/components/season-decor";
+import { season } from "@/lib/season";
 import { LinkButton } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { getPublicData, openCycle } from "@/lib/public";
@@ -17,7 +20,7 @@ const SPECIMENS = [
 
 function Specimen({ index }: { index: number }) {
   return (
-    <span aria-hidden="true" className="inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-leaf-tint">
+    <span aria-hidden="true" className="specimen inline-flex size-12 shrink-0 items-center justify-center rounded-full bg-leaf-tint">
       <svg viewBox="0 0 24 24" className="size-7" fill="var(--color-leaf)">
         {SPECIMENS[index % SPECIMENS.length]}
         <path d="M12 22V9" stroke="var(--color-leaf-tint)" strokeWidth="1.2" strokeLinecap="round" />
@@ -62,6 +65,21 @@ export default async function LandingPage() {
     <div className="mx-auto max-w-6xl px-3 pt-4 sm:px-6 sm:pt-8">
       <section aria-labelledby="hero-title" className="on-pine relative overflow-hidden rounded-[28px] bg-pine text-white shadow-[0_30px_60px_-40px_rgba(18,57,43,0.8)]">
         <div aria-hidden="true" className="pine-grid absolute inset-0" />
+        <SeasonDecor season={season(new Date(now), tz)} />
+        {/* A few seeds drift up once as the panel opens (globals.css, .seeds). */}
+        <div aria-hidden="true" className="seeds pointer-events-none absolute inset-0 overflow-hidden">
+          {Array.from({ length: 6 }, (_, i) => (
+            <span key={i} className="seed">
+              <svg viewBox="0 0 16 24" className="h-6 w-4">
+                <path d="M8 23V9" stroke="#c9e6d3" strokeOpacity="0.8" strokeWidth="1" />
+                <g stroke="#e8f5ec" strokeOpacity="0.85" strokeWidth="0.9" strokeLinecap="round">
+                  <path d="M8 9L2 3M8 9L5 1.5M8 9V1M8 9L11 1.5M8 9L14 3" />
+                </g>
+                <ellipse cx="8" cy="22" rx="1.4" ry="2" fill="#d8b25a" />
+              </svg>
+            </span>
+          ))}
+        </div>
         <div className="relative px-6 pt-10 pb-9 sm:px-10 sm:pt-14 lg:px-14 lg:pb-12">
           <p className="flex items-center gap-2 font-medium text-mint">
             <Seedling />
@@ -127,7 +145,7 @@ export default async function LandingPage() {
       <div className="mx-auto max-w-5xl px-1 py-16 sm:px-2 sm:py-20">
         {cycleTracks.length > 0 && (
           <section aria-labelledby="departments-title">
-            <h2 id="departments-title" className="text-[1.9rem] sm:text-[2.2rem]">Departments recruiting this round</h2>
+            <h2 id="departments-title" className="text-[1.9rem] sm:text-[2.2rem]"><Ink>Departments recruiting this round</Ink></h2>
             <p className="mt-2 max-w-[60ch] text-ink-2">You&apos;ll choose one in the form, and answer a few questions from that department.</p>
             <ul className="mt-9 grid gap-x-12 gap-y-9 sm:grid-cols-2">
               {cycleTracks.map((t, i) => (
@@ -145,7 +163,7 @@ export default async function LandingPage() {
 
         <section aria-labelledby="expect-title" className="card mt-16 grid gap-8 overflow-hidden rounded-[22px] p-6 sm:grid-cols-[1.2fr_1fr] sm:gap-0 sm:p-0">
           <div className="sm:border-r sm:border-line sm:p-9">
-            <h2 id="expect-title" className="text-[1.5rem]">What to expect in an interview</h2>
+            <h2 id="expect-title" className="text-[1.5rem]"><Ink>What to expect in an interview</Ink></h2>
             <ul className="mt-5 space-y-3.5 text-ink-2">
               {[
                 panelPromise(cycle?.min_interviewers),
@@ -161,7 +179,7 @@ export default async function LandingPage() {
             </ul>
           </div>
           <div className="sm:bg-paper/60 sm:p-9">
-            <h2 className="text-[1.5rem]">Your information</h2>
+            <h2 className="text-[1.5rem]"><Ink>Your information</Ink></h2>
             <p className="mt-5 text-ink-2">
               We collect only what we need to arrange your interview. Your request is seen only by the recruitment team. You can ask us to
               delete it at any time.

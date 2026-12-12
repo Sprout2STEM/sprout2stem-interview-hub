@@ -10,6 +10,7 @@ import { deleteScorecardAction } from "../actions";
 import { DecisionForm } from "./decision-form";
 import { ScorecardForm, type Criterion, type ScorecardValues } from "./scorecard-form";
 import { formatSlot, zoneName } from "@/lib/booking/time";
+import { Bloom } from "@/components/bloom";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Badge, KeyValue, LinkButton, Panel, Table, td, th } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -17,6 +18,7 @@ import { withApplicant } from "@/lib/db/context";
 import { OUTCOME_LABEL, type Outcome } from "@/lib/decisions/emails";
 import { formatDateTime } from "@/lib/format";
 import { formatReference } from "@/lib/open-requests/reference";
+import { requestNow } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Interview request" };
 
@@ -77,6 +79,8 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     recommendation: editing.recommendation,
     summary: editing.summary,
   };
+  // A decision sent moments ago (this page re-rendering after Send) gets a flower that grows once.
+  const justDecided = !!decision.decided_at && requestNow() - decision.decided_at.getTime() < 15_000;
   const scoreOf = (card: Card, criterion: string) => card.scores.find((s) => s.criterion_id === criterion)?.score ?? null;
 
   return (
@@ -258,6 +262,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {decision.outcome ? (
           <div className="space-y-3">
             <p className="flex flex-wrap items-center gap-3">
+              {justDecided && <Bloom className="decision-bloom h-10 w-9" />}
               <Badge tone={OUTCOME_TONE[decision.outcome]}>{OUTCOME_LABEL[decision.outcome]}</Badge>
               <span className="text-ink-3">Sent {formatDateTime(decision.decided_at!)}</span>
             </p>

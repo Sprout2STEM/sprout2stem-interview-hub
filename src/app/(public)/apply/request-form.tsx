@@ -8,6 +8,7 @@ import { SubmitButton } from "@/components/submit-button";
 import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import type { OpenForm, Question } from "@/lib/open-requests/types";
 import { friendlyAction } from "@/lib/forms/friendly-action";
+import { Ink } from "@/components/ink";
 
 const AGES = [
   { value: "under_13", label: "Under 13" },
@@ -42,7 +43,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
           else setAge(chosenAge);
         }}
       >
-        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Request an interview</h1>
+        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>Request an interview</Ink></h1>
         <p className="text-ink-2">No account needed. Fill in one form and the {form.cycle.name} team will email you.</p>
         <fieldset>
           <legend className="font-semibold">How old are you?</legend>
@@ -73,7 +74,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
-      <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Request an interview</h1>
+      <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>Request an interview</Ink></h1>
       <p className="text-ink-2">No account needed. Send this form, then pick your interview time.</p>
       <input type="hidden" name="age" value={age} />
       <input type="hidden" name="submission" value={submission} />

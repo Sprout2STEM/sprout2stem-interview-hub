@@ -39,35 +39,42 @@ export function GrowthPlate({ steps, label }: { steps: GrowthStep[]; label: stri
   );
 }
 
-const STEM = "#a8dcb7";
-const LEAF = "#6cc287";
-const LEAF_LIGHT = "#a8dcb7";
+/** Colours for the pine panel (light on dark) and for light pages (dark on light). */
+const INK = {
+  pine: { stem: "#a8dcb7", leaf: "#6cc287", light: "#a8dcb7", ground: "#c9e6d3" },
+  paper: { stem: "#2f8f4e", leaf: "#3fa45f", light: "#8fd3a5", ground: "#12392b" },
+} as const;
+type Ink = (typeof INK)[keyof typeof INK];
 
 /** A leaf attached at (x, y), reaching left (-1) or right (1). */
-function Leaf({ x, y, dir, size, light = false }: { x: number; y: number; dir: -1 | 1; size: number; light?: boolean }) {
+function Leaf({ x, y, dir, size, light = false, ink }: { x: number; y: number; dir: -1 | 1; size: number; light?: boolean; ink: Ink }) {
   const s = size;
   const d =
     `M${x} ${y} C${x + dir * s * 0.35} ${y - s * 0.05} ${x + dir * s * 0.85} ${y - s * 0.35} ${x + dir * s} ${y - s * 0.78} ` +
     `C${x + dir * s * 0.55} ${y - s * 0.74} ${x + dir * s * 0.12} ${y - s * 0.46} ${x} ${y}Z`;
-  return <path d={d} fill={light ? LEAF_LIGHT : LEAF} className={`plant-leaf ${dir < 0 ? "left" : "right"}`} />;
+  return <path d={d} fill={light ? ink.light : ink.leaf} className={`plant-leaf ${dir < 0 ? "left" : "right"}`} />;
 }
 
-function Stem({ d }: { d: string }) {
-  return <path d={d} pathLength={1} stroke={STEM} strokeWidth="3" strokeLinecap="round" fill="none" className="plant-stem" />;
+function Stem({ d, ink }: { d: string; ink: Ink }) {
+  return <path d={d} pathLength={1} stroke={ink.stem} strokeWidth="3" strokeLinecap="round" fill="none" className="plant-stem" />;
 }
 
-/** Seed, sprout, sapling, bloom: drawn on a 160 × 150 plate with the ground at y = 128. */
-function Plant({ stage, faint }: { stage: number; faint: boolean }) {
+/**
+ * Seed, sprout, sapling, bloom: drawn on a 160 × 150 plate with the ground at y = 128. Still unless
+ * it sits in an element that grows it (.growth). "paper" draws it for light pages.
+ */
+export function Plant({ stage, faint, tone = "pine", className }: { stage: number; faint: boolean; tone?: "pine" | "paper"; className?: string }) {
+  const ink = INK[tone];
   return (
     <svg
       viewBox="0 0 160 150"
       aria-hidden="true"
       focusable="false"
-      className={`h-[112px] w-[120px] shrink-0 lg:h-[178px] lg:w-[190px] ${faint ? "opacity-45" : ""}`}
+      className={`${className ?? "h-[112px] w-[120px] lg:h-[178px] lg:w-[190px]"} shrink-0 ${faint ? "opacity-45" : ""}`}
     >
       {/* Each plant's own patch of ground on narrow screens; wide screens draw one line under all four (globals.css). */}
-      <line x1="4" y1="128" x2="156" y2="128" stroke="#c9e6d3" strokeOpacity="0.35" strokeWidth="1.5" className="lg:hidden" />
-      <g fill="#c9e6d3" fillOpacity="0.22">
+      <line x1="4" y1="128" x2="156" y2="128" stroke={ink.ground} strokeOpacity={tone === "pine" ? 0.35 : 0.18} strokeWidth="1.5" className={tone === "pine" ? "lg:hidden" : undefined} />
+      <g fill={ink.ground} fillOpacity={tone === "pine" ? 0.22 : 0.15}>
         <circle cx="46" cy="137" r="1.6" />
         <circle cx="118" cy="141" r="1.3" />
         <circle cx="98" cy="134" r="1" />
@@ -75,37 +82,37 @@ function Plant({ stage, faint }: { stage: number; faint: boolean }) {
       {stage === 0 && (
         <>
           <ellipse cx="78" cy="139" rx="9" ry="6" fill="#d8b25a" transform="rotate(-18 78 139)" />
-          <Stem d="M80 143 C82 146 80 148 85 150" />
-          <Stem d="M78 134 C78 126 80 120 79 111" />
-          <Leaf x={79} y={112} dir={-1} size={10} />
-          <Leaf x={79} y={112} dir={1} size={11} light />
+          <Stem d="M80 143 C82 146 80 148 85 150" ink={ink} />
+          <Stem d="M78 134 C78 126 80 120 79 111" ink={ink} />
+          <Leaf x={79} y={112} dir={-1} size={10} ink={ink} />
+          <Leaf x={79} y={112} dir={1} size={11} light ink={ink} />
         </>
       )}
       {stage === 1 && (
         <>
-          <Stem d="M80 128 C80 112 78 100 80 86" />
-          <Leaf x={80} y={88} dir={-1} size={22} />
-          <Leaf x={80} y={88} dir={1} size={24} light />
+          <Stem d="M80 128 C80 112 78 100 80 86" ink={ink} />
+          <Leaf x={80} y={88} dir={-1} size={22} ink={ink} />
+          <Leaf x={80} y={88} dir={1} size={24} light ink={ink} />
         </>
       )}
       {stage === 2 && (
         <>
-          <Stem d="M80 128 C80 104 82 82 80 52" />
-          <Leaf x={80} y={108} dir={-1} size={18} light />
-          <Leaf x={81} y={94} dir={1} size={21} />
-          <Leaf x={81} y={77} dir={-1} size={22} />
-          <Leaf x={80} y={63} dir={1} size={18} light />
-          <Leaf x={80} y={54} dir={-1} size={10} />
-          <Leaf x={80} y={54} dir={1} size={10} light />
+          <Stem d="M80 128 C80 104 82 82 80 52" ink={ink} />
+          <Leaf x={80} y={108} dir={-1} size={18} light ink={ink} />
+          <Leaf x={81} y={94} dir={1} size={21} ink={ink} />
+          <Leaf x={81} y={77} dir={-1} size={22} ink={ink} />
+          <Leaf x={80} y={63} dir={1} size={18} light ink={ink} />
+          <Leaf x={80} y={54} dir={-1} size={10} ink={ink} />
+          <Leaf x={80} y={54} dir={1} size={10} light ink={ink} />
         </>
       )}
       {stage === 3 && (
         <>
-          <Stem d="M80 128 C79 100 82 74 80 44" />
-          <Leaf x={80} y={112} dir={1} size={22} />
-          <Leaf x={80} y={97} dir={-1} size={25} light />
-          <Leaf x={81} y={80} dir={1} size={20} light />
-          <Leaf x={81} y={64} dir={-1} size={16} />
+          <Stem d="M80 128 C79 100 82 74 80 44" ink={ink} />
+          <Leaf x={80} y={112} dir={1} size={22} ink={ink} />
+          <Leaf x={80} y={97} dir={-1} size={25} light ink={ink} />
+          <Leaf x={81} y={80} dir={1} size={20} light ink={ink} />
+          <Leaf x={81} y={64} dir={-1} size={16} ink={ink} />
           <g className="plant-leaf bloom">
             {[0, 60, 120, 180, 240, 300].map((a) => (
               <circle key={a} cx={80 + 9 * Math.cos((a * Math.PI) / 180)} cy={36 + 9 * Math.sin((a * Math.PI) / 180)} r="7.5" fill="#f4c542" />

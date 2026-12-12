@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BookingPicker, type BookedView, type FreeSlot } from "./booking-picker";
+import { MyProgress } from "@/components/my-progress";
 import { Alert } from "@/components/ui";
 import { bookingHash } from "@/lib/booking/keys";
 import { googleCalendarUrl } from "@/lib/booking/time";
@@ -7,6 +8,7 @@ import { inviteUrl } from "@/lib/call/keys";
 import { withApplicant } from "@/lib/db/context";
 import { formatReference } from "@/lib/open-requests/reference";
 import { requestNow } from "@/lib/time";
+import { Ink } from "@/components/ink";
 
 export const metadata: Metadata = { title: "Pick your interview time", referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -23,20 +25,21 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     ? await withApplicant(null, async (tx) => {
         const [info] = await tx<Info[]>`select * from hub.booking_info(${id}, ${bookingHash(key)})`;
         const free = await tx<{ id: string; starts_at: Date; ends_at: Date }[]>`select * from hub.booking_free_slots(${id}, ${bookingHash(key)})`;
-        return { info: info!, free };
+        const [heard] = await tx<{ heard: boolean }[]>`select hub.booking_heard_back(${id}, ${bookingHash(key)}) as heard`;
+        return { info: info!, free, heardBack: !!heard?.heard };
       }).catch(() => null)
     : null;
 
   if (!data) {
     return (
       <div className="card mx-3 my-6 rounded-[var(--radius-panel)] px-5 py-8 sm:mx-auto sm:my-10 sm:px-10 sm:py-10 max-w-xl">
-        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">This booking link doesn&apos;t work.</h1>
+        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>This booking link doesn&apos;t work.</Ink></h1>
         <p className="mt-4 text-ink-2">Use the whole link from the email we sent you, or ask the Sprout2STEM team for a new one.</p>
       </div>
     );
   }
 
-  const { info, free } = data;
+  const { info, free, heardBack } = data;
   const now = requestNow();
   let booked: BookedView | null = null;
   if (info.slot_id && info.starts_at && info.ends_at) {
@@ -50,6 +53,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       past: info.ends_at.getTime() < now,
     };
   }
+  // Where they are: picking a time, waiting for the interview, or waiting to hear back.
+  const current: 1 | 2 | 3 = heardBack || booked?.past ? 3 : booked ? 2 : 1;
   const slots: FreeSlot[] = free.map((s) => ({ id: s.id, start: s.starts_at.toISOString(), end: s.ends_at.toISOString() }));
 
   return (
@@ -61,6 +66,9 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </Alert>
         </div>
       )}
+      <div className="mb-8">
+        <MyProgress current={current} heardBack={heardBack} />
+      </div>
       <BookingPicker requestId={id} bookingKey={key} firstName={info.first_name} timezone={info.timezone} booked={booked} slots={slots} />
     </div>
   );

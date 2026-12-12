@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { adminSignOutAction } from "./actions";
 import { Wordmark } from "@/components/brand";
 import { NavPill } from "@/components/nav-pill";
+import { PageFade } from "@/components/page-fade";
 import { SubmitButton } from "@/components/submit-button";
 import { TopBar } from "@/components/top-bar";
 import { adminSessionHash } from "@/lib/admin/auth";
@@ -27,7 +28,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         )}
       </TopBar>
       <main id="main" className="mx-auto w-full max-w-5xl flex-1 px-4 py-10 sm:px-6">
-        {children}
+        <PageFade>{children}</PageFade>
       </main>
     </div>
   );

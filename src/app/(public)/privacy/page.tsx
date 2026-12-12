@@ -3,6 +3,7 @@ import { SimpleMarkdown } from "@/components/simple-markdown";
 import { Alert } from "@/components/ui";
 import { currentNotice } from "@/lib/applicant/privacy";
 import { withApplicant } from "@/lib/db/context";
+import { Ink } from "@/components/ink";
 
 export const metadata: Metadata = { title: "Privacy notice" };
 export const dynamic = "force-dynamic";
@@ -13,7 +14,7 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
   const notice = await withApplicant(null, (tx) => currentNotice(tx, audience));
   return (
     <article className="card mx-3 my-6 rounded-[var(--radius-panel)] px-5 py-8 sm:mx-auto sm:my-10 sm:px-10 sm:py-10 max-w-2xl">
-      <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">{notice.title}</h1>
+      <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>{notice.title}</Ink></h1>
       <p className="mt-2 text-sm text-ink-3">Version {notice.version}</p>
       <nav aria-label="Versions" className="mt-3 flex flex-wrap gap-4 text-sm">
         <a href="/privacy">For applicants</a><a href="/privacy?v=teen">For applicants aged 13–17</a><a href="/privacy?v=guardian">For parents and guardians</a>

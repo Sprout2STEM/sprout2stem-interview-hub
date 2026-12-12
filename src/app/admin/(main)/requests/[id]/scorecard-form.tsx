@@ -29,7 +29,17 @@ const RECOMMENDATIONS = [
 ] as const;
 
 const tile =
-  "flex cursor-pointer flex-col gap-1 rounded-[var(--radius-control)] border border-line-mid bg-surface p-3 text-[0.95rem] transition-colors hover:border-line-strong has-[:checked]:border-leaf has-[:checked]:bg-leaf-tint";
+  "level-tile flex cursor-pointer flex-col gap-1 rounded-[var(--radius-control)] border border-line-mid bg-surface p-3 text-[0.95rem] hover:border-line-strong";
+
+/** A leaf with a check that draws itself, beside "… scorecard is submitted." */
+function LeafCheck() {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="leaf-check size-6 shrink-0">
+      <path className="leaf" d="M12 22C5 17 3.5 10 6 3.5c5 .6 10.5 3.7 13 9.5-1.5 5-4 7.6-7 9z" fill="var(--color-leaf)" />
+      <path className="check" pathLength={1} d="M8.5 12.6l2.6 2.6 4.6-5.4" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
 
 /** One interviewer's scorecard: a level per criterion, a recommendation and a summary. */
 export function ScorecardForm({ requestId, criteria, initial }: { requestId: string; criteria: Criterion[]; initial?: ScorecardValues }) {
@@ -101,7 +111,14 @@ export function ScorecardForm({ requestId, criteria, initial }: { requestId: str
       </Field>
 
       {state.error && <Alert tone="danger">{state.error}</Alert>}
-      {state.done && !state.error && <Alert tone="success">{state.done}</Alert>}
+      {state.done && !state.error && (
+        <Alert tone="success">
+          <span className="flex items-center gap-2.5">
+            {state.done.endsWith("submitted.") && <LeafCheck />}
+            {state.done}
+          </span>
+        </Alert>
+      )}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" name="intent" value="submit" disabled={pending}>{pending ? "Saving…" : "Submit scorecard"}</Button>
         <Button type="submit" name="intent" value="draft" variant="secondary" disabled={pending}>Save draft</Button>

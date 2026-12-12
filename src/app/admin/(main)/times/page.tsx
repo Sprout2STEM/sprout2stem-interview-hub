@@ -16,10 +16,12 @@ interface Slot { id: string; starts_at: Date; ends_at: Date; request_id: string 
 
 export default async function InterviewTimesPage() {
   const session = await requireAdmin();
-  const [slots, tz] = await withApplicant(null, async (tx) => {
+  const [slots, tz, recent] = await withApplicant(null, async (tx) => {
     const slots = await tx<Slot[]>`select * from hub.admin_list_slots(${session})`;
+    // Times added in the last half minute sprout into the list once (globals.css, .sprout-in).
+    const recent = await tx<{ id: string }[]>`select * from hub.admin_recent_slots(${session})`;
     const [c] = await tx<{ timezone: string }[]>`select timezone from hub.chapters where id = hub.chapter()`;
-    return [slots, c!.timezone] as const;
+    return [slots, c!.timezone, new Set(recent.map((r) => r.id))] as const;
   });
   const days = new Map<string, Slot[]>();
   for (const s of slots) days.set(dayKey(s.starts_at, tz), [...(days.get(dayKey(s.starts_at, tz)) ?? []), s]);
@@ -47,7 +49,7 @@ export default async function InterviewTimesPage() {
             <h2 className="text-lg">{formatSlotDay(daySlots[0]!.starts_at, tz)}</h2>
             <ul className="card mt-2 divide-y divide-line rounded-[var(--radius-panel)]">
               {daySlots.map((s) => (
-                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+                <li key={s.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5${recent.has(s.id) ? " sprout-in" : ""}`}>
                   <span className="font-medium tabular-nums">{formatSlotTime(s.starts_at, tz)}–{formatSlotTime(s.ends_at, tz)}</span>
                   {s.request_id ? (
                     <span className="flex flex-wrap items-center gap-3">
