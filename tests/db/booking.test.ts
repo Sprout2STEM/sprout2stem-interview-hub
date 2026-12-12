@@ -204,3 +204,26 @@ describe("reminders", () => {
     expect(again.map((x) => x.slot_id)).not.toContain(slot);
   });
 });
+
+describe("garden effects (migration 0019)", () => {
+  it("tells the booking page whether the applicant has heard back", async () => {
+    const r = await newRequest("Heard");
+    const heard = () => db((tx) => tx<{ heard: boolean }[]>`select hub.booking_heard_back(${r.id}, ${r.hash}) as heard`);
+    expect(await heard()).toEqual([{ heard: false }]);
+    await admin()`insert into hub.open_decisions (request_id, chapter_id, outcome) values (${r.id}, ${s.chapterA}, 'accept')`;
+    expect(await heard()).toEqual([{ heard: true }]);
+    expect(await errorOf(db((tx) => tx`select hub.booking_heard_back(${r.id}, 'not-the-key')`))).toBeTruthy();
+  });
+
+  it("lists the times added in the last half minute", async () => {
+    const { day: onDay } = await addTimes("09:00", "10:00", 30);
+    const recent = await db((tx) => tx<{ id: string }[]>`select * from hub.admin_recent_slots(${session})`);
+    const added = await admin()<{ id: string }[]>`
+      select id from hub.booking_slots where (starts_at at time zone 'America/New_York')::date = current_date + ${onDay}::int`;
+    expect(recent.map((x) => x.id)).toEqual(expect.arrayContaining(added.map((x) => x.id)));
+    await admin()`update hub.booking_slots set created_at = now() - interval '2 minutes' where id = any(${added.map((x) => x.id)})`;
+    const later = await db((tx) => tx<{ id: string }[]>`select * from hub.admin_recent_slots(${session})`);
+    expect(later.map((x) => x.id)).not.toEqual(expect.arrayContaining(added.map((x) => x.id)));
+    expect(await errorOf(db((tx) => tx`select * from hub.admin_recent_slots('not-a-session')`))).toMatch(/not_authorized/);
+  });
+});
