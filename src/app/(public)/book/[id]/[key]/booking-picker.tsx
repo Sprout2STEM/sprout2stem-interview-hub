@@ -9,7 +9,7 @@ import { dayKey, formatSlot, formatSlotDay, formatSlotTime, zoneName } from "@/l
 export interface FreeSlot { id: string; start: string; end: string }
 export interface BookedView { start: string; end: string; callUrl: string | null; calendarUrl: string; canChange: boolean; past: boolean }
 
-const pill = "inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-4 font-semibold no-underline transition-colors";
+const pill = "inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold no-underline transition-colors";
 
 // The applicant's own time zone, read in the browser (the server only knows the chapter's).
 const noChange = () => () => {};
@@ -123,7 +123,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
             <div className="mt-2 flex flex-wrap gap-2">
               {daySlots.map((s) => (
                 <button key={s.id} type="button" onClick={() => setChosen(s)}
-                  className="min-h-11 rounded-[var(--radius-control)] border border-line-mid bg-surface px-4 py-2 text-left font-semibold text-leaf-dark transition-colors hover:border-leaf hover:bg-leaf-tint">
+                  className="min-h-11 rounded-full border border-line-mid bg-surface px-5 py-2 text-left font-bold text-leaf-dark transition-colors hover:border-leaf hover:bg-leaf-tint">
                   {formatSlotTime(new Date(s.start), timezone)}
                   {local(s.start) && <span className="block text-xs font-normal text-ink-3">your time {local(s.start)}</span>}
                 </button>

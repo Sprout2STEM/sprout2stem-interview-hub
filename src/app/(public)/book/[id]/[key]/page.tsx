@@ -57,7 +57,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {isNew && (
         <div className="mb-6">
           <Alert tone="success" title="Request sent">
-            Your reference is <strong className="font-mono">{formatReference(info.reference)}</strong>. We&apos;ve emailed you a link to this page, so you can come back to it.
+            Your reference is <strong className="tabular-nums tracking-wide">{formatReference(info.reference)}</strong>. We&apos;ve emailed you a link to this page, so you can come back to it.
           </Alert>
         </div>
       )}

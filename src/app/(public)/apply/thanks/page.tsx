@@ -14,7 +14,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
       </p>
       {reference && (
         <p className="mt-4">
-          Your reference: <strong className="font-mono">{reference}</strong>
+          Your reference: <strong className="tabular-nums tracking-wide">{reference}</strong>
         </p>
       )}
       <p className="mt-8">

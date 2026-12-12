@@ -5,16 +5,18 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
 }
 
-type Variant = "primary" | "secondary" | "quiet" | "danger";
+type Variant = "primary" | "secondary" | "quiet" | "danger" | "sun";
 
-// The green main button is a page's one strong accent; everything else stays quiet.
+// Rounded like seeds. The chlorophyll-green button is a page's main action; "sun" is only for the
+// home page's pine panel.
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-[var(--radius-control)] px-4 min-h-11 font-semibold text-[0.95rem] transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-11 font-bold text-[1rem] transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
 const variants: Record<Variant, string> = {
-  primary: "bg-leaf text-white shadow-[0_1px_2px_rgba(17,26,21,0.08)] hover:bg-leaf-dark",
-  secondary: "border border-line-mid bg-surface text-ink shadow-[0_1px_2px_rgba(17,26,21,0.05)] hover:border-line-strong hover:bg-sunken",
+  primary: "bg-leaf text-white shadow-[0_1px_0_rgba(18,57,43,0.12)] hover:bg-leaf-dark",
+  secondary: "border border-line-mid bg-surface text-ink hover:border-line-strong hover:bg-sunken",
   quiet: "text-ink-2 hover:bg-sunken hover:text-ink",
   danger: "border border-danger/40 bg-surface text-danger hover:bg-danger-tint",
+  sun: "bg-sun text-pine shadow-[0_8px_24px_-10px_rgba(244,197,66,0.7)] hover:bg-[#f7d266]",
 };
 
 export function buttonClass(variant: Variant = "primary", extra?: string) {
@@ -102,7 +104,7 @@ export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badg
   return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold", badgeTones[tone])}>{children}</span>;
 }
 
-export function PageHeader({ title, description, actions, back, eyebrow }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string }; eyebrow?: string }) {
+export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
   return (
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-3xl">
@@ -111,8 +113,7 @@ export function PageHeader({ title, description, actions, back, eyebrow }: { tit
             ‹ {back.label}
           </Link>
         )}
-        {eyebrow && !back && <p className="eyebrow mb-4">{eyebrow}</p>}
-        <h1 className="text-[1.75rem] leading-tight sm:text-[2rem]">{title}</h1>
+        <h1 className="text-[2rem] leading-tight sm:text-[2.4rem]">{title}</h1>
         {description && <div className="mt-1.5 text-ink-2">{description}</div>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
@@ -126,7 +127,7 @@ export function Panel({ title, description, actions, children, className }: { ti
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            {title && <h2 className="text-[1.05rem]">{title}</h2>}
+            {title && <h2 className="text-[1.2rem]">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}
           </div>
           {actions}

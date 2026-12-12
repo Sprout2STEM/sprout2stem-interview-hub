@@ -1,12 +1,12 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Mono, IBM_Plex_Sans } from "next/font/google";
+import { Alegreya, Alegreya_Sans } from "next/font/google";
 import "./globals.css";
 import { DemoBanner } from "@/components/demo-banner";
 
-// One professional typeface: IBM Plex Sans, the family of the chapter's official records (the member
-// portal's record forms use it too), with IBM Plex Mono for reference numbers.
-const plexSans = IBM_Plex_Sans({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-plex-sans", display: "swap" });
-const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
+// One family in two voices: Alegreya (organic, a little calligraphic, like a field journal) for
+// headings, and its sans sibling for everything you read and fill in.
+const alegreya = Alegreya({ subsets: ["latin"], weight: ["500", "700", "800"], variable: "--font-alegreya", display: "swap" });
+const alegreyaSans = Alegreya_Sans({ subsets: ["latin"], weight: ["400", "500", "700"], variable: "--font-alegreya-sans", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "Sprout2STEM Interview Hub", template: "%s · Sprout2STEM Interview Hub" },
@@ -14,11 +14,11 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#ffffff" };
+export const viewport: Viewport = { width: "device-width", initialScale: 1, themeColor: "#eef4ef" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${plexSans.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${alegreya.variable} ${alegreyaSans.variable}`}>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
           Skip to main content

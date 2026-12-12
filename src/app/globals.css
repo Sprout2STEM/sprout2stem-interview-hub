@@ -1,47 +1,57 @@
 @import "tailwindcss";
 
 /*
-  Sprout2STEM Interview Hub — design tokens
-  Calm and professional: a soft grey page, white cards with a hairline border and a whisper of
-  shadow, near-black ink, and the Sprout2STEM green kept for the main button, links, focus rings
-  and the page you're on. One typeface, IBM Plex Sans (the family of the chapter's official
-  records), with IBM Plex Mono for references. Nothing animates.
-  Contrast on white and on the page (#f6f7f6): ink 17:1, ink-2 9.3:1, ink-3 5.2:1, white text on
-  leaf 5.0:1, line-strong 3.5:1 (input borders).
+  Sprout2STEM Interview Hub — a greenhouse field journal
+  A pale mint page ruled like a lab notebook, white cards, and Alegreya headings (organic and a
+  little calligraphic) over Alegreya Sans text. Chlorophyll green for actions and links, pine for the
+  home panel, and sunflower yellow kept for the bloom and that panel's one button. The only motion on
+  the site is the home panel's plants growing in, once.
+  Contrast: ink 15:1 on the page, ink-2 7.6:1, ink-3 4.9:1 (5.5:1 on white); white on leaf 5.4:1;
+  pine on sun 8.2:1; mint on pine 9.6:1; line-strong 3.4:1 (input borders).
 */
 @theme {
-  --color-paper: #f6f7f6;
+  --color-paper: #eef4ef;
   --color-surface: #ffffff;
-  --color-sunken: #f1f4f2;
-  --color-ink: #111a15;
-  --color-ink-2: #3d4a43;
-  --color-ink-3: #5f6b65;
-  --color-line: #e2e7e4;
-  --color-line-mid: #cfd6d2;
-  --color-line-strong: #7d8d84;
-  --color-leaf: #15803d;
-  --color-leaf-dark: #166534;
-  --color-leaf-tint: #edf7f0;
+  --color-sunken: #e6efe8;
+  --color-ink: #14261d;
+  --color-ink-2: #3c5246;
+  --color-ink-3: #5a6e63;
+  --color-line: #d5e2d8;
+  --color-line-mid: #bccfc2;
+  --color-line-strong: #7b9184;
+  --color-leaf: #1f7a35;
+  --color-leaf-dark: #17642b;
+  --color-leaf-tint: #e2f1e5;
+  --color-pine: #12392b;
+  --color-pine-2: #1d4b3a;
+  --color-mint: #c9e6d3;
+  --color-sun: #f4c542;
   --color-sky: #1d5f99;
-  --color-sky-tint: #ebf3fb;
+  --color-sky-tint: #e8f1fa;
   --color-pollen: #e0a92e;
-  --color-pollen-tint: #fdf7e6;
+  --color-pollen-tint: #fdf6e1;
   --color-danger: #b42318;
   --color-danger-tint: #fdeeec;
   --color-warn: #7a5200;
 
-  --font-sans: var(--font-plex-sans), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
-  --font-mono: var(--font-plex-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
+  --font-serif: var(--font-alegreya), Georgia, serif;
+  --font-sans: var(--font-alegreya-sans), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --radius-control: 8px;
-  --radius-panel: 12px;
+  --radius-control: 10px;
+  --radius-panel: 16px;
 }
 
 @layer base {
   html {
     color: var(--color-ink);
-    background: var(--color-paper);
     color-scheme: light;
+    /* Ruled like a lab notebook: a faint 28px grid on pale mint. */
+    background-color: var(--color-paper);
+    background-image:
+      linear-gradient(rgb(18 57 43 / 0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(18 57 43 / 0.045) 1px, transparent 1px);
+    background-size: 28px 28px;
     -webkit-text-size-adjust: 100%;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -50,7 +60,7 @@
   }
   body {
     font-family: var(--font-sans);
-    font-size: 1rem;
+    font-size: 1.0625rem;
     line-height: 1.6;
     min-height: 100dvh;
     overflow-x: hidden;
@@ -58,12 +68,12 @@
   }
   h1, h2, h3 {
     color: var(--color-ink);
-    line-height: 1.2;
-    letter-spacing: -0.015em;
-    font-weight: 600;
+    font-family: var(--font-serif);
+    font-weight: 700;
+    line-height: 1.15;
+    letter-spacing: -0.01em;
     text-wrap: balance;
   }
-  h1 { letter-spacing: -0.022em; }
   p { text-wrap: pretty; }
   a {
     color: var(--color-leaf-dark);
@@ -75,12 +85,15 @@
   :focus-visible {
     outline: 2px solid var(--color-leaf);
     outline-offset: 2px;
-    border-radius: 4px;
+    border-radius: 6px;
   }
-  ::selection { background: #cdebd6; color: var(--color-ink); }
+  ::selection { background: #c7e6cf; color: var(--color-ink); }
   input, select, textarea, button { font: inherit; }
   table { font-variant-numeric: tabular-nums; }
 }
+
+/* On the pine panel, focus rings turn sunflower so they show. */
+.on-pine :focus-visible { outline-color: var(--color-sun); }
 
 /* From 768px the top bar is sticky: keep focused fields and anchor targets clear of it. */
 @media (min-width: 48rem) {
@@ -100,7 +113,7 @@
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-control);
   background-color: var(--color-surface);
-  padding: 0.55rem 0.75rem;
+  padding: 0.55rem 0.8rem;
   color: var(--color-ink);
   min-height: 2.75rem;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -110,41 +123,66 @@
     outline: 2px solid var(--color-leaf);
     outline-offset: 0;
     border-color: var(--color-leaf);
-    box-shadow: 0 0 0 4px rgb(21 128 61 / 0.12);
+    box-shadow: 0 0 0 4px rgb(31 122 53 / 0.14);
   }
   &[aria-invalid="true"] { border-color: var(--color-danger); }
   &:disabled { background-color: var(--color-sunken); color: var(--color-ink-3); }
 }
 
-/* A white card: hairline border, a whisper of shadow. */
+/* A white card resting on the notebook page. */
 @utility card {
   background-color: var(--color-surface);
   border: 1px solid var(--color-line);
-  box-shadow: 0 1px 2px rgb(17 26 21 / 0.04), 0 2px 8px -3px rgb(17 26 21 / 0.06);
+  box-shadow: 0 1px 0 rgb(18 57 43 / 0.03), 0 12px 30px -20px rgb(18 57 43 / 0.32);
 }
 
-/* The small label above a headline: green capitals after a short green rule. */
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.6rem;
-  color: var(--color-leaf-dark);
-  font-size: 0.78rem;
-  font-weight: 600;
-  line-height: 1.4;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.eyebrow::before {
-  content: "";
-  width: 18px;
-  height: 2px;
-  flex: none;
-  border-radius: 2px;
-  background: var(--color-leaf);
+/* The pine panel's own grid, a shade lighter than the panel. */
+.pine-grid {
+  background-image:
+    linear-gradient(rgb(201 230 211 / 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(201 230 211 / 0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 55%, transparent 100%);
 }
 
-/* Printing: black headings and darker greys on white, no card shadows. */
+/* Wide screens: one ground line under all four plants, bleeding to the panel's edges. The plates are
+   178px tall with the ground at 128/150 of that height, so the line sits 151px down. */
+@media (min-width: 64rem) {
+  .growth { position: relative; }
+  .growth::before {
+    content: "";
+    position: absolute;
+    left: -3.5rem;
+    right: -3.5rem;
+    top: 151px;
+    height: 1.5px;
+    background: rgb(201 230 211 / 0.35);
+  }
+}
+
+/* The growth plate: stems draw upward and leaves unfurl, one plant after another, once. */
+.plant-stem { stroke-dasharray: 1; stroke-dashoffset: 0; }
+.plant-leaf { transform-box: fill-box; transform-origin: 50% 100%; }
+.plant-leaf.left { transform-origin: 100% 100%; }
+.plant-leaf.right { transform-origin: 0% 100%; }
+.plant-leaf.bloom { transform-origin: 50% 50%; }
+@keyframes plant-draw {
+  from { stroke-dashoffset: 1; }
+}
+@keyframes plant-unfurl {
+  from { transform: scale(0); opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .growth > li { --grow-delay: 150ms; }
+  .growth > li:nth-child(2) { --grow-delay: 450ms; }
+  .growth > li:nth-child(3) { --grow-delay: 750ms; }
+  .growth > li:nth-child(4) { --grow-delay: 1050ms; }
+  .growth .plant-stem { animation: plant-draw 0.9s cubic-bezier(0.3, 0.7, 0.2, 1) backwards; animation-delay: var(--grow-delay); }
+  .growth .plant-leaf { animation: plant-unfurl 0.6s cubic-bezier(0.2, 0.8, 0.3, 1.15) backwards; animation-delay: calc(var(--grow-delay) + 0.55s); }
+}
+
+/* Printing: plain white paper, black headings, darker greys, no shadows. */
 @media print {
   :root { --color-ink: #000000; --color-ink-2: #1f2a24; --color-ink-3: #3b4a42; }
   html, body { background: #ffffff !important; }

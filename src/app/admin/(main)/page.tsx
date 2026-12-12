@@ -68,7 +68,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               {rows.map((r) => (
                 <tr key={r.id}>
                   <td className={td}><Link href={`/admin/requests/${r.id}`}>{r.first_name} {r.last_name}</Link></td>
-                  <td className={`${td} font-mono`}>{formatReference(r.reference)}</td>
+                  <td className={`${td} tabular-nums tracking-wide`}>{formatReference(r.reference)}</td>
                   <td className={td}>{r.department}</td>
                   <td className={td}>{r.grade}</td>
                   <td className={td}>{times.has(r.id) ? `${formatSlotDay(times.get(r.id)!, tz).replace(/, d{4}$/, "")}, ${formatSlotTime(times.get(r.id)!, tz)}` : "Not booked"}</td>
