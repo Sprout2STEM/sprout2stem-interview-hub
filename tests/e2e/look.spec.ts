@@ -18,3 +18,38 @@ test("the Hub wears the Sprout2STEM look", async ({ page }) => {
   expect(look.body).toMatch(/Bricolage/i);
   expect(look.h1).toMatch(/Fraunces/i);
 });
+
+test("the grid world sits behind ordinary pages but not calls", async ({ page }) => {
+  for (const path of ["/", "/admin"]) {
+    await page.goto(path);
+    await expect(page.locator('canvas.fx-canvas[aria-hidden="true"]')).toHaveCount(1);
+    await expect(page.locator(".fx-progress")).toHaveCount(1);
+  }
+  // A call page (here a link that doesn't work, which still has the call's own look).
+  await page.goto("/call/00000000-0000-4000-8000-000000000000/not-the-right-key-at-all-123456");
+  await page.waitForLoadState("load");
+  await expect(page.locator("canvas.fx-canvas")).toHaveCount(0);
+});
+
+test("scrolling fills the bar along the top", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 600 });
+  await page.goto("/privacy");
+  const scale = () => page.locator(".fx-progress").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  expect(await scale()).toBe(0);
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await expect.poll(scale).toBeGreaterThan(0.9);
+});
+
+test("reduced motion stops the world", async ({ page }) => {
+  await page.goto("/");
+  const frame = () => page.locator("canvas.fx-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.5));
+  const moving = await frame();
+  await page.waitForTimeout(400);
+  expect(await frame()).not.toBe(moving);
+  // Switched on while the page is open: it settles on one still frame.
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(150);
+  const still = await frame();
+  await page.waitForTimeout(400);
+  expect(await frame()).toBe(still);
+});
