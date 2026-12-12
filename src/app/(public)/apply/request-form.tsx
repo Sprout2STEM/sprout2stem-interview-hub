@@ -42,15 +42,15 @@ export function RequestForm({ form }: { form: OpenForm }) {
           else setAge(chosenAge);
         }}
       >
-        <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">Request an interview</h1>
+        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Request an interview</h1>
         <p className="text-ink-2">No account needed. Fill in one form and the {form.cycle.name} team will email you.</p>
         <fieldset>
           <legend className="font-semibold">How old are you?</legend>
           <div className="mt-3 space-y-2">
             {AGES.map((o) => (
-              <label key={o.value} className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-white/15 bg-white/[0.04] px-4 py-3 transition-colors hover:border-white/30 has-[:checked]:border-sprout has-[:checked]:bg-sprout/10">
+              <label key={o.value} className="flex cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border border-line-mid bg-surface px-4 py-3 transition-colors hover:border-line-strong has-[:checked]:border-leaf has-[:checked]:bg-leaf-tint">
                 <input type="radio" name="age_choice" value={o.value} required checked={chosenAge === o.value}
-                  onChange={() => setChosenAge(o.value)} className="size-5 accent-[var(--color-sprout)]" />
+                  onChange={() => setChosenAge(o.value)} className="size-5 accent-[var(--color-leaf)]" />
                 <span>{o.label}</span>
               </label>
             ))}
@@ -73,7 +73,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
 
   return (
     <form onSubmit={submit} className="space-y-6" noValidate>
-      <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">Request an interview</h1>
+      <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Request an interview</h1>
       <p className="text-ink-2">No account needed. Send this form, then pick your interview time.</p>
       <input type="hidden" name="age" value={age} />
       <input type="hidden" name="submission" value={submission} />
@@ -118,7 +118,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
       </Field>
 
       {questions.length > 0 && (
-        <section aria-labelledby="questions-title" className="space-y-6 border-t border-white/[0.08] pt-6">
+        <section aria-labelledby="questions-title" className="space-y-6 border-t border-line pt-6">
           <h2 id="questions-title" className="text-xl">Your answers</h2>
           {questions.map((q) => <QuestionField key={q.id} q={q} error={e[`q_${q.id}`]} />)}
         </section>
@@ -156,7 +156,7 @@ function QuestionField({ q, error }: { q: Question; error?: string }) {
         <div className={q.kind === "yes_no" ? "flex gap-6" : "space-y-2"}>
           {options.map((o) => (
             <label key={o.value} className="flex items-center gap-2">
-              <input type={q.kind === "yes_no" ? "radio" : "checkbox"} name={name} value={o.value} className="size-5 accent-[var(--color-sprout)]" />
+              <input type={q.kind === "yes_no" ? "radio" : "checkbox"} name={name} value={o.value} className="size-5 accent-[var(--color-leaf)]" />
               {o.label}
             </label>
           ))}

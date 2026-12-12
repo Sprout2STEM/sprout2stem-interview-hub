@@ -6,8 +6,8 @@ import type { ReactNode } from "react";
 import { cx } from "./ui";
 
 /**
- * A link in the floating top bar: a pill, and the page you're on gets a green tint, a lime
- * underline and aria-current="page". `exact` for a section's front page (/admin), so its
+ * A link in the top bar, styled as a tab: the page you're on gets dark text, a green underline
+ * and aria-current="page". `exact` for a section's front page (/admin), so its
  * sub-pages light up their own link instead; `also` adds pages that belong to it (/admin/requests/).
  */
 export function NavPill({ href, children, exact = false, also }: { href: string; children: ReactNode; exact?: boolean; also?: string }) {
@@ -18,10 +18,10 @@ export function NavPill({ href, children, exact = false, also }: { href: string;
       href={href}
       aria-current={active ? "page" : undefined}
       className={cx(
-        "relative inline-flex min-h-11 items-center rounded-full px-4 text-[0.95rem] font-semibold whitespace-nowrap no-underline transition-colors",
+        "relative inline-flex min-h-11 items-center rounded-md px-3 text-[0.95rem] font-medium whitespace-nowrap no-underline transition-colors",
         active
-          ? "bg-sprout/15 text-white after:absolute after:inset-x-4 after:bottom-1.5 after:h-0.5 after:rounded-full after:bg-lime"
-          : "text-ink-2 hover:bg-white/[0.07] hover:text-white",
+          ? "text-ink after:absolute after:inset-x-3 after:bottom-0.5 after:h-0.5 after:rounded-full after:bg-leaf"
+          : "text-ink-2 hover:bg-sunken hover:text-ink",
       )}
     >
       {children}

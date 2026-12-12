@@ -12,8 +12,8 @@ export function ErrorScreen({ error, retry }: { error: unknown; retry: () => voi
     if (!outOfDate) console.error(error);
   }, [error, outOfDate]);
   return (
-    <section aria-labelledby="error-title" className="glass rise mx-auto mt-6 max-w-xl rounded-[var(--radius-panel)] px-6 py-12 text-center">
-      <h1 id="error-title" className="display-title text-[2rem] leading-tight">
+    <section aria-labelledby="error-title" className="card mx-auto mt-6 max-w-xl rounded-[var(--radius-panel)] px-6 py-12 text-center">
+      <h1 id="error-title" className="text-[1.75rem] leading-tight">
         {outOfDate ? "This page is out of date" : "Something went wrong"}
       </h1>
       <p className="mt-3 text-ink-2">

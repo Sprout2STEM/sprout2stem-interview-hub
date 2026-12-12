@@ -18,8 +18,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     const email = adminEmail();
     if (!(await hasAdminPassword())) {
       return (
-        <div className="glass rise mx-auto max-w-md rounded-[var(--radius-panel)] px-6 py-8 sm:px-8 sm:py-10">
-          <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">Set up the admin password</h1>
+        <div className="card mx-auto max-w-md rounded-[var(--radius-panel)] px-6 py-8 sm:px-8 sm:py-10">
+          <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Set up the admin password</h1>
           <p className="mt-3 text-ink-2">Choose the one password the team uses to read interview requests here.</p>
           <div className="mt-8">
             {email ? <AdminCodeFlow mode="setup" email={email} /> : <Alert tone="danger">The admin email address isn&apos;t set up on the server yet.</Alert>}
@@ -28,8 +28,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       );
     }
     return (
-      <div className="glass rise mx-auto max-w-md rounded-[var(--radius-panel)] px-6 py-8 sm:px-8 sm:py-10">
-        <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">Admin sign-in</h1>
+      <div className="card mx-auto max-w-md rounded-[var(--radius-panel)] px-6 py-8 sm:px-8 sm:py-10">
+        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Admin sign-in</h1>
         <p className="mt-3 text-ink-2">Enter the team&apos;s admin password. This browser stays signed in for 30 days.</p>
         <div className="mt-8"><AdminSignInForm /></div>
       </div>
@@ -45,7 +45,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   });
   return (
     <div>
-      <h1 className="display-title text-[2rem] leading-[1.1] sm:text-[2.5rem]">Interview requests</h1>
+      <h1 className="text-[1.75rem] leading-tight sm:text-[2rem]">Interview requests</h1>
       <p className="mt-1.5 text-ink-2">Every request is also emailed to the team. Reply to the applicant from Gmail.</p>
       <nav aria-label="Filter" className="mt-5 flex gap-5">
         {all ? <Link href="/admin">New requests</Link> : <span className="font-semibold" aria-current="page">New requests</span>}

@@ -49,7 +49,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     <div className="space-y-6">
       <div>
         <Link href="/admin" className="mb-2 inline-block text-sm text-ink-3 no-underline hover:text-ink">‹ All requests</Link>
-        <h1 className="display-title text-[2rem] leading-[1.1] sm:text-[2.5rem]">{name}</h1>
+        <h1 className="text-[1.75rem] leading-tight sm:text-[2rem]">{name}</h1>
         <p className="mt-1.5 flex flex-wrap items-center gap-3 text-ink-2">
           <span className="font-mono">{formatReference(r.reference)}</span>
           <Badge tone={r.handled_at ? "neutral" : "sky"}>{r.handled_at ? "Handled" : "New"}</Badge>

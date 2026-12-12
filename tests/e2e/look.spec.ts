@@ -1,58 +1,39 @@
 import { expect, test } from "@playwright/test";
 import { ADMIN_PASSWORD, setAdminPassword, signInAdmin } from "./helpers";
 
-// The Sprout2STEM website's look (sprout2stem.onrender.com), as the member portal also wears it.
+// The Hub's look: calm and professional. Light pages and white cards, one typeface (IBM Plex Sans),
+// the Sprout2STEM green kept for the main button, links and the current page, and nothing moving.
 
-test("the Hub wears the Sprout2STEM look", async ({ page }) => {
+test("the Hub has a calm, professional look", async ({ page }) => {
   await page.goto("/");
   const look = await page.evaluate(() => {
     const html = getComputedStyle(document.documentElement);
-    return {
-      background: html.backgroundColor,
-      scheme: html.colorScheme,
-      body: getComputedStyle(document.body).fontFamily,
-      h1: getComputedStyle(document.querySelector("h1")!).fontFamily,
-    };
+    const h1 = getComputedStyle(document.querySelector("h1")!);
+    return { background: html.backgroundColor, scheme: html.colorScheme, body: getComputedStyle(document.body).fontFamily, h1Font: h1.fontFamily, h1Color: h1.color };
   });
-  expect(look.background).toBe("rgb(4, 19, 11)");
-  expect(look.scheme).toBe("dark");
-  expect(look.body).toMatch(/Bricolage/i);
-  expect(look.h1).toMatch(/Fraunces/i);
+  expect(look.background).toBe("rgb(246, 247, 246)");
+  expect(look.scheme).toBe("light");
+  expect(look.body).toMatch(/IBM Plex Sans/i);
+  expect(look.h1Font).toMatch(/IBM Plex Sans/i);
+  expect(look.h1Color).toBe("rgb(17, 26, 21)"); // solid ink, not a gradient
 });
 
-test("the grid world sits behind ordinary pages but not calls", async ({ page }) => {
-  for (const path of ["/", "/admin"]) {
+test("nothing moves: no animated background and no entrances", async ({ page }) => {
+  for (const path of ["/", "/apply", "/admin"]) {
     await page.goto(path);
-    await expect(page.locator('canvas.fx-canvas[aria-hidden="true"]')).toHaveCount(1);
-    await expect(page.locator(".fx-progress")).toHaveCount(1);
+    await expect(page.locator("canvas")).toHaveCount(0);
+    // Keyframe animations only: a field's brief border change when it's focused is feedback, not decoration.
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition)).length), path).toBe(0);
   }
-  // A call page (here a link that doesn't work, which still has the call's own look).
-  await page.goto("/call/00000000-0000-4000-8000-000000000000/not-the-right-key-at-all-123456");
-  await page.waitForLoadState("load");
-  await expect(page.locator("canvas.fx-canvas")).toHaveCount(0);
 });
 
-test("scrolling fills the bar along the top", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 600 });
-  await page.goto("/privacy");
-  const scale = () => page.locator(".fx-progress").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
-  expect(await scale()).toBe(0);
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-  await expect.poll(scale).toBeGreaterThan(0.9);
-});
-
-test("reduced motion stops the world", async ({ page }) => {
+test("the home page leads with one clear green button", async ({ page }) => {
   await page.goto("/");
-  const frame = () => page.locator("canvas.fx-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.5));
-  const moving = await frame();
-  await page.waitForTimeout(400);
-  expect(await frame()).not.toBe(moving);
-  // Switched on while the page is open: it settles on one still frame.
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.waitForTimeout(150);
-  const still = await frame();
-  await page.waitForTimeout(400);
-  expect(await frame()).toBe(still);
+  await expect(page.getByRole("heading", { level: 1, name: "Help younger students grow into scientists, builders and makers." })).toBeVisible();
+  const cta = page.getByRole("main").getByRole("link", { name: "Request an interview" });
+  expect(await cta.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(21, 128, 61)");
+  // The timeline matches how booking works now: applicants pick their own time.
+  await expect(page.getByRole("list", { name: "Recruitment timeline" }).getByText("Pick your time")).toBeVisible();
 });
 
 test("the top bar shows where you are", async ({ page }) => {
@@ -70,31 +51,6 @@ test("the top bar shows where you are", async ({ page }) => {
   await expect(admin.getByRole("link", { name: "Requests" })).not.toHaveAttribute("aria-current", "page");
   await page.goto("/admin");
   await expect(admin.getByRole("link", { name: "Requests" })).toHaveAttribute("aria-current", "page");
-});
-
-test("the home headline settles in word by word", async ({ page }) => {
-  await page.goto("/");
-  const hero = page.getByRole("heading", { level: 1, name: "Help younger students grow into scientists, builders and makers." });
-  await expect(hero).toBeVisible();
-  await expect(hero.locator(".hero-word")).toHaveCount(9);
-  expect(await hero.locator(".hero-word").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("rise");
-  // The timeline matches how booking works now: applicants pick their own time.
-  await expect(page.getByRole("list", { name: "Recruitment timeline" }).getByText("Pick your time")).toBeVisible();
-});
-
-test("reduced motion shows everything at once", async ({ browser }) => {
-  const context = await browser.newContext({ reducedMotion: "reduce" });
-  const page = await context.newPage();
-  await page.goto("/");
-  const states = await page.evaluate(() =>
-    [...document.querySelectorAll(".hero-word, .rise, .hero-underline, .grow-stem")].map((el) => {
-      const s = getComputedStyle(el);
-      return `${s.animationName} ${s.opacity}`;
-    }),
-  );
-  expect(states.length).toBeGreaterThan(9);
-  expect(new Set(states)).toEqual(new Set(["none 1"]));
-  await context.close();
 });
 
 test("printed pages use dark ink on white paper", async ({ page }) => {

@@ -22,10 +22,10 @@ export function GrowthTimeline({ steps, label }: { steps: TimelineStep[]; label:
             {!last && (
               <span
                 aria-hidden="true"
-                className={cx("absolute left-[15px] top-8 bottom-0 w-[2.5px] rounded-full", step.state === "done" ? "grow-stem bg-leaf shadow-[0_0_10px_rgba(61,220,124,0.5)]" : "bg-line")}
+                className={cx("absolute left-[15px] top-8 bottom-0 w-[2.5px] rounded-full", step.state === "done" ? "bg-leaf" : "bg-line")}
               />
             )}
-            <span className="relative z-10 mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-paper">
+            <span className="relative z-10 mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-full bg-surface">
               <Leaf state={step.state} />
             </span>
             <div className="min-w-0 pt-1">
@@ -50,7 +50,7 @@ function Leaf({ state }: { state: TimelineStep["state"] }) {
     return (
       <svg viewBox="0 0 32 32" className="size-8" aria-hidden="true">
         <circle cx="16" cy="16" r="15" fill="var(--color-leaf)" />
-        <path d="M10 17.5l4 4 8-9" stroke="var(--color-sprout-ink)" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M10 17.5l4 4 8-9" stroke="#fff" strokeWidth="2.6" fill="none" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     );
   }

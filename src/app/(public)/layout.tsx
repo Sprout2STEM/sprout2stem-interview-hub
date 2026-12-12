@@ -15,7 +15,7 @@ export default function PublicLayout({ children }: { children: React.ReactNode }
       <main id="main" className="flex-1">
         {children}
       </main>
-      <footer className="mt-10 border-t border-white/[0.08] bg-paper/60 backdrop-blur-sm">
+      <footer className="mt-16 border-t border-line bg-surface">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-6 text-sm text-ink-3 sm:px-6">
           <p>Sprout2STEM is a student-led STEM organization.</p>
           <Link href="/privacy">Privacy notice</Link>

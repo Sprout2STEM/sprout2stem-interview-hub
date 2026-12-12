@@ -117,8 +117,8 @@ export async function fillDetails(page: Page, email: string): Promise<string> {
 
 /** WCAG 2.2 A/AA automated checks. Automated checks find only some problems; see docs/KNOWN_LIMITATIONS.md. */
 export async function expectNoA11yViolations(page: Page) {
-  // Cards and headlines rise in for under a second as a page opens. Check the page as people see
-  // it once those entrances settle, not half-faded mid-animation.
+  // If anything on the page is still animating (a transition, say), check the page as people see
+  // it once it settles, not half-faded mid-animation.
   await page.evaluate(() =>
     Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))),
   );
