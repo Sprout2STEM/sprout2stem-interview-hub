@@ -56,6 +56,7 @@ describe("database catalog security", () => {
       "application_revisions", "role_assignments", "access_grants", "conflict_declarations", "interview_assignments",
       "audit_events", "outbound_emails", "jobs", "release_batches", "availability", "staff_members",
       "deletion_tombstones", "admission_overrides", "attendance_events", "retention_policies", "kits", "rubrics", "questions",
+      "open_scorecards", "open_criterion_scores", "open_decisions",
     ];
     const rows = await admin<{ t: string; priv: string }[]>`
       select t, priv from unnest(${evaluationTables}::text[]) t,
