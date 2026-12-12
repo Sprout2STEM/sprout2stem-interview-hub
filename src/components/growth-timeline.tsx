@@ -32,7 +32,7 @@ export function GrowthTimeline({ steps, label }: { steps: TimelineStep[]; label:
               <p className={cx("font-semibold", step.state === "upcoming" && "text-ink-3")}>
                 {step.title}
                 <span className="sr-only">
-                  {" — "}
+                  {", "}
                   {{ done: "completed", current: "current step", upcoming: "not started", stopped: "stopped" }[step.state]}
                 </span>
               </p>

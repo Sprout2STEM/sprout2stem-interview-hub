@@ -104,7 +104,7 @@ Online interviews run in the Hub's own video call (since 2026-12-06): `src/compo
 
 ## Design system
 
-Tokens live in `src/app/globals.css`: cool paper background, evergreen ink, leaf green actions, sky blue links and focus, pollen yellow for notices. The type is Atkinson Hyperlegible Next. Shared components are in `src/components/ui.tsx`. Every page in synthetic-data mode shows a banner saying the Hub isn't open to real applicants yet.
+Since 2026-12-11 the Hub wears the Sprout2STEM website's look (sprout2stem.onrender.com, as the member portal does). Tokens live in `src/app/globals.css`: a dark night-forest page and glass cards, light green-white ink, sprout green and mint, lime kept for the main button, focus rings and small glints, pollen yellow for notices; contrast figures are noted beside them, and a print block switches to dark ink on white. Type: Fraunces headlines in a white-to-mint gradient (`.display-title`), Bricolage Grotesque text, DM Mono labels (`.eyebrow`). Shared components are in `src/components/ui.tsx` (pill buttons, glass `Panel`s that rise in and glow under the pointer), the floating top bar in `top-bar.tsx` and `nav-pill.tsx`, and the background effects in `fx/brand-effects.tsx`: a moving 3D grid on a canvas (30 frames a second at most, paused in hidden tabs, one still frame with reduced motion, off on call screens), the scroll bar along the top and the card glow. Positions are set through the CSS object model, never inline `style=` attributes, so the strict Content Security Policy holds. The call screens keep their own Google Meet look. Every page in synthetic-data mode shows a banner saying the Hub isn't open to real applicants yet.
 
 ## Tests
 

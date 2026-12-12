@@ -96,3 +96,16 @@ test("reduced motion shows everything at once", async ({ browser }) => {
   expect(new Set(states)).toEqual(new Set(["none 1"]));
   await context.close();
 });
+
+test("printed pages use dark ink on white paper", async ({ page }) => {
+  await page.goto("/privacy");
+  await page.emulateMedia({ media: "print" });
+  const ink = await page.evaluate(() => ({
+    page: getComputedStyle(document.documentElement).backgroundColor,
+    heading: getComputedStyle(document.querySelector("h1")!).color,
+    text: getComputedStyle(document.querySelector("main p")!).color,
+  }));
+  expect(ink.page).toBe("rgb(255, 255, 255)");
+  expect(ink.heading).toBe("rgb(0, 0, 0)");
+  expect(Math.max(...ink.text.match(/\d+/g)!.map(Number))).toBeLessThan(80);
+});

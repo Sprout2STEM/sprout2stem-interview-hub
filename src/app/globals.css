@@ -271,3 +271,29 @@
 @media print {
   .fx-canvas, .fx-vignette, .fx-progress { display: none !important; }
 }
+
+/* Printing: browsers leave out backgrounds, so the light-on-dark page would print as faint grey on
+   white. Paper gets dark ink, plain cards and no glow. */
+@media print {
+  :root {
+    color-scheme: light;
+    --color-paper: #ffffff;
+    --color-surface: #ffffff;
+    --color-sunken: #f2f5f3;
+    --color-ink: #000000;
+    --color-ink-2: #1f2a24;
+    --color-ink-3: #3b4a42;
+    --color-line: #c9d3cd;
+    --color-line-strong: #8a9a91;
+    --color-leaf-dark: #13542f;
+    --color-mint: #13542f;
+    --color-danger: #9b1c13;
+    --color-warn: #6b4700;
+    --color-sky: #1d4e7a;
+  }
+  html, body { background: #ffffff !important; color: #000000; }
+  .display-title { background-image: none !important; color: #000000 !important; }
+  .glass { background: #ffffff !important; border-color: #c9d3cd !important; box-shadow: none !important; backdrop-filter: none !important; }
+  .eyebrow { color: #13542f; border-color: #c9d3cd; }
+  .eyebrow::before { box-shadow: none; }
+}

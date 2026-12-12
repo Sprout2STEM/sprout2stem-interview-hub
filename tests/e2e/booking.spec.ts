@@ -176,7 +176,9 @@ async function pretendTheSiteWasUpdated(page: Page) {
 }
 
 test("a page left open across an update asks you to reload instead of breaking", async ({ page }) => {
-  const day = new Date(testDay().getTime() + 4 * 24 * 60 * 60 * 1000);
+  // Far from the days the other tests use (each browser's testDay() + 0 to 3), so its 9:00 time
+  // can't land in another browser's day and change what that test counts.
+  const day = new Date(testDay().getTime() + 30 * 24 * 60 * 60 * 1000);
   await setAdminPassword(ADMIN_PASSWORD);
   await signInAdmin(page);
   await addTimes(page, day, "09:00", "09:30");
