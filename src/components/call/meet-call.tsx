@@ -41,7 +41,7 @@ const stopTracks = (stream: MediaStream | null) => stream?.getTracks().forEach((
 export function CallMessage({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <main id="main" className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#202124] px-6 py-10 text-center text-white">
-      <h1 className="text-[1.75rem] font-normal text-white">{title}</h1>
+      <h1 className="font-sans text-[1.75rem] font-normal text-white">{title}</h1>
       {children}
     </main>
   );
@@ -265,7 +265,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
           <aside aria-label={panel === "info" ? "Call details" : "People"}
             className="absolute inset-3 bottom-0 z-20 flex min-h-0 flex-col overflow-hidden rounded-xl bg-white text-[#202124] shadow-2xl md:static md:inset-auto md:w-[340px] md:shrink-0">
             <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1">
-              <h2 className="text-lg">{panel === "info" ? "Call details" : "People"}</h2>
+              <h2 className="font-sans text-lg">{panel === "info" ? "Call details" : "People"}</h2>
               <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-black/5">
                 <Icon name="close" className="size-5" />
               </button>

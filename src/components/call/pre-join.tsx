@@ -122,7 +122,7 @@ export function PreJoin({
         </div>
 
         <div className="text-center">
-          <h1 className="text-[1.75rem] font-normal text-white">Ready to join?</h1>
+          <h1 className="font-sans text-[1.75rem] font-normal text-white">Ready to join?</h1>
           <p className="mt-2 text-white/70">{title}</p>
           {askName ? (
             <div className="mx-auto mt-6 max-w-xs text-left">

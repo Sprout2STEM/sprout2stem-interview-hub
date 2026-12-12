@@ -2,70 +2,104 @@
 
 /*
   Sprout2STEM Interview Hub — design tokens
-  "Lab notebook": cool paper, evergreen ink, leaf-green for growth and progress,
-  graph-paper blue for links and focus. Borders over shadows; small radii.
+  The Sprout2STEM website's world (sprout2stem.onrender.com), as the member portal wears it: a
+  night-forest canvas, sprout green and mint, and a lime accent kept for the main button of a page,
+  focus rings and the odd glint. Fraunces headlines in a white-to-mint glow, Bricolage Grotesque
+  text, DM Mono labels. Dark only.
+  Contrast is computed against the cards (#0b2016) and the page (#04130b): ink 15:1, ink-2 11:1,
+  ink-3 6.4:1, line-strong 3.5:1 (input borders).
 */
 @theme {
-  --color-paper: #f5f8f6;
-  --color-surface: #ffffff;
-  --color-sunken: #edf2ef;
-  --color-ink: #17251f;
-  --color-ink-2: #3e4f47;
-  --color-ink-3: #5f6f68;
-  --color-line: #d8e1dc;
-  --color-line-strong: #b5c4bc;
-  --color-leaf: #2b7549;
-  --color-leaf-dark: #1d5735;
-  --color-leaf-tint: #e3f1e8;
-  --color-sky: #245a8c;
-  --color-sky-tint: #e6eff8;
+  --color-paper: #04130b;
+  --color-surface: #0b2016;
+  --color-sunken: #10291c;
+  --color-ink: #eaf4ed;
+  --color-ink-2: #c2d6ca;
+  --color-ink-3: #8aa695;
+  --color-line: #1f3a2c;
+  --color-line-strong: #4f7a63;
+  /* "leaf-dark" is the text tone of the green (mint on this dark canvas); "leaf" fills and strokes. */
+  --color-leaf: #3ddc7c;
+  --color-leaf-dark: #8ff0b4;
+  --color-leaf-tint: #0f3420;
+  --color-sky: #8fd3ff;
+  --color-sky-tint: #0f2a3a;
   --color-pollen: #f0bf46;
-  --color-pollen-tint: #fdf4dc;
-  --color-danger: #b42318;
-  --color-danger-tint: #fdecea;
-  --color-warn: #7c5200;
+  --color-pollen-tint: #2c2710;
+  --color-danger: #ff8a80;
+  --color-danger-tint: #3a1414;
+  --color-warn: #f5d27a;
 
-  --font-sans: var(--font-atkinson), "Atkinson Hyperlegible", ui-sans-serif, system-ui, sans-serif;
+  --color-lime: #c8f542;
+  --color-sprout: #2fd870;
+  --color-mint: #8ff0b4;
+  --color-sprout-ink: #04210f;
 
-  --radius-control: 6px;
-  --radius-panel: 10px;
+  --font-sans: var(--font-bricolage), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-fraunces), ui-serif, Georgia, serif;
+  --font-mono: var(--font-dm-mono), ui-monospace, "Cascadia Mono", Consolas, monospace;
+
+  --radius-control: 12px;
+  --radius-panel: 18px;
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @layer base {
   html {
     color: var(--color-ink);
     background: var(--color-paper);
+    color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden;
+    overflow-x: clip;
   }
+  /* Transparent, so the grid world (fixed, behind the page) shows between the cards. */
   body {
+    background: transparent;
     font-family: var(--font-sans);
     font-size: 1rem;
     line-height: 1.55;
-    font-feature-settings: "kern";
     min-height: 100dvh;
+    overflow-x: hidden;
+    overflow-x: clip;
   }
   h1, h2, h3 {
-    line-height: 1.2;
-    letter-spacing: -0.012em;
+    line-height: 1.15;
+    letter-spacing: -0.015em;
     font-weight: 700;
     text-wrap: balance;
   }
-  p { text-wrap: pretty; }
-  a { color: var(--color-sky); text-decoration-line: underline; text-underline-offset: 3px; }
-  a:hover { text-decoration-thickness: 2px; }
-  :focus-visible {
-    outline: 3px solid var(--color-sky);
-    outline-offset: 2px;
-    border-radius: 4px;
+  h1, h2 {
+    font-family: var(--font-display);
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+    letter-spacing: -0.022em;
   }
-  ::selection { background: var(--color-leaf-tint); }
+  p { text-wrap: pretty; }
+  a {
+    color: var(--color-mint);
+    text-decoration-line: underline;
+    text-decoration-color: color-mix(in oklab, var(--color-mint) 45%, transparent);
+    text-underline-offset: 3px;
+  }
+  a:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
+  :focus-visible {
+    outline: 3px solid var(--color-lime);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  ::selection { background: #1f6a3e; color: #f1fef5; }
   input, select, textarea, button { font: inherit; }
   table { font-variant-numeric: tabular-nums; }
+  * { scrollbar-width: thin; scrollbar-color: #284536 transparent; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
@@ -76,12 +110,159 @@
   width: 100%;
   border: 1px solid var(--color-line-strong);
   border-radius: var(--radius-control);
-  background: var(--color-surface);
-  padding: 0.55rem 0.7rem;
+  background-color: rgb(4 19 11 / 0.7);
+  padding: 0.6rem 0.8rem;
   color: var(--color-ink);
   min-height: 2.75rem;
-  &:hover { border-color: var(--color-ink-3); }
-  &:focus-visible { outline: 3px solid var(--color-sky); outline-offset: 1px; border-color: var(--color-sky); }
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  &::placeholder { color: var(--color-ink-3); }
+  &:hover { border-color: #6f9c84; }
+  &:focus-visible {
+    outline: 2px solid var(--color-lime);
+    outline-offset: 1px;
+    border-color: var(--color-lime);
+    box-shadow: 0 0 0 5px rgb(200 245 66 / 0.12);
+  }
   &[aria-invalid="true"] { border-color: var(--color-danger); }
-  &:disabled { background: var(--color-sunken); color: var(--color-ink-3); }
+  &:disabled { background-color: var(--color-sunken); color: var(--color-ink-3); }
+}
+
+/* A card of frosted night glass. */
+@utility glass {
+  background-color: rgb(11 32 22 / 0.74);
+  border: 1px solid rgb(255 255 255 / 0.09);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 18px 44px -22px rgb(0 0 0 / 0.75);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* ------------------------------ Sprout2STEM look ------------------------------ */
+
+/* Headlines in the site's gradient ink, white to mint. */
+.display-title {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-variation-settings: "SOFT" 100, "WONK" 1;
+  letter-spacing: -0.025em;
+  background-image: linear-gradient(180deg, #ffffff 40%, #b9f5cf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .display-title { background-image: none; color: CanvasText; }
+}
+
+/* The small mono label in a pill with a glowing lime dot, above headlines. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(255 255 255 / 0.045);
+  color: var(--color-lime);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.eyebrow::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: var(--color-lime);
+  box-shadow: 0 0 10px var(--color-lime);
+}
+
+/* The home headline: each word is its own box so it can settle in turn (delays below). */
+.hero-word { display: inline-block; position: relative; }
+.hero-underline {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -0.04em;
+  height: 0.1em;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--color-sprout), var(--color-lime));
+  box-shadow: 0 0 14px rgb(200 245 66 / 0.45);
+  transform-origin: 0 50%;
+}
+
+/* Cards light up under the pointer. The position comes from brand-effects.tsx. */
+@property --spot {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+@media (hover: hover) {
+  .spot {
+    background-image: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), rgb(143 240 180 / calc(0.1 * var(--spot))), transparent 60%);
+    transition: --spot 0.35s ease;
+  }
+  .spot:hover { --spot: 1; }
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(18px); }
+}
+@keyframes grow-x {
+  from { transform: scaleX(0); }
+}
+@keyframes grow-y {
+  from { transform: scaleY(0); }
+}
+
+/* Entrances play once as a page opens; with reduced motion nothing moves and everything shows. */
+@media (prefers-reduced-motion: no-preference) {
+  .rise { animation: rise 0.7s var(--ease-out-expo) backwards; }
+  .rise:nth-child(2) { animation-delay: 60ms; }
+  .rise:nth-child(3) { animation-delay: 120ms; }
+  .rise:nth-child(4) { animation-delay: 180ms; }
+  .rise:nth-child(n + 5) { animation-delay: 240ms; }
+
+  .hero-word { animation: rise 0.9s var(--ease-out-expo) backwards; }
+  .hero-word:nth-child(2) { animation-delay: 70ms; }
+  .hero-word:nth-child(3) { animation-delay: 140ms; }
+  .hero-word:nth-child(4) { animation-delay: 210ms; }
+  .hero-word:nth-child(5) { animation-delay: 280ms; }
+  .hero-word:nth-child(6) { animation-delay: 350ms; }
+  .hero-word:nth-child(7) { animation-delay: 420ms; }
+  .hero-word:nth-child(8) { animation-delay: 490ms; }
+  .hero-word:nth-child(n + 9) { animation-delay: 560ms; }
+  .hero-underline { animation: grow-x 1.1s var(--ease-out-expo) 0.9s backwards; }
+
+  .grow-stem { transform-origin: 50% 0; animation: grow-y 1.2s var(--ease-out-expo) 0.3s backwards; }
+}
+
+/* The grid world behind the pages, its edge shading, and the scroll bar along the top. */
+.fx-canvas,
+.fx-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.fx-vignette { background: radial-gradient(120% 90% at 50% 40%, transparent 35%, rgb(1 12 6 / 0.8) 100%); }
+.fx-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 80;
+  height: 2px;
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  background: linear-gradient(90deg, #2fd870, #8ff0b4 50%, #c8f542);
+  pointer-events: none;
+}
+@media print {
+  .fx-canvas, .fx-vignette, .fx-progress { display: none !important; }
 }
