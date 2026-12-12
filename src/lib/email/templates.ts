@@ -1,7 +1,7 @@
 // Plain-text email templates. Plain text keeps messages accessible, small and unlikely to be
 // mistaken for marketing. Every message names the next step.
 
-const SIGNATURE = "\n\n— Sprout2STEM Recruitment\nThis message was sent by the Sprout2STEM Interview Hub.";
+import { SIGNATURE } from "./signature";
 
 export interface Rendered {
   subject: string;
