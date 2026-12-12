@@ -7,8 +7,8 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
   const { ref } = await searchParams;
   const reference = typeof ref === "string" && /^S2S-\d{4,}$/.test(ref) ? ref : null;
   return (
-    <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
-      <h1 className="text-[2rem]">Request sent</h1>
+    <div className="glass rise mx-3 my-6 rounded-[var(--radius-panel)] px-5 py-8 sm:mx-auto sm:my-10 sm:px-10 sm:py-10 max-w-xl">
+      <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">Request sent</h1>
       <p className="mt-4 text-ink-2">
         Thank you. The Sprout2STEM team has your request and will reply by email to arrange your interview.
       </p>

@@ -29,7 +29,7 @@ export default async function InterviewTimesPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[1.75rem] sm:text-[2rem]">Interview times</h1>
+        <h1 className="display-title text-[2rem] leading-[1.1] sm:text-[2.5rem]">Interview times</h1>
         <p className="mt-1.5 text-ink-2">
           Applicants pick one of these right after they apply. {slots.length > 0 && `${slots.length - booked} free, ${booked} booked.`}
         </p>
@@ -45,7 +45,7 @@ export default async function InterviewTimesPage() {
         [...days.values()].map((daySlots) => (
           <section key={dayKey(daySlots[0]!.starts_at, tz)} aria-label={formatSlotDay(daySlots[0]!.starts_at, tz)}>
             <h2 className="text-lg">{formatSlotDay(daySlots[0]!.starts_at, tz)}</h2>
-            <ul className="mt-2 divide-y divide-line rounded-[var(--radius-panel)] border border-line bg-surface">
+            <ul className="glass rise mt-2 divide-y divide-white/[0.06] rounded-[var(--radius-panel)]">
               {daySlots.map((s) => (
                 <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
                   <span className="font-medium tabular-nums">{formatSlotTime(s.starts_at, tz)}–{formatSlotTime(s.ends_at, tz)}</span>

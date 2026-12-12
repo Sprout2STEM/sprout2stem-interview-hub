@@ -9,7 +9,7 @@ import { dayKey, formatSlot, formatSlotDay, formatSlotTime, zoneName } from "@/l
 export interface FreeSlot { id: string; start: string; end: string }
 export interface BookedView { start: string; end: string; callUrl: string | null; calendarUrl: string; canChange: boolean; past: boolean }
 
-const pill = "inline-flex min-h-11 items-center justify-center rounded-[var(--radius-control)] px-4 font-semibold no-underline";
+const pill = "inline-flex min-h-11 items-center justify-center rounded-full px-5 font-semibold no-underline transition-[background-color,border-color,filter] duration-200";
 
 // The applicant's own time zone, read in the browser (the server only knows the chapter's).
 const noChange = () => () => {};
@@ -49,7 +49,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
     const end = new Date(booked.end);
     return (
       <div className="space-y-5">
-        <h1 className="text-[2rem]">{booked.past ? "Your interview has passed" : "Your interview is booked"}</h1>
+        <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">{booked.past ? "Your interview has passed" : "Your interview is booked"}</h1>
         <Panel>
           <p className="text-lg font-semibold">{formatSlot(start, end, timezone)}</p>
           <p className="mt-1 text-ink-2">
@@ -58,8 +58,8 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
           {!booked.past && (
             <>
               <div className="mt-5 flex flex-wrap gap-3">
-                {booked.callUrl && <a href={booked.callUrl} className={`${pill} bg-leaf text-white hover:bg-leaf-dark`}>Join your interview</a>}
-                <a href={booked.calendarUrl} target="_blank" rel="noopener noreferrer" className={`${pill} border border-line-strong text-ink hover:bg-sunken`}>Add to Google Calendar</a>
+                {booked.callUrl && <a href={booked.callUrl} className={`${pill} bg-[linear-gradient(135deg,var(--color-lime),var(--color-sprout))] text-sprout-ink shadow-[0_8px_24px_-8px_rgba(47,216,112,0.55)] hover:brightness-110`}>Join your interview</a>}
+                <a href={booked.calendarUrl} target="_blank" rel="noopener noreferrer" className={`${pill} border border-white/15 bg-white/[0.05] text-ink hover:border-white/30 hover:bg-white/10`}>Add to Google Calendar</a>
               </div>
               <p className="mt-4 text-sm text-ink-3">The interview link opens 10 minutes before the start. It&apos;s also in your email.</p>
             </>
@@ -94,7 +94,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-[2rem]">{changing ? "Pick a new time" : `Pick a time for your interview, ${firstName}`}</h1>
+        <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">{changing ? "Pick a new time" : `Pick a time for your interview, ${firstName}`}</h1>
         <p className="mt-2 text-ink-2">
           Times are in {zoneName(timezone)}{myZone !== timezone ? `, with your time beside each one` : ""}. Interviews are online: you&apos;ll get a link to join.
         </p>
@@ -118,12 +118,12 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
         </EmptyState>
       ) : (
         [...days.values()].map((daySlots) => (
-          <section key={daySlots[0]!.id} aria-label={formatSlotDay(new Date(daySlots[0]!.start), timezone)}>
+          <section key={daySlots[0]!.id} className="glass spot rise rounded-[var(--radius-panel)] p-5" aria-label={formatSlotDay(new Date(daySlots[0]!.start), timezone)}>
             <h2 className="text-lg">{formatSlotDay(new Date(daySlots[0]!.start), timezone)}</h2>
             <div className="mt-2 flex flex-wrap gap-2">
               {daySlots.map((s) => (
                 <button key={s.id} type="button" onClick={() => setChosen(s)}
-                  className="min-h-11 rounded-[var(--radius-control)] border border-leaf/40 bg-surface px-4 py-2 text-left font-semibold text-leaf-dark hover:border-leaf hover:bg-leaf-tint">
+                  className="min-h-11 rounded-full border border-mint/30 bg-white/[0.04] px-5 py-2 text-left font-semibold text-mint transition-[border-color,background-color,box-shadow] duration-200 hover:border-lime hover:bg-sprout/10 hover:shadow-[0_0_22px_-6px_rgba(200,245,66,0.6)]">
                   {formatSlotTime(new Date(s.start), timezone)}
                   {local(s.start) && <span className="block text-xs font-normal text-ink-3">your time {local(s.start)}</span>}
                 </button>

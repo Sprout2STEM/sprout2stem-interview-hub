@@ -29,8 +29,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
   if (!data) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-12 sm:px-6">
-        <h1 className="text-[2rem]">This booking link doesn&apos;t work.</h1>
+      <div className="glass rise mx-3 my-6 rounded-[var(--radius-panel)] px-5 py-8 sm:mx-auto sm:my-10 sm:px-10 sm:py-10 max-w-xl">
+        <h1 className="display-title text-[2.2rem] leading-[1.1] sm:text-[2.6rem]">This booking link doesn&apos;t work.</h1>
         <p className="mt-4 text-ink-2">Use the whole link from the email we sent you, or ask the Sprout2STEM team for a new one.</p>
       </div>
     );

@@ -71,3 +71,28 @@ test("the top bar shows where you are", async ({ page }) => {
   await page.goto("/admin");
   await expect(admin.getByRole("link", { name: "Requests" })).toHaveAttribute("aria-current", "page");
 });
+
+test("the home headline settles in word by word", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.getByRole("heading", { level: 1, name: "Help younger students grow into scientists, builders and makers." });
+  await expect(hero).toBeVisible();
+  await expect(hero.locator(".hero-word")).toHaveCount(9);
+  expect(await hero.locator(".hero-word").first().evaluate((el) => getComputedStyle(el).animationName)).toBe("rise");
+  // The timeline matches how booking works now: applicants pick their own time.
+  await expect(page.getByRole("list", { name: "Recruitment timeline" }).getByText("Pick your time")).toBeVisible();
+});
+
+test("reduced motion shows everything at once", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "reduce" });
+  const page = await context.newPage();
+  await page.goto("/");
+  const states = await page.evaluate(() =>
+    [...document.querySelectorAll(".hero-word, .rise, .hero-underline, .grow-stem")].map((el) => {
+      const s = getComputedStyle(el);
+      return `${s.animationName} ${s.opacity}`;
+    }),
+  );
+  expect(states.length).toBeGreaterThan(9);
+  expect(new Set(states)).toEqual(new Set(["none 1"]));
+  await context.close();
+});

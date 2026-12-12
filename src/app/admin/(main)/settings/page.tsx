@@ -8,7 +8,7 @@ export default async function AdminSettingsPage() {
   await requireAdmin();
   return (
     <div className="max-w-md">
-      <h1 className="text-[1.75rem] sm:text-[2rem]">Settings</h1>
+      <h1 className="display-title text-[2rem] leading-[1.1] sm:text-[2.5rem]">Settings</h1>
       <h2 className="mt-8 text-xl">Change the admin password</h2>
       <p className="mt-2 text-ink-2">Everyone on the team uses this password. Changing it signs out every other browser.</p>
       <div className="mt-6"><ChangePasswordForm /></div>
