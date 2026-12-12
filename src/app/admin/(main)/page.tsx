@@ -5,7 +5,7 @@ import { adminEmail, adminSessionHash, hasAdminPassword } from "@/lib/admin/auth
 import { withApplicant } from "@/lib/db/context";
 import { formatDate } from "@/lib/format";
 import { formatReference } from "@/lib/open-requests/reference";
-import { formatSlotDay, formatSlotTime } from "@/lib/booking/time";
+import { formatSlotShort } from "@/lib/booking/time";
 import { OUTCOME_LABEL, type Outcome } from "@/lib/decisions/emails";
 
 const OUTCOME_TONE: Record<Outcome, "leaf" | "pollen" | "neutral"> = { accept: "leaf", waitlist: "pollen", decline: "neutral" };
@@ -75,7 +75,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <td className={`${td} tabular-nums tracking-wide`}>{formatReference(r.reference)}</td>
                   <td className={td}>{r.department}</td>
                   <td className={td}>{r.grade}</td>
-                  <td className={td}>{times.has(r.id) ? `${formatSlotDay(times.get(r.id)!, tz).replace(/, d{4}$/, "")}, ${formatSlotTime(times.get(r.id)!, tz)}` : "Not booked"}</td>
+                  <td className={td}>{times.has(r.id) ? formatSlotShort(times.get(r.id)!, tz) : "Not booked"}</td>
                   <td className={td}>{progress.get(r.id)?.needed ? `${progress.get(r.id)!.submitted} of ${progress.get(r.id)!.needed}` : "–"}</td>
                   <td className={td}>{progress.get(r.id)?.outcome ? <Badge tone={OUTCOME_TONE[progress.get(r.id)!.outcome!]}>{OUTCOME_LABEL[progress.get(r.id)!.outcome!]}</Badge> : "–"}</td>
                   <td className={td}>{formatDate(r.created_at)}</td>

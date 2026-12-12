@@ -13,6 +13,11 @@ export function formatSlotDay(at: Date, tz: string): string {
   return plain(new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(at));
 }
 
+/** "Tuesday, December 15, 4:00 PM": no year, for the request list. */
+export function formatSlotShort(at: Date, tz: string): string {
+  return `${plain(new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "long", month: "long", day: "numeric" }).format(at))}, ${formatSlotTime(at, tz)}`;
+}
+
 /** "4:00–4:30 PM", or "11:30 AM–12:30 PM" across noon. */
 export function formatSlotRange(start: Date, end: Date, tz: string): string {
   const from = formatSlotTime(start, tz);

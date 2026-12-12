@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayKey, formatSlot, formatSlotTime, googleCalendarUrl } from "@/lib/booking/time";
+import { dayKey, formatSlot, formatSlotShort, formatSlotTime, googleCalendarUrl } from "@/lib/booking/time";
 
 const NY = "America/New_York";
 // 4:00–4:30 PM in New York on Monday, December 15, 2026 (UTC−5).
@@ -23,5 +23,11 @@ describe("booking times", () => {
     expect(url.searchParams.get("action")).toBe("TEMPLATE");
     expect(url.searchParams.get("dates")).toBe("20261215T210000Z/20261215T213000Z");
     expect(url.searchParams.get("text")).toBe("Sprout2STEM interview");
+  });
+});
+
+describe("the short interview time on the request list", () => {
+  it("leaves out the year", () => {
+    expect(formatSlotShort(new Date("2026-12-15T21:00:00Z"), "America/New_York")).toBe("Tuesday, December 15, 4:00 PM");
   });
 });
