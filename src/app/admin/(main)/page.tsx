@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { AdminCodeFlow, AdminSignInForm } from "./forms";
-import { Alert, EmptyState, Table, td, th } from "@/components/ui";
+import { Alert, Badge, EmptyState, Table, td, th } from "@/components/ui";
 import { adminEmail, adminSessionHash, hasAdminPassword } from "@/lib/admin/auth";
 import { withApplicant } from "@/lib/db/context";
 import { formatDate } from "@/lib/format";
 import { formatReference } from "@/lib/open-requests/reference";
 import { formatSlotDay, formatSlotTime } from "@/lib/booking/time";
+import { OUTCOME_LABEL, type Outcome } from "@/lib/decisions/emails";
+
+const OUTCOME_TONE: Record<Outcome, "leaf" | "pollen" | "neutral"> = { accept: "leaf", waitlist: "pollen", decline: "neutral" };
 
 interface Row {
   id: string; reference: string; first_name: string; last_name: string; email: string; grade: string;
@@ -37,11 +40,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const all = (await searchParams).show === "all";
-  const [rows, times, tz] = await withApplicant(null, async (tx) => {
+  const [rows, times, tz, progress] = await withApplicant(null, async (tx) => {
     const rows = await tx<Row[]>`select * from hub.admin_list_requests(${hash}, ${!all})`;
     const times = await tx<{ request_id: string; starts_at: Date }[]>`select * from hub.admin_booking_times(${hash})`;
     const [c] = await tx<{ timezone: string }[]>`select timezone from hub.chapters where id = hub.chapter()`;
-    return [rows, new Map(times.map((t) => [t.request_id, t.starts_at])), c!.timezone] as const;
+    const progress = await tx<{ request_id: string; submitted: number; needed: number; outcome: Outcome | null }[]>`select * from hub.admin_request_progress(${hash})`;
+    return [rows, new Map(times.map((t) => [t.request_id, t.starts_at])), c!.timezone, new Map(progress.map((p) => [p.request_id, p]))] as const;
   });
   return (
     <div>
@@ -61,7 +65,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <thead>
               <tr>
                 <th className={th}>Name</th><th className={th}>Reference</th><th className={th}>Department</th>
-                <th className={th}>Grade</th><th className={th}>Interview</th><th className={th}>Received</th><th className={th}>Status</th>
+                <th className={th}>Grade</th><th className={th}>Interview</th><th className={th}>Scores</th><th className={th}>Decision</th><th className={th}>Received</th><th className={th}>Status</th>
               </tr>
             </thead>
             <tbody>
@@ -72,6 +76,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                   <td className={td}>{r.department}</td>
                   <td className={td}>{r.grade}</td>
                   <td className={td}>{times.has(r.id) ? `${formatSlotDay(times.get(r.id)!, tz).replace(/, d{4}$/, "")}, ${formatSlotTime(times.get(r.id)!, tz)}` : "Not booked"}</td>
+                  <td className={td}>{progress.get(r.id)?.needed ? `${progress.get(r.id)!.submitted} of ${progress.get(r.id)!.needed}` : "–"}</td>
+                  <td className={td}>{progress.get(r.id)?.outcome ? <Badge tone={OUTCOME_TONE[progress.get(r.id)!.outcome!]}>{OUTCOME_LABEL[progress.get(r.id)!.outcome!]}</Badge> : "–"}</td>
                   <td className={td}>{formatDate(r.created_at)}</td>
                   <td className={td}>{r.handled_at ? "Handled" : "New"}</td>
                 </tr>

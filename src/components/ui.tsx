@@ -121,13 +121,15 @@ export function PageHeader({ title, description, actions, back }: { title: strin
   );
 }
 
-export function Panel({ title, description, actions, children, className }: { title?: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string }) {
+/** A card with a heading. Titled panels are named regions, so people (and tests) can find them by title. */
+export function Panel({ title, description, actions, children, className, id }: { title?: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
+  const headingId = title ? `panel-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : undefined;
   return (
-    <section className={cx("card rounded-[var(--radius-panel)]", className)}>
+    <section id={id} aria-labelledby={headingId} className={cx("card rounded-[var(--radius-panel)]", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            {title && <h2 className="text-[1.2rem]">{title}</h2>}
+            {title && <h2 id={headingId} className="text-[1.2rem]">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}
           </div>
           {actions}
