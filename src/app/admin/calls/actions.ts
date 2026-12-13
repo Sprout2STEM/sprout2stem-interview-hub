@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/admin/auth";
-import { inviteHash, inviteKey, inviteUrl, personSecretHash } from "@/lib/call/keys";
+import { inviteHash, inviteKey, inviteUrl, personSecretHash, teamInviteHash, teamInviteKey, teamInviteUrl } from "@/lib/call/keys";
 import { randomToken } from "@/lib/crypto";
 import { defaultChapterId, withApplicant } from "@/lib/db/context";
 import { sendQueuedSoon } from "@/lib/email/notify-team";
@@ -12,10 +12,10 @@ import { callInvite } from "@/lib/email/templates";
 
 const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(v);
 
-/** Turns a database refusal ("full: …", "ended: …", "validation: …") into a sentence. */
+/** Turns a database refusal ("full: …", "ended: …", "validation: …", "conflict: …") into a sentence. */
 function reason(e: unknown): string {
   const m = (e as Error).message ?? "";
-  const text = m.match(/^(?:full|ended|validation): (.+)$/)?.[1];
+  const text = m.match(/^(?:full|ended|validation|conflict): (.+)$/)?.[1];
   return text ? text.charAt(0).toUpperCase() + text.slice(1) + "." : "Something went wrong. Please try again.";
 }
 
@@ -89,4 +89,18 @@ export async function emailInviteAction(callId: string): Promise<{ ok: boolean; 
   }));
   sendQueuedSoon(await defaultChapterId());
   return { ok: true };
+}
+
+/** "Create a team link" / "Make a new link": a link other team members open to ask to join. The old one stops working. */
+export async function newTeamLinkAction(callId: string): Promise<{ ok: true; url: string } | { ok: false; error: string }> {
+  const session = await requireAdmin();
+  if (!isUuid(callId)) return { ok: false, error: "Not found." };
+  try {
+    const [row] = await withApplicant(null, (tx) => tx<{ v: number }[]>`select hub.admin_team_link_version(${session}, ${callId}) as v`);
+    const next = row!.v + 1;
+    await withApplicant(null, (tx) => tx`select hub.admin_new_team_link(${session}, ${callId}, ${next}, ${teamInviteHash(teamInviteKey(callId, next))})`);
+    return { ok: true, url: teamInviteUrl(callId, next) };
+  } catch (e) {
+    return { ok: false, error: reason(e) };
+  }
 }

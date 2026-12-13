@@ -23,3 +23,19 @@ export function personSecretHash(secret: string): string {
 export function inviteUrl(callId: string): string {
   return new URL(`/call/${callId}/${inviteKey(callId)}`, config().APP_BASE_URL).toString();
 }
+
+/**
+ * The team link (/call/<callId>/team/<key>) that an admin sends to other team members. One per call
+ * version: making a new link bumps the version, so the old key no longer matches the stored hash.
+ */
+export function teamInviteKey(callId: string, version: number): string {
+  return createHmac("sha256", config().SESSION_PEPPER).update(`call-team:${callId}:${version}`).digest("base64url");
+}
+
+export function teamInviteHash(key: string): string {
+  return createHmac("sha256", config().SESSION_PEPPER).update(`call-team-hash:${key}`).digest("hex");
+}
+
+export function teamInviteUrl(callId: string, version: number): string {
+  return new URL(`/call/${callId}/team/${teamInviteKey(callId, version)}`, config().APP_BASE_URL).toString();
+}
