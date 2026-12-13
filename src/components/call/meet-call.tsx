@@ -388,7 +388,7 @@ function TeamDetails({ team, backup }: { team: TeamTools; backup: string | null 
     const result = await team.newTeamLink();
     return result.ok ? { ok: true } : { ok: false, error: result.error };
   }, made);
-  const button ="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#747775] px-4 font-semibold text-[#1765cc] hover:bg-[#1a73e8]/10 disabled:opacity-50";
+  const button = "flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#747775] px-4 font-semibold text-[#1765cc] hover:bg-[#1a73e8]/10 disabled:opacity-50";
 
   return (
     <>
