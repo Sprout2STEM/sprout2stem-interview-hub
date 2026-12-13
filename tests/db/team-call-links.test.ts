@@ -76,7 +76,7 @@ describe("team links for interview calls", () => {
     const b = `team-${uid()}`;
     await newLink(call, 1, a);
     expect(await version(call)).toBe(1);
-    expect(await info(call, a)).toEqual([{ title: "Interview: Robin T.", status: "open" }]);
+    expect(await info(call, a)).toEqual([{ title: "Interview: Robin T.", status: "open", ends_at: null }]);
     await newLink(call, 2, b);
     expect(await info(call, a)).toEqual([]);
     expect(await errorOf(guestAsks(call, a))).toMatch(/not_authorized/);
@@ -127,7 +127,7 @@ describe("team links for interview calls", () => {
     expect(await errorOf(admit(call, late))).toMatch(/full/);
 
     await db((tx) => tx`select hub.admin_end_call(${session}, ${call})`);
-    expect(await info(call, hash)).toEqual([{ title: "Interview: Robin T.", status: "ended" }]);
+    expect(await info(call, hash)).toEqual([{ title: "Interview: Robin T.", status: "ended", ends_at: null }]);
     expect(await errorOf(guestAsks(call, hash))).toMatch(/ended/);
     expect(await errorOf(newLink(call, 2, `team-${uid()}`))).toMatch(/ended/);
   });
