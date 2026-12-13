@@ -7,16 +7,18 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
 
 type Variant = "primary" | "secondary" | "quiet" | "danger" | "sun";
 
-// Rounded like seeds. The chlorophyll-green button is a page's main action; "sun" is only for the
-// home page's pine panel.
+// Pills. The amber button is a page's main action: the one accent (cinema skill: one accent colour
+// over a single grade). A thin bright edge and a soft pool of light, never a flat halo.
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-11 font-bold text-[1rem] transition-colors disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
+  "inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-11 font-bold text-[0.98rem] transition-[background-color,border-color,color,box-shadow] duration-200 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
+const amber =
+  "bg-sun text-amber-ink shadow-[0_0_0_1px_rgba(255,220,150,0.45),0_12px_34px_-14px_rgba(240,182,74,0.75)] hover:bg-[#f5c86f]";
 const variants: Record<Variant, string> = {
-  primary: "bg-leaf text-white shadow-[0_1px_0_rgba(18,57,43,0.12)] hover:bg-leaf-dark",
-  secondary: "border border-line-mid bg-surface text-ink hover:border-line-strong hover:bg-sunken",
-  quiet: "text-ink-2 hover:bg-sunken hover:text-ink",
-  danger: "border border-danger/40 bg-surface text-danger hover:bg-danger-tint",
-  sun: "bg-sun text-pine shadow-[0_8px_24px_-10px_rgba(244,197,66,0.7)] hover:bg-[#f7d266]",
+  primary: amber,
+  secondary: "border border-white/15 bg-white/[0.05] text-ink hover:border-white/30 hover:bg-white/10",
+  quiet: "text-ink-2 hover:bg-white/[0.07] hover:text-ink",
+  danger: "border border-danger/45 bg-transparent text-danger hover:bg-danger-tint",
+  sun: amber,
 };
 
 export function buttonClass(variant: Variant = "primary", extra?: string) {
@@ -28,7 +30,7 @@ export function Button({ variant = "primary", className, ...rest }: ComponentPro
 }
 
 export function LinkButton({ variant = "primary", className, ...rest }: ComponentProps<typeof Link> & { variant?: Variant }) {
-  return <Link className={buttonClass(variant, cx("no-underline", className))} {...rest} />;
+  return <Link transitionTypes={["nav-forward"]} className={buttonClass(variant, cx("no-underline", className))} {...rest} />;
 }
 
 export function Field({
@@ -109,7 +111,7 @@ export function PageHeader({ title, description, actions, back }: { title: strin
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-3xl">
         {back && (
-          <Link href={back.href} className="mb-3 inline-flex min-h-11 items-center text-sm text-ink-3 no-underline hover:text-ink">
+          <Link href={back.href} transitionTypes={["nav-back"]} className="mb-3 inline-flex min-h-11 items-center text-sm text-ink-3 no-underline hover:text-ink">
             ‹ {back.label}
           </Link>
         )}
@@ -125,11 +127,11 @@ export function PageHeader({ title, description, actions, back }: { title: strin
 export function Panel({ title, description, actions, children, className, id }: { title?: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   const headingId = title ? `panel-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : undefined;
   return (
-    <section id={id} aria-labelledby={headingId} className={cx("card rounded-[var(--radius-panel)]", className)}>
+    <section id={id} aria-labelledby={headingId} className={cx("panel-rise card rounded-[var(--radius-panel)]", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            {title && <h2 id={headingId} className="text-[1.2rem]">{title}</h2>}
+            {title && <h2 id={headingId} className="font-sans text-[1.05rem] font-bold tracking-[0.01em]">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}
           </div>
           {actions}

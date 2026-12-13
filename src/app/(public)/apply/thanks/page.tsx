@@ -19,7 +19,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
         </p>
       )}
       <p className="mt-8">
-        <Link href="/">Back to the recruitment page</Link>
+        <Link href="/" transitionTypes={["nav-back"]}>Back to the recruitment page</Link>
       </p>
     </div>
   );

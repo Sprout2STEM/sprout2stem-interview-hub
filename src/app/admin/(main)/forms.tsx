@@ -70,7 +70,7 @@ export function AdminSignInForm() {
       <Checkbox label="Show password" checked={show} onChange={(ev) => setShow(ev.target.checked)} />
       <div className="flex flex-wrap items-center gap-4">
         <SubmitButton pendingLabel="Checking…">Sign in</SubmitButton>
-        <Link href="/admin/forgot" className="text-sm">Forgot the password?</Link>
+        <Link href="/admin/forgot" transitionTypes={["nav-forward"]} className="text-sm">Forgot the password?</Link>
       </div>
     </form>
   );

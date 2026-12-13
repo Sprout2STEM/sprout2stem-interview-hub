@@ -265,7 +265,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
           <aside aria-label={panel === "info" ? "Call details" : "People"}
             className="absolute inset-3 bottom-0 z-20 flex min-h-0 flex-col overflow-hidden rounded-xl bg-white text-[#202124] shadow-2xl md:static md:inset-auto md:w-[340px] md:shrink-0">
             <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1">
-              <h2 className="font-sans text-lg">{panel === "info" ? "Call details" : "People"}</h2>
+              <h2 className="font-sans text-lg text-[#202124]">{panel === "info" ? "Call details" : "People"}</h2>
               <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-black/5">
                 <Icon name="close" className="size-5" />
               </button>

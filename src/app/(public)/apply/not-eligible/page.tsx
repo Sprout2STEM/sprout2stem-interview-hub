@@ -15,7 +15,7 @@ export default function NotEligiblePage() {
         If you&apos;d like to take part in Sprout2STEM activities, ask a parent, guardian or teacher to contact us through our main website.
       </p>
       <p className="mt-8">
-        <Link href="/">Back to the recruitment page</Link>
+        <Link href="/" transitionTypes={["nav-back"]}>Back to the recruitment page</Link>
       </p>
     </div>
   );

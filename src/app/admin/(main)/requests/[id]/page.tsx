@@ -11,6 +11,7 @@ import { DecisionForm } from "./decision-form";
 import { ScorecardForm, type Criterion, type ScorecardValues } from "./scorecard-form";
 import { formatSlot, zoneName } from "@/lib/booking/time";
 import { Bloom } from "@/components/bloom";
+import { Petals } from "@/components/fx/petals";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Badge, KeyValue, LinkButton, Panel, Table, td, th } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -86,12 +87,17 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   return (
     <div className="space-y-6">
       <div>
-        <Link href="/admin" className="mb-2 inline-block text-sm text-ink-3 no-underline hover:text-ink">‹ All requests</Link>
-        <h1 className="text-[1.75rem] leading-tight sm:text-[2rem]">{name}</h1>
-        <p className="mt-1.5 flex flex-wrap items-center gap-3 text-ink-2">
-          <span className="tabular-nums tracking-wide">{formatReference(r.reference)}</span>
-          <Badge tone={r.handled_at ? "neutral" : "sky"}>{r.handled_at ? "Handled" : "New"}</Badge>
-        </p>
+        <Link href="/admin" transitionTypes={["nav-back"]} className="mb-2 inline-block text-sm text-ink-3 no-underline hover:text-ink">‹ All requests</Link>
+        {/* The name arrives like a broadcast lower third (globals.css). */}
+        <div className="lower-third">
+          <h1 className="lt-name text-[1.75rem] leading-tight sm:text-[2.1rem]">{name}</h1>
+          <p className="lt-meta mt-1.5 flex flex-wrap items-center gap-3 text-ink-2">
+            <span className="tabular-nums tracking-wide">{formatReference(r.reference)}</span>
+            <span aria-hidden="true" className="text-ink-3">·</span>
+            <span>{r.department}</span>
+            <Badge tone={r.handled_at ? "neutral" : "sky"}>{r.handled_at ? "Handled" : "New"}</Badge>
+          </p>
+        </div>
       </div>
 
       <Panel title="Interview">
@@ -262,7 +268,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {decision.outcome ? (
           <div className="space-y-3">
             <p className="flex flex-wrap items-center gap-3">
-              {justDecided && <Bloom className="decision-bloom h-10 w-9" />}
+              {justDecided && <><Bloom className="decision-bloom h-10 w-9" /><Petals /></>}
               <Badge tone={OUTCOME_TONE[decision.outcome]}>{OUTCOME_LABEL[decision.outcome]}</Badge>
               <span className="text-ink-3">Sent {formatDateTime(decision.decided_at!)}</span>
             </p>

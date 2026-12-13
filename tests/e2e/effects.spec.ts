@@ -28,7 +28,7 @@ async function score(page: Page, name: string) {
   await expect(card.getByText(`${name}'s scorecard is submitted.`)).toBeVisible();
 }
 
-test("an applicant's own plant shows their stage, and booking makes it bloom once", async ({ page, browser }) => {
+test("an applicant's own plant shows their stage, and booking makes it bloom and throws petals once", async ({ page, browser }) => {
   test.slow();
   const day = testDay(0);
   await setAdminPassword(ADMIN_PASSWORD);
@@ -48,6 +48,9 @@ test("an applicant's own plant shows their stage, and booking makes it bloom onc
   await applicant.getByRole("button", { name: "Book this time" }).click();
   await expect(applicant.getByRole("heading", { name: "Your interview is booked" })).toBeVisible();
   await expect(applicant.locator(".booking-bloom")).toBeVisible();
+  // Petals fly up, fall, bounce and fade, then their canvas is gone.
+  await expect(applicant.locator("canvas.petals")).toHaveCount(1);
+  await expect(applicant.locator("canvas.petals")).toHaveCount(0, { timeout: 10_000 });
   await expect(progress.locator('[aria-current="step"]')).toContainText("Interview");
 
   // Coming back later shows the booking without replaying the bloom.
@@ -82,12 +85,13 @@ test("new times sprout in, scorecards fill and leaf, and a sent decision blooms"
   await decision.getByRole("button", { name: "Send decision" }).click();
   await expect(decision.getByText("Waitlist", { exact: true })).toBeVisible();
   await expect(decision.locator(".decision-bloom")).toBeVisible();
+  await expect(page.locator("canvas.petals")).toHaveCount(1);
+  await expect(page.locator("canvas.petals")).toHaveCount(0, { timeout: 10_000 });
 });
 
-test("the quiet touches: season, seeds, swaying leaves, inked headings and page fades", async ({ page }) => {
+test("the quiet touches: season, swaying leaves, inked headings and page changes", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("[data-season]")).toHaveAttribute("data-season", /^(winter|spring|summer|autumn)$/);
-  await expect(page.locator(".seed")).not.toHaveCount(0);
   const leaf = page.locator(".specimen").first();
   expect(await leaf.evaluate((el) => getComputedStyle(el).transitionProperty)).toContain("transform");
 
@@ -95,18 +99,17 @@ test("the quiet touches: season, seeds, swaying leaves, inked headings and page 
   await heading.scrollIntoViewIfNeeded();
   await expect(heading.locator(".ink")).toHaveAttribute("data-drawn", "true");
 
-  // Moving between pages still works with the fade (and without it where browsers lack support).
+  // Moving between pages still works with the slide (and without it where browsers lack support).
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Request an interview" }).click();
   await expect(page).toHaveURL(/\/apply$/);
   await expect(page.getByRole("heading", { level: 1, name: "Request an interview" })).toBeVisible();
 });
 
-test("with reduced motion, seeds stay hidden and underlines are simply drawn", async ({ browser }) => {
+test("with reduced motion, underlines are simply drawn", async ({ browser }) => {
   const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
   await page.goto("/");
-  await expect(page.locator(".seed").first()).toBeHidden();
   const ink = page.locator(".ink").first();
   await expect(ink).toHaveAttribute("data-drawn", "true");
-  expect(await ink.locator("path").evaluate((el) => getComputedStyle(el).strokeDashoffset)).toBe("0px");
+  await expect.poll(() => ink.locator("path").evaluate((el) => getComputedStyle(el).strokeDashoffset)).toBe("0px");
   await page.context().close();
 });

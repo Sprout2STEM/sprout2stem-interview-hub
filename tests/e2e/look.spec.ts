@@ -1,69 +1,43 @@
 import { expect, test } from "@playwright/test";
 import { ADMIN_PASSWORD, setAdminPassword, signInAdmin } from "./helpers";
 
-// The Hub's look: a greenhouse field journal. A pale mint page with a faint lab-notebook grid,
-// Alegreya headings over Alegreya Sans text, white cards, and on the home page a pine-green panel
-// where four plants grow, one for each step of the round. That growth is the only motion on the site.
+// The Hub's look: a night documentary, shot to the house rules of the owner's cinema skill. A
+// teal-black scene lit by one warm lamp, haze and dust in the air, dark glass cards, one amber
+// accent, light serif titles over bold sans. Dark, never unlit.
 
-const keyframeAnimations = () => document.getAnimations().filter((a) => !(a instanceof CSSTransition));
+const keyframeAnimations = () => document.getAnimations().filter((a) => !(a instanceof CSSTransition)).length;
 
-test("the Hub looks like a greenhouse field journal", async ({ page }) => {
-  await page.goto("/");
-  const look = await page.evaluate(() => {
-    const html = getComputedStyle(document.documentElement);
-    return {
-      background: html.backgroundColor,
-      grid: html.backgroundImage,
-      scheme: html.colorScheme,
-      body: getComputedStyle(document.body).fontFamily,
-      h1: getComputedStyle(document.querySelector("h1")!).fontFamily,
-    };
-  });
-  expect(look.background).toBe("rgb(238, 244, 239)");
-  expect(look.grid).toContain("linear-gradient");
-  expect(look.scheme).toBe("light");
-  expect(look.body).toMatch(/Alegreya Sans/);
-  expect(look.h1).toMatch(/Alegreya/);
-  expect(look.h1).not.toMatch(/Alegreya Sans/);
-});
-
-test("the home panel grows a plant for each step of the round", async ({ page }) => {
-  await page.goto("/");
-  const steps = page.getByRole("list", { name: "Recruitment timeline" }).getByRole("listitem");
-  await expect(steps).toHaveCount(4);
-  for (const [i, title] of ["Request an interview", "Pick your time", "Interview", "Hear back"].entries()) {
-    await expect(steps.nth(i)).toContainText(title);
-    await expect(steps.nth(i).locator("svg")).toHaveCount(1);
-  }
-  // The plants grow in once as the page opens, then everything is still.
-  const names = await page.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition)).map((a) => (a as CSSAnimation).animationName));
-  expect(names.length).toBeGreaterThan(0);
-  expect([...new Set(names)].sort()).toEqual(["plant-draw", "plant-unfurl", "seed-drift"]);
-  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
-  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
-});
-
-test("only the home panel moves, and reduced motion shows the plants fully grown", async ({ page, browser }) => {
-  for (const path of ["/apply", "/admin"]) {
+test("the Hub is a night documentary", async ({ page }) => {
+  for (const path of ["/", "/apply", "/admin"]) {
     await page.goto(path);
-    await expect(page.locator("canvas")).toHaveCount(0);
-    expect(await page.evaluate(keyframeAnimations).then((a) => a.length), path).toBe(0);
+    const look = await page.evaluate(() => {
+      const html = getComputedStyle(document.documentElement);
+      const h1 = getComputedStyle(document.querySelector("h1")!);
+      return { background: html.backgroundColor, scheme: html.colorScheme, body: getComputedStyle(document.body).fontFamily, h1Font: h1.fontFamily, h1Color: h1.color };
+    });
+    expect(look, path).toMatchObject({ background: "rgb(7, 16, 18)", scheme: "dark", h1Color: "rgb(233, 239, 235)" });
+    expect(look.body, path).toMatch(/Manrope/);
+    expect(look.h1Font, path).toMatch(/Cormorant/);
+    // The lit backdrop every page sits in: lamp, beams, haze, grain, vignette.
+    await expect(page.locator('.scene[aria-hidden="true"]'), path).toHaveCount(1);
   }
-  const still = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
-  await still.goto("/");
-  expect(await still.evaluate(() => document.getAnimations().filter((a) => !(a instanceof CSSTransition)).length)).toBe(0);
-  const offsets = await still.locator(".plant-stem").evaluateAll((els) => els.map((el) => getComputedStyle(el).strokeDashoffset));
-  expect(offsets.length).toBeGreaterThan(3);
-  expect(new Set(offsets)).toEqual(new Set(["0px"]));
-  await still.context().close();
 });
 
-test("the home page leads with one clear sunflower button", async ({ page }) => {
+test("the main button is the one amber accent", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1, name: "Help younger students grow into scientists, builders and makers." })).toBeVisible();
-  const cta = page.getByRole("main").getByRole("link", { name: "Request an interview" });
+  const cta = page.getByRole("main").getByRole("link", { name: "Request an interview" }).first();
   const colors = await cta.evaluate((el) => [getComputedStyle(el).backgroundColor, getComputedStyle(el).color]);
-  expect(colors).toEqual(["rgb(244, 197, 66)", "rgb(18, 57, 43)"]);
+  expect(colors).toEqual(["rgb(240, 182, 74)", "rgb(26, 20, 6)"]);
+});
+
+test("with reduced motion every page is a still frame", async ({ browser }) => {
+  const page = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
+  for (const path of ["/", "/apply", "/admin"]) {
+    await page.goto(path);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(keyframeAnimations), path).toBe(0);
+  }
+  await page.context().close();
 });
 
 test("the top bar shows where you are", async ({ page }) => {

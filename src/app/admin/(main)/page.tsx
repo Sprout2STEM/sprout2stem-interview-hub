@@ -71,7 +71,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td className={td}><Link href={`/admin/requests/${r.id}`}>{r.first_name} {r.last_name}</Link></td>
+                  <td className={td}><Link href={`/admin/requests/${r.id}`} transitionTypes={["nav-forward"]}>{r.first_name} {r.last_name}</Link></td>
                   <td className={`${td} tabular-nums tracking-wide`}>{formatReference(r.reference)}</td>
                   <td className={td}>{r.department}</td>
                   <td className={td}>{r.grade}</td>

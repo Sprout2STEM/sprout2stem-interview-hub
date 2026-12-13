@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore, useTransition } from "react";
 import { bookSlotAction, cancelBookingAction } from "../../actions";
 import { Bloom } from "@/components/bloom";
+import { Petals } from "@/components/fx/petals";
 import { Ink } from "@/components/ink";
 import { Alert, Button, EmptyState, Panel } from "@/components/ui";
 import { dayKey, formatSlot, formatSlotDay, formatSlotTime, zoneName } from "@/lib/booking/time";
@@ -55,7 +56,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
     return (
       <div className="space-y-5">
         <div className="flex items-end gap-3">
-          {justBooked && !booked.past && <Bloom className="booking-bloom h-14 w-12" />}
+          {justBooked && !booked.past && <><Bloom className="booking-bloom h-14 w-12" /><Petals /></>}
           <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>{booked.past ? "Your interview has passed" : "Your interview is booked"}</Ink></h1>
         </div>
         <Panel>
@@ -66,7 +67,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
           {!booked.past && (
             <>
               <div className="mt-5 flex flex-wrap gap-3">
-                {booked.callUrl && <a href={booked.callUrl} className={`${pill} bg-leaf text-white hover:bg-leaf-dark`}>Join your interview</a>}
+                {booked.callUrl && <a href={booked.callUrl} className={`${pill} bg-sun text-amber-ink hover:bg-[#f5c86f]`}>Join your interview</a>}
                 <a href={booked.calendarUrl} target="_blank" rel="noopener noreferrer" className={`${pill} border border-line-mid bg-surface text-ink hover:bg-sunken`}>Add to Google Calendar</a>
               </div>
               <p className="mt-4 text-sm text-ink-3">The interview link opens 10 minutes before the start. It&apos;s also in your email.</p>

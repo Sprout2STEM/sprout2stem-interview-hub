@@ -54,7 +54,7 @@ export default async function InterviewTimesPage() {
                   {s.request_id ? (
                     <span className="flex flex-wrap items-center gap-3">
                       <Badge tone="leaf">Booked</Badge>
-                      <Link href={`/admin/requests/${s.request_id}`}>{s.applicant_name}</Link>
+                      <Link href={`/admin/requests/${s.request_id}`} transitionTypes={["nav-forward"]}>{s.applicant_name}</Link>
                       <ConfirmSubmit action={cancelBookingAsTeamAction} fields={{ slot: s.id, back: "/admin/times" }} label="Cancel booking" confirm="Yes, cancel it" />
                     </span>
                   ) : (

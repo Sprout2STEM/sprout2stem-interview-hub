@@ -14,13 +14,13 @@ export function MyProgress({ current, heardBack }: { current: 1 | 2 | 3; heardBa
         const here = i === current;
         return (
           <li key={title} aria-current={here ? "step" : undefined} className="flex flex-col items-center text-center">
-            <Plant stage={i} faint={!done && !here} tone="paper" className="h-[56px] w-[60px] sm:h-[70px] sm:w-[75px]" />
+            <Plant stage={i} faint={!done && !here} tone="pine" className="h-[56px] w-[60px] sm:h-[70px] sm:w-[75px]" />
             <span className={`mt-1 text-[0.82rem] leading-tight sm:text-[0.92rem] ${here ? "font-bold text-leaf-dark" : done ? "text-ink-2" : "text-ink-3"}`}>
               {title}
               <span className="sr-only">{here ? ", you are here" : done ? ", done" : ", still to come"}</span>
             </span>
             {here && (
-              <span aria-hidden="true" className="mt-1 rounded-full bg-sun/30 px-2 text-[0.72rem] font-bold text-pine">
+              <span aria-hidden="true" className="mt-1 rounded-full bg-sun px-2 text-[0.72rem] font-bold text-amber-ink">
                 {heardBack ? "Check your email" : "You are here"}
               </span>
             )}

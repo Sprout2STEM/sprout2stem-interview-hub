@@ -13,9 +13,12 @@ import { cx } from "./ui";
 export function NavPill({ href, children, exact = false, also }: { href: string; children: ReactNode; exact?: boolean; also?: string }) {
   const pathname = usePathname();
   const active = (exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`)) || (!!also && pathname.startsWith(also));
+  // Up to a page above this one slides back; anywhere else slides forward (page-fade.tsx).
+  const up = href === "/" || (pathname !== href && pathname.startsWith(`${href}/`));
   return (
     <Link
       href={href}
+      transitionTypes={[up ? "nav-back" : "nav-forward"]}
       aria-current={active ? "page" : undefined}
       className={cx(
         "relative inline-flex min-h-11 items-center rounded-md px-3 text-[0.95rem] font-medium whitespace-nowrap no-underline transition-colors",
