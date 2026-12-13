@@ -116,7 +116,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
   };
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div>
         <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>{changing ? "Pick a new time" : `Pick a time for your interview, ${firstName}`}</Ink></h1>
         <p className="mt-2 text-ink-2">
@@ -138,6 +138,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
             </button>
           )}
 
+          <div className="day-strip-frame">
           <div role="group" aria-label="Days" className="day-strip">
             {days.map((d) => {
               const first = new Date(d.slots[0]!.start);
@@ -152,6 +153,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
                 </button>
               );
             })}
+          </div>
           </div>
 
           <section key={day.key} aria-label={formatSlotDay(new Date(day.slots[0]!.start), timezone)} className="day-times card rounded-[var(--radius-panel)] px-5 py-2 sm:px-6">

@@ -218,6 +218,7 @@ test("a time later today shows to applicants, however soon it is", async ({ brow
 });
 
 test("times are grouped into a day strip, parts of the day and a ticket", async ({ page, browser }) => {
+  test.slow();
   const day = new Date(testDay().getTime() + 60 * 24 * 60 * 60 * 1000); // a day no other test uses
   await setAdminPassword(ADMIN_PASSWORD);
   await signInAdmin(page);
@@ -242,5 +243,20 @@ test("times are grouped into a day strip, parts of the day and a ticket", async 
 
   await applicant.getByRole("button", { name: /^Soonest free time/ }).click();
   await expect(applicant.getByRole("region", { name: "Your ticket" })).toBeVisible();
+
+  // With many open days the strip scrolls by itself, never the page (WebKit once counted the
+  // scrolled-away cards as page width). Each browser gets its own hour, so they don't overlap.
+  const hour = ({ desktop: 13, webkit: 14, firefox: 15 } as Record<string, number>)[test.info().project.name] ?? 16;
+  const sql = adminSql();
+  for (let d = 200; d < 212; d++) {
+    await sql`insert into hub.booking_slots (chapter_id, starts_at, ends_at)
+      select id, date_trunc('day', now()) + ${d} * interval '1 day' + ${hour} * interval '1 hour',
+                 date_trunc('day', now()) + ${d} * interval '1 day' + ${hour} * interval '1 hour' + interval '30 minutes' from hub.chapters`;
+  }
+  await sql.end();
+  await applicant.setViewportSize({ width: 375, height: 740 });
+  await applicant.reload();
+  await expect(applicant.getByRole("group", { name: "Days" })).toBeVisible();
+  expect(await applicant.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
   await applicant.context().close();
 });

@@ -443,7 +443,9 @@ li:hover .specimen { transform: rotate(-9deg); }
 .soonest:hover { background: rgb(240 182 74 / 0.16); border-color: var(--color-sun); }
 .part-icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; fill: none; stroke: var(--color-sun); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 
-.day-strip { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; padding: 0.25rem 0.1rem 0.6rem; scrollbar-width: thin; }
+/* The frame clips the strip's painting: without it WebKit counts the scrolled-away cards as page width. */
+.day-strip-frame { overflow: hidden; contain: paint; }
+.day-strip { display: flex; gap: 0.75rem; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; scroll-snap-type: x proximity; padding: 0.25rem 0.1rem 0.6rem; scrollbar-width: thin; }
 .day-card {
   flex: 0 0 auto; min-width: 7.5rem; scroll-snap-align: start; text-align: left;
   padding: 0.8rem 1rem 0.85rem; border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.12);
