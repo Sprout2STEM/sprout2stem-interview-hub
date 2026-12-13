@@ -8,7 +8,7 @@ import { clientKey } from "@/lib/request";
 
 /** The applicant's "Ask to join": puts them in the waiting room of the call their link is for. */
 export async function askToJoinAction(callId: string, key: string): Promise<
-  { ok: true; person: string; secret: string; name: string } | { ok: false; error: "ended" | "invalid" | "busy" | "early" }
+  { ok: true; person: string; secret: string; name: string } | { ok: false; error: "ended" | "invalid" | "busy" | "early" | "over" }
 > {
   if (!/^[0-9a-f-]{36}$/.test(callId) || !/^[\w-]{20,100}$/.test(key)) return { ok: false, error: "invalid" };
   if (!(await allow(`call:ask:${await clientKey()}`, 30, 600))) return { ok: false, error: "busy" };
@@ -19,13 +19,13 @@ export async function askToJoinAction(callId: string, key: string): Promise<
     return { ok: true, person: row!.person, secret, name: row!.name };
   } catch (e) {
     const m = (e as Error).message ?? "";
-    return { ok: false, error: m.includes("ended") ? "ended" : m.includes("too_early") ? "early" : m.includes("full") ? "busy" : "invalid" };
+    return { ok: false, error: m.includes("over:") ? "over" : m.includes("ended") ? "ended" : m.includes("too_early") ? "early" : m.includes("full") ? "busy" : "invalid" };
   }
 }
 
 /** A team link's "Ask to join": puts another team member in the waiting room until an admin lets them in. */
 export async function teamAskToJoinAction(callId: string, key: string, name: string): Promise<
-  { ok: true; person: string; secret: string } | { ok: false; error: "ended" | "invalid" | "busy" | "name" }
+  { ok: true; person: string; secret: string } | { ok: false; error: "ended" | "invalid" | "busy" | "name" | "over" }
 > {
   if (!/^[0-9a-f-]{36}$/.test(callId) || !/^[\w-]{20,100}$/.test(key)) return { ok: false, error: "invalid" };
   if (typeof name !== "string" || !name.trim()) return { ok: false, error: "name" };
@@ -37,6 +37,6 @@ export async function teamAskToJoinAction(callId: string, key: string, name: str
     return { ok: true, person: row!.id, secret };
   } catch (e) {
     const m = (e as Error).message ?? "";
-    return { ok: false, error: m.includes("ended") ? "ended" : m.includes("full") ? "busy" : m.includes("validation") ? "name" : "invalid" };
+    return { ok: false, error: m.includes("over:") ? "over" : m.includes("ended") ? "ended" : m.includes("full") ? "busy" : m.includes("validation") ? "name" : "invalid" };
   }
 }

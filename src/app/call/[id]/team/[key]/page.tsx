@@ -3,6 +3,8 @@ import { GuestCall } from "./guest-call";
 import { CallMessage } from "@/components/call/meet-call";
 import { teamInviteHash } from "@/lib/call/keys";
 import { withApplicant } from "@/lib/db/context";
+import { joinIsOver } from "@/lib/call/window";
+import { requestNow } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Join an interview", referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -16,7 +18,7 @@ export default async function TeamLinkPage({ params }: { params: Promise<{ id: s
   const { id, key } = await params;
   const valid = /^[0-9a-f-]{36}$/.test(id) && /^[\w-]{20,100}$/.test(key);
   const [call] = valid
-    ? await withApplicant(null, (tx) => tx<{ title: string; status: string }[]>`select * from hub.team_invite_info(${id}, ${teamInviteHash(key)})`)
+    ? await withApplicant(null, (tx) => tx<{ title: string; status: string; ends_at: Date | null }[]>`select * from hub.team_invite_info(${id}, ${teamInviteHash(key)})`)
     : [];
   if (!call) {
     return (
@@ -26,5 +28,12 @@ export default async function TeamLinkPage({ params }: { params: Promise<{ id: s
     );
   }
   if (call.status !== "open") return <CallMessage title="This call has ended." />;
+  if (joinIsOver(call.ends_at, requestNow())) {
+    return (
+      <CallMessage title="This interview's time is over.">
+        <p className="max-w-md text-ink-2">Joining closes 10 minutes after the interview&apos;s end.</p>
+      </CallMessage>
+    );
+  }
   return <GuestCall callId={id} teamKey={key} title={call.title} />;
 }

@@ -276,3 +276,37 @@ test("the request page shows the call's links while the call is open", async ({ 
   await expect(page.getByRole("region", { name: "Interview", exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Call links" })).toHaveCount(0);
 });
+
+test("after the interview's time, joining closes everywhere", async ({ page, browser }) => {
+  await setAdminPassword(ADMIN_PASSWORD);
+  const requestId = await seedRequest("Olu");
+  await signInAdmin(page);
+  await page.goto(`/admin/requests/${requestId}`);
+  await page.getByRole("button", { name: "Start interview call" }).click();
+  await expect(page).toHaveURL(/\/admin\/calls\/[0-9a-f-]{36}$/);
+  const callPage = page.url();
+  await page.goto(`/admin/requests/${requestId}`);
+  const link = await page.getByRole("region", { name: "Call links" }).getByLabel("The applicant's link").inputValue();
+
+  // The interview was booked for 20 to 50 minutes ago: joining closed 10 minutes after its end.
+  const sql = adminSql();
+  await sql`insert into hub.booking_slots (chapter_id, starts_at, ends_at, request_id, booked_at)
+            select id, now() - interval '50 minutes', now() - interval '20 minutes', ${requestId}, now() - interval '1 day' from hub.chapters`;
+  await sql`update hub.open_calls set starts_at = now() - interval '50 minutes', ends_at = now() - interval '20 minutes' where request_id = ${requestId}`;
+  await sql.end();
+
+  await page.reload();
+  const interview = page.getByRole("region", { name: "Interview", exact: true });
+  await expect(interview.getByText("The interview's time is over")).toBeVisible();
+  await expect(interview.getByRole("link", { name: "Join call" })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Call links" })).toHaveCount(0);
+
+  await page.goto(callPage);
+  await expect(page.getByRole("heading", { name: "This interview's time is over." })).toBeVisible();
+
+  const applicant = await newWindow(browser);
+  await applicant.goto(link);
+  await expect(applicant.getByRole("heading", { name: "This interview's time is over." })).toBeVisible();
+  await expectNoA11yViolations(applicant);
+  await applicant.context().close();
+});

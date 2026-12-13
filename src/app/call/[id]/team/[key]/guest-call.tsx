@@ -9,6 +9,7 @@ const PROBLEMS = {
   invalid: "This link doesn't work. Ask the person who sent it for a new one.",
   busy: "Too many tries from this device, or the call is full. Wait a few minutes and try again.",
   name: "Enter your name.",
+  over: "This interview's time is over: joining closes 10 minutes after its end.",
 } as const;
 
 /** A team member invited by link: "Ready to join?" with their name, "Ask to join", the waiting room, then the call. */

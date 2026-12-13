@@ -5,6 +5,8 @@ import { CallMessage } from "@/components/call/meet-call";
 import { requireAdmin } from "@/lib/admin/auth";
 import { inviteUrl, teamInviteUrl } from "@/lib/call/keys";
 import { withApplicant } from "@/lib/db/context";
+import { joinIsOver } from "@/lib/call/window";
+import { requestNow } from "@/lib/time";
 
 export const metadata: Metadata = { title: "Interview call · Admin" };
 export const dynamic = "force-dynamic";
@@ -21,6 +23,16 @@ export default async function AdminCallPage({ params }: { params: Promise<{ id: 
   if (call.status !== "open") {
     return (
       <CallMessage title="This call has ended.">
+        <a href={backHref} className="call-main-btn inline-flex min-h-11 items-center rounded-full px-6 font-bold no-underline">Back to the request</a>
+      </CallMessage>
+    );
+  }
+  // Joining closes 10 minutes after a booked interview's end (people already in can finish).
+  const [booked] = await withApplicant(null, (tx) => tx<{ ends_at: Date | null }[]>`select ends_at from hub.admin_request_booking(${session}, ${call.request_id})`);
+  if (joinIsOver(booked?.ends_at, requestNow())) {
+    return (
+      <CallMessage title="This interview's time is over.">
+        <p className="max-w-md text-ink-2">Joining closes 10 minutes after the interview&apos;s end.</p>
         <a href={backHref} className="call-main-btn inline-flex min-h-11 items-center rounded-full px-6 font-bold no-underline">Back to the request</a>
       </CallMessage>
     );

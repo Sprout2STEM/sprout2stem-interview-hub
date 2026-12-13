@@ -6,6 +6,7 @@ import { formatSlot, formatSlotTime, zoneName } from "@/lib/booking/time";
 import { inviteHash } from "@/lib/call/keys";
 import { withApplicant } from "@/lib/db/context";
 import { requestNow } from "@/lib/time";
+import { joinIsOver } from "@/lib/call/window";
 
 export const metadata: Metadata = { title: "Your interview", referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -43,6 +44,13 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
         <p className="max-w-md text-ink-2">{formatSlot(call.starts_at, call.ends_at ?? call.starts_at, call.timezone)} ({zoneName(call.timezone)}).</p>
         <p className="max-w-md text-ink-2">You can join from 10 minutes before. Keep this page open: it gets ready by itself.</p>
         <ReloadAt at={opensAt} />
+      </CallMessage>
+    );
+  }
+  if (joinIsOver(call.ends_at, requestNow())) {
+    return (
+      <CallMessage title="This interview's time is over.">
+        <p className="max-w-md text-ink-2">Joining closes 10 minutes after the interview&apos;s end. If you still need to talk with the team, reply to the email your link came in.</p>
       </CallMessage>
     );
   }

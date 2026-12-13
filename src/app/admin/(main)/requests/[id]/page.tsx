@@ -6,6 +6,7 @@ import { DeleteRequestButton } from "../../forms";
 import { emailInviteAction, newTeamLinkAction, startCallAction } from "@/app/admin/calls/actions";
 import { CallLinks } from "@/components/call/call-links";
 import { inviteUrl, teamInviteUrl } from "@/lib/call/keys";
+import { joinIsOver } from "@/lib/call/window";
 import { cancelBookingAsTeamAction, sendBookingLinkAction } from "../../times/actions";
 import { ConfirmSubmit } from "../../times/confirm-submit";
 import { deleteScorecardAction } from "../actions";
@@ -71,6 +72,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     return { r, booking, tz: c!.timezone, rubric, kit, cards, decision, teamLinkVersion: link?.v ?? 0 };
   });
   const { r, booking, tz, rubric, kit, cards, decision, teamLinkVersion } = data;
+  const joinOver = joinIsOver(booking?.ends_at, requestNow());
   if (!r || !booking || !decision) notFound();
   const name = `${r.first_name} ${r.last_name}`;
   const criteria: Criterion[] = rubric.map((c) => ({ id: c.criterion_id, name: c.name, description: c.description, levels: c.levels }));
@@ -109,8 +111,9 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           {booking.slot_id && booking.starts_at && booking.ends_at ? (
             <>
               <p className="text-lg font-semibold">{formatSlot(booking.starts_at, booking.ends_at, tz)} <span className="font-normal text-ink-3">({zoneName(tz)})</span></p>
+              {joinOver && <p className="text-ink-2">The interview&apos;s time is over: joining closed 10 minutes after it ended.</p>}
               <div className="flex flex-wrap items-center gap-3">
-                {booking.call_id && <LinkButton href={`/admin/calls/${booking.call_id}`}>Join call</LinkButton>}
+                {booking.call_id && !joinOver && <LinkButton href={`/admin/calls/${booking.call_id}`}>Join call</LinkButton>}
                 <ConfirmSubmit action={cancelBookingAsTeamAction} fields={{ slot: booking.slot_id, back: `/admin/requests/${r.id}` }}
                   label="Cancel booking" confirm="Yes, cancel it and ask them to pick a new time" />
               </div>
@@ -139,7 +142,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             </>
           )}
           {/* While the call is open, its links to send, without opening the call. */}
-          {booking.call_id && (
+          {booking.call_id && !joinOver && (
             <section aria-labelledby="call-links-title" className="border-t border-line pt-4">
               <h3 id="call-links-title" className="text-[1rem]">Call links</h3>
               <div className="mt-3">

@@ -15,7 +15,7 @@ const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{
 /** Turns a database refusal ("full: …", "ended: …", "validation: …", "conflict: …") into a sentence. */
 function reason(e: unknown): string {
   const m = (e as Error).message ?? "";
-  const text = m.match(/^(?:full|ended|validation|conflict): (.+)$/)?.[1];
+  const text = m.match(/^(?:full|ended|validation|conflict|over): (.+)$/)?.[1];
   return text ? text.charAt(0).toUpperCase() + text.slice(1) + "." : "Something went wrong. Please try again.";
 }
 
