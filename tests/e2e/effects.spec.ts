@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { ADMIN_PASSWORD, DOMAIN, fillDetails, seedRequest, setAdminPassword, signInAdmin, startForm } from "./helpers";
+import { ADMIN_PASSWORD, DOMAIN, fillDetails, openDay, seedRequest, setAdminPassword, signInAdmin, startForm } from "./helpers";
 
 // The garden effects: each plays once, mostly right after someone does something.
 const NY = "America/New_York";
@@ -44,7 +44,7 @@ test("an applicant's own plant shows their stage, and booking makes it bloom and
   await expect(progress.locator('[aria-current="step"]')).toContainText("Pick your time");
   await expect(applicant.locator(".booking-bloom")).toHaveCount(0);
 
-  await applicant.getByRole("region", { name: dayLabel(day) }).getByRole("button", { name: /^3:00 PM/ }).click();
+  await (await openDay(applicant, dayLabel(day))).getByRole("button", { name: /^3:00 PM/ }).click();
   await applicant.getByRole("button", { name: "Book this time" }).click();
   await expect(applicant.getByRole("heading", { name: "Your interview is booked" })).toBeVisible();
   await expect(applicant.locator(".booking-bloom")).toBeVisible();

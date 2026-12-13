@@ -1,13 +1,14 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useSyncExternalStore, useTransition } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import { bookSlotAction, cancelBookingAction } from "../../actions";
 import { Bloom } from "@/components/bloom";
 import { Petals } from "@/components/fx/petals";
 import { Ink } from "@/components/ink";
 import { Alert, Button, EmptyState, Panel } from "@/components/ui";
-import { dayKey, formatSlot, formatSlotDay, formatSlotTime, zoneName } from "@/lib/booking/time";
+import { groupByDay, type Part } from "@/lib/booking/day-parts";
+import { dayKey, formatSlot, formatSlotDay, formatSlotRange, formatSlotTime, zoneName } from "@/lib/booking/time";
 
 export interface FreeSlot { id: string; start: string; end: string }
 export interface BookedView { start: string; end: string; callUrl: string | null; calendarUrl: string; canChange: boolean; past: boolean }
@@ -31,6 +32,14 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
   const [justBooked, setJustBooked] = useState(false);
   const myZone = useSyncExternalStore(noChange, browserZone, () => timezone);
   const local = (iso: string) => (myZone !== timezone ? formatSlotTime(new Date(iso), myZone) : null);
+  // The day open in the strip (the first one until they pick), and the ticket, brought into view when it appears.
+  const [openDay, setOpenDay] = useState<string | null>(null);
+  const ticketRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (!chosen) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ticketRef.current?.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [chosen]);
 
   const run = (work: () => Promise<{ ok: true } | { ok: false; error: string }>, then?: () => void) =>
     startTransition(async () => {
@@ -97,8 +106,14 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
   }
 
   // ───────────── Picking a time ─────────────
-  const days = new Map<string, FreeSlot[]>();
-  for (const s of slots) days.set(dayKey(new Date(s.start), timezone), [...(days.get(dayKey(new Date(s.start), timezone)) ?? []), s]);
+  // A strip of days; the open day's times in morning, afternoon and evening; a ticket to confirm.
+  const days = groupByDay(slots, timezone);
+  const day = days.find((d) => d.key === openDay) ?? days[0];
+  const soonest = slots[0];
+  const choose = (s: FreeSlot) => {
+    setOpenDay(dayKey(new Date(s.start), timezone));
+    setChosen(s);
+  };
 
   return (
     <div className="space-y-6">
@@ -110,39 +125,100 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
       </div>
       {error && <Alert tone="danger">{error}</Alert>}
 
-      {chosen ? (
-        <Panel>
-          <p className="text-lg">Book <strong>{formatSlot(new Date(chosen.start), new Date(chosen.end), timezone)}</strong>?</p>
-          {local(chosen.start) && <p className="mt-1 text-ink-2">That&apos;s {local(chosen.start)} your time.</p>}
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Button onClick={() => run(() => bookSlotAction(requestId, bookingKey, chosen.id), () => setJustBooked(true))} disabled={pending}>
-              {pending ? "Booking…" : "Book this time"}
-            </Button>
-            <Button variant="quiet" onClick={() => setChosen(null)} disabled={pending}>Pick another</Button>
-          </div>
-        </Panel>
-      ) : days.size === 0 ? (
+      {!day ? (
         <EmptyState title="No interview times are free right now.">
           Check back here later: the link to this page is in your email.
         </EmptyState>
       ) : (
-        [...days.values()].map((daySlots) => (
-          <section key={daySlots[0]!.id} className="card rounded-[var(--radius-panel)] p-5" aria-label={formatSlotDay(new Date(daySlots[0]!.start), timezone)}>
-            <h2 className="text-lg">{formatSlotDay(new Date(daySlots[0]!.start), timezone)}</h2>
-            <div className="mt-2 flex flex-wrap gap-2">
-              {daySlots.map((s) => (
-                <button key={s.id} type="button" onClick={() => setChosen(s)}
-                  className="min-h-11 rounded-full border border-line-mid bg-surface px-5 py-2 text-left font-bold text-leaf-dark transition-colors hover:border-leaf hover:bg-leaf-tint">
-                  {formatSlotTime(new Date(s.start), timezone)}
-                  {local(s.start) && <span className="block text-xs font-normal text-ink-3">your time {local(s.start)}</span>}
+        <>
+          {soonest && (
+            <button type="button" onClick={() => choose(soonest)} className="soonest">
+              <PartIcon part="soonest" />
+              <span>Soonest free time: {formatSlotDay(new Date(soonest.start), timezone)}, {formatSlotTime(new Date(soonest.start), timezone)}</span>
+            </button>
+          )}
+
+          <div role="group" aria-label="Days" className="day-strip">
+            {days.map((d) => {
+              const first = new Date(d.slots[0]!.start);
+              const n = d.slots.length;
+              return (
+                <button key={d.key} type="button" aria-pressed={d.key === day.key} className="day-card"
+                  onClick={() => { setOpenDay(d.key); setChosen(null); }}>
+                  <span className="sr-only">{formatSlotDay(first, timezone)}, {n} free {n === 1 ? "time" : "times"}</span>
+                  <span aria-hidden="true" className="day-card-weekday">{shortDay(first, timezone, { weekday: "short" })}</span>
+                  <span aria-hidden="true" className="day-card-date">{shortDay(first, timezone, { month: "short", day: "numeric" })}</span>
+                  <span aria-hidden="true" className="day-card-count">{n} {n === 1 ? "time" : "times"}</span>
                 </button>
-              ))}
-            </div>
+              );
+            })}
+          </div>
+
+          <section key={day.key} aria-label={formatSlotDay(new Date(day.slots[0]!.start), timezone)} className="day-times card rounded-[var(--radius-panel)] px-5 py-2 sm:px-6">
+            <h2 className="sr-only">{formatSlotDay(new Date(day.slots[0]!.start), timezone)}</h2>
+            {day.parts.map((p) => (
+              <div key={p.part} className="part-row">
+                <h3 className="part-name">
+                  <PartIcon part={p.part} />
+                  <span>{PART_NAMES[p.part]}</span>{" "}
+                  <span className="part-count">{p.slots.length} free</span>
+                </h3>
+                <ul className="part-times">
+                  {p.slots.map((s) => (
+                    <li key={s.id}>
+                      <button type="button" aria-pressed={chosen?.id === s.id} onClick={() => setChosen(s)} className="time-chip">
+                        {formatSlotTime(new Date(s.start), timezone)}
+                        {local(s.start) && <span className="time-chip-local">your time {local(s.start)}</span>}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ))}
           </section>
-        ))
+
+          {chosen && (
+            <section ref={ticketRef} key={chosen.id} aria-label="Your ticket" className="ticket">
+              <div className="ticket-main">
+                <p className="chapter-label">Admit one · Sprout2STEM interview</p>
+                <p className="mt-3 font-serif text-[1.6rem] leading-tight sm:text-[1.9rem]">{formatSlotDay(new Date(chosen.start), timezone)}</p>
+                <p className="mt-1 text-[1.05rem] font-bold">{formatSlotRange(new Date(chosen.start), new Date(chosen.end), timezone)}, {zoneName(timezone)}</p>
+                <p className="mt-1 text-ink-2">
+                  {Math.round((new Date(chosen.end).getTime() - new Date(chosen.start).getTime()) / 60000)} minutes, online
+                  {local(chosen.start) && <> · {local(chosen.start)} your time</>}
+                </p>
+              </div>
+              <div className="ticket-stub">
+                <Button onClick={() => run(() => bookSlotAction(requestId, bookingKey, chosen.id), () => setJustBooked(true))} disabled={pending}>
+                  {pending ? "Booking…" : "Book this time"}
+                </Button>
+                <Button variant="quiet" onClick={() => setChosen(null)} disabled={pending}>Pick another</Button>
+              </div>
+            </section>
+          )}
+        </>
       )}
 
       {changing && <Button variant="quiet" onClick={() => setChanging(false)}>Keep my current time</Button>}
     </div>
+  );
+}
+
+const PART_NAMES = { morning: "Morning", afternoon: "Afternoon", evening: "Evening" } as const;
+
+/** "Sun" or "Dec 13" in the chapter's time zone, for the day cards. */
+function shortDay(at: Date, tz: string, parts: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: tz, ...parts }).format(at);
+}
+
+/** A small line icon: a rising sun, the sun, the moon, or a spark for the soonest time. */
+function PartIcon({ part }: { part: Part | "soonest" }) {
+  return (
+    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="part-icon">
+      {part === "morning" && <><path d="M4 17h16M7 17a5 5 0 0 1 10 0" /><path d="M12 7v3M5.6 10.6l1.8 1.4M18.4 10.6l-1.8 1.4" /></>}
+      {part === "afternoon" && <><circle cx="12" cy="12" r="4" /><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4" /></>}
+      {part === "evening" && <path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z" />}
+      {part === "soonest" && <path d="M13 3 5 13.5h6L10 21l8-10.5h-6L13 3Z" />}
+    </svg>
   );
 }

@@ -432,3 +432,70 @@ li:hover .specimen { transform: rotate(-9deg); }
 .petals { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
 .petal-anchor { display: inline-block; width: 0; height: 0; }
 @media print { .petals { display: none; } }
+
+/* The booking page's time picker (book/[id]/[key]/booking-picker.tsx): a strip of days, the open
+   day's times in morning / afternoon / evening, and a cinema ticket to confirm. */
+.soonest {
+  display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.55rem 1.1rem;
+  border-radius: 999px; border: 1px solid rgb(240 182 74 / 0.45); background: rgb(240 182 74 / 0.08);
+  color: var(--color-ink); font-weight: 700; text-align: left; transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.soonest:hover { background: rgb(240 182 74 / 0.16); border-color: var(--color-sun); }
+.part-icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; fill: none; stroke: var(--color-sun); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+.day-strip { display: flex; gap: 0.75rem; overflow-x: auto; scroll-snap-type: x proximity; padding: 0.25rem 0.1rem 0.6rem; scrollbar-width: thin; }
+.day-card {
+  flex: 0 0 auto; min-width: 7.5rem; scroll-snap-align: start; text-align: left;
+  padding: 0.8rem 1rem 0.85rem; border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.12);
+  background: rgb(14 29 31 / 0.7); transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s var(--ease-film);
+}
+.day-card:hover { border-color: rgb(255 255 255 / 0.28); transform: translateY(-2px); }
+.day-card[aria-pressed="true"] { border-color: var(--color-sun); background: rgb(240 182 74 / 0.1); box-shadow: 0 0 0 1px rgb(240 182 74 / 0.35), 0 14px 30px -18px rgb(240 182 74 / 0.8); }
+.day-card-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-ink-3); }
+.day-card[aria-pressed="true"] .day-card-weekday { color: var(--color-sun); }
+.day-card-date { display: block; font-family: var(--font-serif); font-size: 1.6rem; line-height: 1.15; color: var(--color-ink); }
+.day-card-count { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: var(--color-ink-2); }
+
+.part-row { display: grid; gap: 0.75rem; padding: 1rem 0; border-top: 1px solid rgb(255 255 255 / 0.08); }
+.part-row:first-of-type { border-top: 0; }
+@media (min-width: 40rem) { .part-row { grid-template-columns: 9.5rem 1fr; align-items: start; } }
+.part-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 1rem; padding-top: 0.6rem; }
+.part-count { font-size: 0.82rem; font-weight: 500; color: var(--color-ink-3); }
+.part-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.5rem; }
+.time-chip {
+  width: 100%; min-height: 2.75rem; padding: 0.45rem 0.5rem; border-radius: 999px; border: 1px solid var(--color-line-mid);
+  background: var(--color-surface); color: var(--color-leaf-dark); font-weight: 700; line-height: 1.2;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.time-chip:hover { border-color: var(--color-leaf); background: var(--color-leaf-tint); }
+.time-chip[aria-pressed="true"] { background: var(--color-sun); border-color: var(--color-sun); color: var(--color-amber-ink); }
+.time-chip-local { display: block; font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
+
+.ticket {
+  display: grid; overflow: hidden; border-radius: 20px; border: 1px solid rgb(240 182 74 / 0.4);
+  background: linear-gradient(135deg, rgb(26 36 30 / 0.95), rgb(14 29 31 / 0.95));
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 24px 60px -30px rgb(240 182 74 / 0.6);
+}
+.ticket-main { padding: 1.4rem 1.5rem; }
+.ticket-stub {
+  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1.25rem 1.5rem;
+  border-top: 1.5px dashed rgb(240 182 74 / 0.35);
+}
+.ticket-stub::before, .ticket-stub::after {
+  content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--color-paper);
+  border: 1px solid rgb(240 182 74 / 0.4); top: -12px;
+}
+.ticket-stub::before { left: -12px; }
+.ticket-stub::after { right: -12px; }
+@media (min-width: 40rem) {
+  .ticket { grid-template-columns: 1fr auto; }
+  .ticket-stub { flex-direction: column; align-items: stretch; justify-content: center; min-width: 13rem; border-top: 0; border-left: 1.5px dashed rgb(240 182 74 / 0.35); }
+  .ticket-stub::before, .ticket-stub::after { left: -12px; right: auto; }
+  .ticket-stub::before { top: -12px; }
+  .ticket-stub::after { top: auto; bottom: -12px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ticket { animation: ticket-in 0.45s var(--ease-pop) both; }
+  .day-times { animation: rise-in 0.4s var(--ease-film) both; }
+}
+@keyframes ticket-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }

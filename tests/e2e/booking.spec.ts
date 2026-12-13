@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN_PASSWORD, DOMAIN, adminSql, expectNoA11yViolations, fillDetails, seedRequest, setAdminPassword, signInAdmin, startForm } from "./helpers";
+import { ADMIN_PASSWORD, DOMAIN, adminSql, expectNoA11yViolations, fillDetails, openDay, seedRequest, setAdminPassword, signInAdmin, startForm } from "./helpers";
 
 const NY = "America/New_York";
 const dayLabel = (d: Date) => new Intl.DateTimeFormat("en-US", { timeZone: NY, weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(d);
@@ -54,9 +54,11 @@ test("team adds times, an applicant books one right after applying, changes it, 
   await expectNoA11yViolations(applicant);
 
   // Book 4:00 PM.
-  const mySection = applicant.getByRole("region", { name: dayLabel(day) });
+  const mySection = await openDay(applicant, dayLabel(day));
   await mySection.getByRole("button", { name: /^4:00 PM/ }).click();
-  await expect(applicant.getByText(`${dayLabel(day)}, 4:00–4:30 PM`)).toBeVisible();
+  const ticket = applicant.getByRole("region", { name: "Your ticket" });
+  await expect(ticket).toContainText(dayLabel(day));
+  await expect(ticket).toContainText("4:00–4:30 PM");
   await applicant.getByRole("button", { name: "Book this time" }).click();
   await expect(applicant.getByRole("heading", { name: "Your interview is booked" })).toBeVisible();
   await expect(applicant.getByText(`${dayLabel(day)}, 4:00–4:30 PM`)).toBeVisible();
@@ -79,7 +81,7 @@ test("team adds times, an applicant books one right after applying, changes it, 
 
   // Change to 4:30.
   await applicant.getByRole("button", { name: "Change time" }).click();
-  await applicant.getByRole("region", { name: dayLabel(day) }).getByRole("button", { name: /^4:30 PM/ }).click();
+  await (await openDay(applicant, dayLabel(day))).getByRole("button", { name: /^4:30 PM/ }).click();
   await applicant.getByRole("button", { name: "Book this time" }).click();
   await expect(applicant.getByText(`${dayLabel(day)}, 4:30–5:00 PM`)).toBeVisible();
   await expect.poll(() => emailsTo(email, "booking.confirmed")).toHaveLength(2);
@@ -101,7 +103,7 @@ test("an applicant can cancel their own time, and a wrong booking link is refuse
   await signInAdmin(page);
   await addTimes(page, day, "10:00", "10:30");
   const applicant = await applicantApplies(browser, `canceller.${Date.now()}@${DOMAIN}`);
-  await applicant.getByRole("region", { name: dayLabel(day) }).getByRole("button", { name: /^10:00 AM/ }).click();
+  await (await openDay(applicant, dayLabel(day))).getByRole("button", { name: /^10:00 AM/ }).click();
   await applicant.getByRole("button", { name: "Book this time" }).click();
   await expect(applicant.getByRole("heading", { name: "Your interview is booked" })).toBeVisible();
   await applicant.getByRole("button", { name: "Cancel" }).click();
@@ -211,6 +213,34 @@ test("a time later today shows to applicants, however soon it is", async ({ brow
   await sql.end();
   const applicant = await applicantApplies(browser, `soon.${Date.now()}@${DOMAIN}`);
   const time = new Intl.DateTimeFormat("en-US", { timeZone: NY, hour: "numeric", minute: "2-digit" }).format(slot!.starts_at).replace(/ /g, " ");
-  await expect(applicant.getByRole("region", { name: dayLabel(slot!.starts_at) }).getByRole("button", { name: new RegExp(`^${time}`) })).toBeVisible();
+  await expect((await openDay(applicant, dayLabel(slot!.starts_at))).getByRole("button", { name: new RegExp(`^${time}`) })).toBeVisible();
+  await applicant.context().close();
+});
+
+test("times are grouped into a day strip, parts of the day and a ticket", async ({ page, browser }) => {
+  const day = new Date(testDay().getTime() + 60 * 24 * 60 * 60 * 1000); // a day no other test uses
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  await addTimes(page, day, "11:00", "12:00");
+  await addTimes(page, day, "17:00", "18:00");
+  const applicant = await applicantApplies(browser, `strip.${Date.now()}@${DOMAIN}`);
+  await expect(applicant.getByRole("group", { name: "Days" })).toBeVisible();
+
+  const times = await openDay(applicant, dayLabel(day));
+  await expect(times.getByRole("heading", { name: /^Morning/ })).toBeVisible();
+  await expect(times.getByRole("heading", { name: /^Evening/ })).toBeVisible();
+  await expect(times.getByRole("heading", { name: /^Afternoon/ })).toHaveCount(0);
+
+  await times.getByRole("button", { name: /^5:00 PM/ }).click();
+  const ticket = applicant.getByRole("region", { name: "Your ticket" });
+  await expect(ticket).toContainText("Admit one · Sprout2STEM interview");
+  await expect(ticket).toContainText(dayLabel(day));
+  await expect(ticket).toContainText("5:00–5:30 PM");
+  await expectNoA11yViolations(applicant);
+  await applicant.getByRole("button", { name: "Pick another" }).click();
+  await expect(ticket).toHaveCount(0);
+
+  await applicant.getByRole("button", { name: /^Soonest free time/ }).click();
+  await expect(applicant.getByRole("region", { name: "Your ticket" })).toBeVisible();
   await applicant.context().close();
 });

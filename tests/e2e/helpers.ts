@@ -1,6 +1,6 @@
 import { randomBytes, scryptSync } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import postgres from "postgres";
 
 // Matches scripts/e2e-server.ts: a disposable database with SYNTHETIC data only.
@@ -125,4 +125,10 @@ export async function expectNoA11yViolations(page: Page) {
   const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"]).analyze();
   const summary = results.violations.map((v) => `${v.id} (${v.impact}): ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
   expect(summary, `accessibility violations on ${page.url()}`).toEqual([]);
+}
+
+/** On the booking page: opens a day in the day strip and returns the section with that day's times. */
+export async function openDay(page: Page, label: string): Promise<Locator> {
+  await page.getByRole("group", { name: "Days" }).getByRole("button", { name: new RegExp(`^${label}`) }).click();
+  return page.getByRole("region", { name: label });
 }
