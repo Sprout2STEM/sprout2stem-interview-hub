@@ -21,7 +21,7 @@ export default async function AdminCallPage({ params }: { params: Promise<{ id: 
   if (call.status !== "open") {
     return (
       <CallMessage title="This call has ended.">
-        <a href={backHref} className="inline-flex min-h-11 items-center rounded-full bg-[#8ab4f8] px-6 font-semibold text-[#202124] no-underline">Back to the request</a>
+        <a href={backHref} className="call-main-btn inline-flex min-h-11 items-center rounded-full px-6 font-bold no-underline">Back to the request</a>
       </CallMessage>
     );
   }

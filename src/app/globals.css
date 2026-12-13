@@ -502,3 +502,55 @@ li:hover .specimen { transform: rotate(-9deg); }
   .day-times { animation: rise-in 0.4s var(--ease-film) both; }
 }
 @keyframes ticket-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
+
+/* Interview calls (components/call/): the site's night look. Static: no moving dust or breathing
+   light, because a call needs the computer's attention for the video. */
+.call-stage {
+  background-color: var(--color-paper);
+  background-image: radial-gradient(ellipse 70% 55% at 10% -10%, rgb(240 182 74 / 0.12), transparent 60%),
+    radial-gradient(ellipse 55% 45% at 100% 110%, rgb(108 194 135 / 0.07), transparent 65%);
+  color: var(--color-ink);
+}
+.call-muted { color: var(--color-ink-3); }
+.call-chip { padding: 0.3rem 0.7rem; border-radius: 999px; border: 1px solid var(--color-line-mid); background: rgb(255 255 255 / 0.03); }
+.call-tile { background: var(--color-sunken); border: 1px solid rgb(255 255 255 / 0.07); }
+.call-tile-speaking { box-shadow: 0 0 0 3px var(--color-sun), 0 0 26px -6px rgb(240 182 74 / 0.7); }
+.call-preview .call-tile { box-shadow: 0 30px 80px -40px rgb(240 182 74 / 0.45); }
+.call-tile-name { background: rgb(7 16 18 / 0.78); color: var(--color-ink); }
+.call-tile-muted { background: rgb(59 22 21 / 0.9); color: var(--color-danger); }
+.call-circle-leaf { background: #12301f; color: #a3dcb8; }
+.call-circle-sun { background: #2b2611; color: #f0bf46; }
+.call-circle-sky { background: #102636; color: #8fc8f0; }
+.call-circle-rose { background: #3b1615; color: #ff8f85; }
+.call-circle-mint { background: #15302b; color: #c9e6d3; }
+.call-btn { background: rgb(255 255 255 / 0.07); color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.12); }
+.call-btn:hover { background: rgb(255 255 255 / 0.13); }
+.call-btn-off { background: var(--color-danger-tint); color: var(--color-danger); border: 1px solid rgb(255 143 133 / 0.45); }
+.call-btn-on { background: var(--color-sun); color: var(--color-amber-ink); }
+.call-panel-btn { color: var(--color-ink-2); }
+.call-panel-btn:hover { background: rgb(255 255 255 / 0.08); color: var(--color-ink); }
+.call-panel-btn-on { background: rgb(240 182 74 / 0.16); color: var(--color-sun); }
+.call-count { background: var(--color-sun); color: var(--color-amber-ink); }
+.call-dock { background: rgb(14 29 31 / 0.8); border: 1px solid rgb(255 255 255 / 0.09); box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.9); }
+.call-leave { background: #ff8f85; color: #3b1615; }
+.call-leave:hover { background: #ffa69e; }
+.call-panel { background: var(--color-surface); color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.09); box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.9); }
+.call-knock { background: var(--color-surface); color: var(--color-ink); border: 1px solid rgb(240 182 74 / 0.5); box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.9); }
+.call-main-btn { background: var(--color-sun); color: var(--color-amber-ink); box-shadow: 0 0 0 1px rgb(255 220 150 / 0.45), 0 12px 34px -14px rgb(240 182 74 / 0.75); transition: background-color 0.2s ease; }
+.call-main-btn:hover { background: #f5c86f; }
+.call-quiet-btn { color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.2); transition: background-color 0.2s ease; }
+.call-quiet-btn:hover { background: rgb(255 255 255 / 0.08); }
+.call-link-btn {
+  display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.35rem 1rem;
+  border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(255 255 255 / 0.05); color: var(--color-ink);
+  font-weight: 600; transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+.call-link-btn:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.3); }
+.call-link-btn:disabled { opacity: 0.5; }
+.call-chat-name { color: var(--color-leaf-dark); }
+.call-chat-link { color: var(--color-sun); }
+.call-chat-problem { color: var(--color-danger); }
+.call-chat-input { background: rgb(255 255 255 / 0.05); border: 1px solid var(--color-line-mid); color: var(--color-ink); }
+.call-chat-input:focus { outline: none; border-color: var(--color-sun); }
+.call-chat-input::placeholder { color: var(--color-ink-3); }
+.call-chat-send { background: var(--color-sun); color: var(--color-amber-ink); }

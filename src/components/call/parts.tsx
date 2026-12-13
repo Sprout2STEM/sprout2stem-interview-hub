@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { initials } from "@/lib/call/layout";
 
-// Shared pieces of the Google Meet-style call screens. Colours follow Meet's dark theme.
+// Shared pieces of the call screens, in the site's night look: teal-black surfaces, pale ink, and
+// amber as the one accent (on, speaking, the main button). Off (mic, camera) uses the danger tint.
 
 const PATHS: Record<string, ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" /></>,
@@ -14,6 +15,9 @@ const PATHS: Record<string, ReactNode> = {
   leave: <path d="M3 14.5c5-4.5 13-4.5 18 0l-2.2 3-3.8-1.2v-3c-2.4-.9-4.6-.9-7 0v3L4.2 17.5z" fill="currentColor" stroke="none" />,
   info: <><circle cx="12" cy="12" r="9.5" /><path d="M12 16.5V11M12 7.6v.01" /></>,
   people: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" /><circle cx="17" cy="9" r="2.5" /><path d="M16.5 14c3 0 5.5 2 5.5 5" /></>,
+  chat: <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h-1A.5.5 0 0 1 4 15.5z" />,
+  send: <path d="M4 12 20 4l-4 16-4-7zM12 13l8-9" />,
+  lock: <><rect x="5" y="11" width="14" height="10" rx="2" /><path d="M8 11V8a4 4 0 0 1 8 0v3" /></>,
   close: <path d="M6 6l12 12M18 6 6 18" />,
   fullscreen: <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />,
   copy: <><rect x="9" y="9" width="11" height="11" rx="2" /><path d="M5 15V5a2 2 0 0 1 2-2h8" /></>,
@@ -35,35 +39,35 @@ export function Icon({ name, className = "size-6" }: { name: keyof typeof PATHS 
   );
 }
 
-/** A round control: grey normally, red when something is off (mic, camera), blue when on (presenting). */
+/** A round control: glass normally, the danger tint when something is off (mic, camera), amber when on (presenting). */
 export function CallButton({ label, onClick, off, on, disabled, children, className = "" }: {
   label: string; onClick: () => void; off?: boolean; on?: boolean; disabled?: boolean; children: ReactNode; className?: string;
 }) {
-  const tone = off ? "bg-[#ea4335] text-white hover:bg-[#f06055]" : on ? "bg-[#8ab4f8] text-[#202124] hover:bg-[#aecbfa]" : "bg-[#3c4043] text-white hover:bg-[#4a4e51]";
+  const tone = off ? "call-btn-off" : on ? "call-btn-on" : "call-btn";
   return (
     <button type="button" aria-label={label} title={label} aria-pressed={on ?? undefined} disabled={disabled} onClick={onClick}
-      className={`inline-flex size-12 shrink-0 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8ab4f8] disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${className}`}>
+      className={`inline-flex size-12 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${className}`}>
       {children}
     </button>
   );
 }
 
-/** An icon at the bottom right that opens a side panel. */
+/** An icon at the bottom right that opens a side panel; a count shows what's new or how many are here. */
 export function PanelButton({ label, active, count, onClick, children }: { label: string; active: boolean; count?: number; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-label={count ? `${label} ${count}` : label} title={label} aria-pressed={active} onClick={onClick}
-      className={`relative inline-flex size-11 items-center justify-center rounded-full transition-colors focus-visible:outline-2 focus-visible:outline-[#8ab4f8] ${active ? "bg-[#8ab4f8]/20 text-[#8ab4f8]" : "text-white hover:bg-white/10"}`}>
+      className={`relative inline-flex size-11 items-center justify-center rounded-full transition-colors ${active ? "call-panel-btn-on" : "call-panel-btn"}`}>
       {children}
-      {count ? <span className="absolute -top-0.5 -right-0.5 min-w-5 rounded-full bg-[#5f6368] px-1 text-center text-[11px] font-semibold leading-5 text-white">{count}</span> : null}
+      {count ? <span className="call-count absolute -top-0.5 -right-0.5 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-bold">{count}</span> : null}
     </button>
   );
 }
 
 // Classes, not inline styles: the Content Security Policy blocks style attributes.
-const CIRCLE_COLOURS = ["bg-[#1a73e8]", "bg-[#c5590a]", "bg-[#188038]", "bg-[#8430ce]", "bg-[#c5221f]", "bg-[#007b83]", "bg-[#c11e6f]", "bg-[#5f6368]"];
+const CIRCLE_COLOURS = ["call-circle-leaf", "call-circle-sun", "call-circle-sky", "call-circle-rose", "call-circle-mint"];
 const circleColour = (name: string) => CIRCLE_COLOURS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % CIRCLE_COLOURS.length];
 
-/** True while the stream's audio is loud enough to be speech (for the tile's blue outline). */
+/** True while the stream's audio is loud enough to be speech (for the tile's amber outline). */
 function useSpeaking(stream: MediaStream | null, enabled: boolean): boolean {
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => {
@@ -96,7 +100,7 @@ function useSpeaking(stream: MediaStream | null, enabled: boolean): boolean {
   return speaking;
 }
 
-/** One person's tile: their video, or a coloured circle with their initial, and their name at the bottom left. */
+/** One person's tile: their video, or a circle with their initial, and their name at the bottom left. */
 export function VideoTile({ name, stream, self, mirrored, audio, video, screen, connecting, big }: {
   name: string; stream: MediaStream | null; self?: boolean; mirrored?: boolean; audio: boolean; video: boolean;
   /** A shared screen: shown whole instead of cropped to fill the tile. */
@@ -109,24 +113,24 @@ export function VideoTile({ name, stream, self, mirrored, audio, video, screen, 
   }, [stream]);
   const showVideo = video && !!stream && stream.getVideoTracks().length > 0;
   return (
-    <figure className={`relative h-full min-h-0 w-full overflow-hidden rounded-xl bg-[#3c4043] transition-shadow ${speaking ? "ring-[3px] ring-[#8ab4f8]" : ""}`}>
+    <figure className={`call-tile relative h-full min-h-0 w-full overflow-hidden rounded-2xl transition-shadow ${speaking ? "call-tile-speaking" : ""}`}>
       {/* Your own tile is always silent here, so you don't hear yourself. */}
       <video ref={ref} autoPlay playsInline muted={self} className={`absolute inset-0 h-full w-full ${screen ? "object-contain" : "object-cover"} ${mirrored ? "-scale-x-100" : ""} ${showVideo ? "" : "invisible"}`} />
       {!showVideo && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className={`flex items-center justify-center rounded-full font-medium text-white ${circleColour(name)} ${big ? "size-28 text-5xl" : "size-20 text-3xl"}`} aria-hidden="true">
+          <span className={`flex items-center justify-center rounded-full font-serif ${circleColour(name)} ${big ? "size-28 text-5xl" : "size-20 text-3xl"}`} aria-hidden="true">
             {initials(name)}
           </span>
         </div>
       )}
-      {connecting && <div className="absolute inset-0 flex items-center justify-center bg-black/40 text-sm text-white/90">Connecting…</div>}
+      {connecting && <div className="absolute inset-0 flex items-center justify-center bg-paper/60 text-sm text-ink">Connecting…</div>}
       {!audio && (
-        <span className="absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full bg-black/50 text-white" title="Microphone off">
+        <span className="call-tile-muted absolute top-2.5 right-2.5 flex size-7 items-center justify-center rounded-full" title="Microphone off">
           <Icon name="mic-off" className="size-4" />
           <span className="sr-only">Microphone off</span>
         </span>
       )}
-      <figcaption className="absolute bottom-2 left-2 max-w-[80%] truncate rounded-md bg-black/45 px-2 py-0.5 text-[13px] font-medium text-white">
+      <figcaption className="call-tile-name absolute bottom-2.5 left-2.5 max-w-[80%] truncate rounded-full px-2.5 py-0.5 text-[13px] font-semibold">
         {name}{self ? " (you)" : ""}
       </figcaption>
     </figure>

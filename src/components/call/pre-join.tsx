@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CallButton, Icon, VideoTile } from "./parts";
+import { SproutMark } from "@/components/brand";
 
 export interface JoinChoice {
   name: string;
@@ -10,7 +11,7 @@ export interface JoinChoice {
   video: boolean;
 }
 
-/** Google Meet's "Ready to join?": your camera preview, mic and camera on/off, and one button. */
+/** "Ready to join?": your camera preview, mic and camera on/off, your name, and one button. In the site's look. */
 export function PreJoin({
   title, name: fixedName, askName, actionLabel, onJoin,
 }: {
@@ -105,9 +106,9 @@ export function PreJoin({
   const hasVideo = (stream?.getVideoTracks().length ?? 0) > 0;
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-[#202124] px-4 py-8 text-white">
+    <div className="call-stage flex min-h-dvh items-center justify-center px-4 py-8">
       <div className="grid w-full max-w-5xl items-center gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="relative">
+        <div className="call-preview relative">
           <div className="aspect-video">
             <VideoTile name={name.trim() || "You"} stream={stream} mirrored self audio={audio} video={video && hasVideo} big />
           </div>
@@ -121,24 +122,29 @@ export function PreJoin({
           </div>
         </div>
 
-        <div className="text-center">
-          <h1 className="font-sans text-[1.75rem] font-normal text-white">Ready to join?</h1>
-          <p className="mt-2 text-white/70">{title}</p>
+        <div className="text-center lg:text-left">
+          <p className="flex items-center justify-center gap-3 lg:justify-start">
+            <SproutMark className="size-9" />
+            <span className="chapter-label text-[0.82rem]">Sprout2STEM interview</span>
+          </p>
+          <h1 className="mt-5 text-[2.6rem] leading-[1.05] sm:text-[3.2rem]">Ready to join?</h1>
+          <p className="mt-2 text-ink-2">{title}</p>
           {askName ? (
-            <div className="mx-auto mt-6 max-w-xs text-left">
-              <label htmlFor="call-name" className="block text-sm text-white/80">Your name</label>
-              <input id="call-name" value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)}
-                className="mt-1 w-full rounded-md border border-white/30 bg-transparent px-3 py-2 text-white placeholder:text-white/40 focus:border-sky-300 focus:outline-none" />
+            <div className="mx-auto mt-6 max-w-xs text-left lg:mx-0">
+              <label htmlFor="call-name" className="block text-sm font-semibold text-ink-2">Your name</label>
+              <input id="call-name" value={name} maxLength={80} autoComplete="name" onChange={(e) => setName(e.target.value)} className="input-base mt-1.5" />
             </div>
           ) : (
-            <p className="mt-4 text-white/80">You&apos;ll join as <strong>{fixedName}</strong></p>
+            <p className="mt-4 text-ink-2">You&apos;ll join as <strong className="text-ink">{fixedName}</strong></p>
           )}
-          {blocked && <p className="mx-auto mt-4 max-w-sm text-sm text-amber-200">{blocked}</p>}
-          {error && <p role="alert" className="mx-auto mt-4 max-w-sm text-sm font-semibold text-red-300">{error}</p>}
-          <button type="button" onClick={() => void join()} disabled={!stream || busy}
-            className="mt-6 inline-flex h-12 items-center rounded-full bg-[#8ab4f8] px-8 font-semibold text-[#202124] transition-colors hover:bg-[#aecbfa] disabled:opacity-50">
+          {blocked && <p className="mx-auto mt-4 max-w-sm text-sm text-warn lg:mx-0">{blocked}</p>}
+          {error && <p role="alert" className="mx-auto mt-4 max-w-sm text-sm font-semibold text-danger lg:mx-0">{error}</p>}
+          <button type="button" onClick={() => void join()} disabled={!stream || busy} className="call-main-btn mt-7 inline-flex h-12 items-center rounded-full px-8 font-bold disabled:opacity-50">
             {busy ? "Joining…" : actionLabel}
           </button>
+          <p className="call-muted mt-5 flex items-center justify-center gap-2 text-sm lg:justify-start">
+            <Icon name="lock" className="size-4" /> Private · not recorded
+          </p>
         </div>
       </div>
     </div>

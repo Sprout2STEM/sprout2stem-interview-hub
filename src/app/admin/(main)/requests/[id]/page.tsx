@@ -3,7 +3,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { deleteRequestAction, setHandledAction } from "../../actions";
 import { DeleteRequestButton } from "../../forms";
-import { startCallAction } from "@/app/admin/calls/actions";
+import { emailInviteAction, newTeamLinkAction, startCallAction } from "@/app/admin/calls/actions";
+import { CallLinks } from "@/components/call/call-links";
+import { inviteUrl, teamInviteUrl } from "@/lib/call/keys";
 import { cancelBookingAsTeamAction, sendBookingLinkAction } from "../../times/actions";
 import { ConfirmSubmit } from "../../times/confirm-submit";
 import { deleteScorecardAction } from "../actions";
@@ -65,9 +67,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     const kit = await tx<KitRow[]>`select * from hub.admin_request_kit(${hash}, ${id})`;
     const cards = await tx<Card[]>`select * from hub.admin_list_scorecards(${hash}, ${id})`;
     const [decision] = await tx<DecisionRow[]>`select * from hub.admin_get_decision(${hash}, ${id})`;
-    return { r, booking, tz: c!.timezone, rubric, kit, cards, decision };
+    const [link] = booking?.call_id ? await tx<{ v: number }[]>`select hub.admin_team_link_version(${hash}, ${booking.call_id}) as v` : [];
+    return { r, booking, tz: c!.timezone, rubric, kit, cards, decision, teamLinkVersion: link?.v ?? 0 };
   });
-  const { r, booking, tz, rubric, kit, cards, decision } = data;
+  const { r, booking, tz, rubric, kit, cards, decision, teamLinkVersion } = data;
   if (!r || !booking || !decision) notFound();
   const name = `${r.first_name} ${r.last_name}`;
   const criteria: Criterion[] = rubric.map((c) => ({ id: c.criterion_id, name: c.name, description: c.description, levels: c.levels }));
@@ -134,6 +137,17 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
                 )}
               </div>
             </>
+          )}
+          {/* While the call is open, its links to send, without opening the call. */}
+          {booking.call_id && (
+            <section aria-labelledby="call-links-title" className="border-t border-line pt-4">
+              <h3 id="call-links-title" className="text-[1rem]">Call links</h3>
+              <div className="mt-3">
+                <CallLinks inviteUrl={inviteUrl(booking.call_id)} applicantEmail={r.email} emailInvite={emailInviteAction.bind(null, booking.call_id)}
+                  teamLinkUrl={teamLinkVersion > 0 ? teamInviteUrl(booking.call_id, teamLinkVersion) : null}
+                  newTeamLink={newTeamLinkAction.bind(null, booking.call_id)} />
+              </div>
+            </section>
           )}
         </div>
       </Panel>

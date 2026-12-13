@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
-import { ADMIN_PASSWORD, expectNoA11yViolations, resetRateLimits, seedRequest, setAdminPassword, signInAdmin } from "./helpers";
+import { ADMIN_PASSWORD, adminSql, expectNoA11yViolations, resetRateLimits, seedRequest, setAdminPassword, signInAdmin } from "./helpers";
 
 // Two separate browser windows (a team member and an applicant) hold a real video call; the video goes
 // straight between them. Edge's fake camera on Windows works in only one window at a time, so each
@@ -195,4 +195,84 @@ test("a team link lets another team member ask to join, and a new link turns the
 
   await stranger.context().close();
   await sam.context().close();
+});
+
+test("everyone in the call can chat, and the waiting room can't", async ({ page, browser }) => {
+  const { link } = await teamInCall(page, "Casey");
+  const applicant = await applicantAsks(browser, link, "Casey");
+  await expect(applicant.getByRole("button", { name: /^Chat/ })).toHaveCount(0);
+
+  await page.getByRole("button", { name: /^Chat/ }).click();
+  const box = page.getByLabel("Send a message to everyone");
+  await box.fill("Welcome! The kit is at https://example.org/kit.");
+  await box.press("Enter");
+  const priyaLog = page.getByRole("log", { name: "Messages" });
+  await expect(priyaLog).toContainText("Welcome!");
+  await expect(priyaLog.getByRole("link", { name: "https://example.org/kit" })).toHaveAttribute("target", "_blank");
+
+  await expect(page.getByText("Casey T. wants to join")).toBeVisible();
+  await page.getByRole("button", { name: "Admit" }).click();
+  await expect(applicant.getByText("Casey T. (you)")).toBeVisible();
+  await applicant.getByRole("button", { name: /^Chat/ }).click();
+  const theirLog = applicant.getByRole("log", { name: "Messages" });
+  await expect(theirLog).not.toContainText("Welcome!"); // sent before they were let in
+  await applicant.getByLabel("Send a message to everyone").fill("Thanks, I can hear you.");
+  await applicant.getByRole("button", { name: "Send" }).click();
+  await expect(theirLog).toContainText("Thanks, I can hear you.");
+  await expect(priyaLog).toContainText("Thanks, I can hear you.");
+  await expectNoA11yViolations(applicant);
+
+  // While the chat is closed, new messages show as a count.
+  await page.getByRole("button", { name: "Close panel" }).click();
+  await applicant.getByLabel("Send a message to everyone").fill("One more thing");
+  await applicant.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("button", { name: "Chat 1" })).toBeVisible();
+  await page.getByRole("button", { name: "Chat 1" }).click();
+  await expect(priyaLog).toContainText("One more thing");
+  await expect(page.getByRole("button", { name: "Chat", exact: true })).toBeVisible();
+  await applicant.context().close();
+});
+
+test("the call screens wear the site's look", async ({ page }) => {
+  await setAdminPassword(ADMIN_PASSWORD);
+  const requestId = await seedRequest("Lena");
+  await signInAdmin(page);
+  await page.goto(`/admin/requests/${requestId}`);
+  await page.getByRole("button", { name: "Start interview call" }).click();
+  const ready = page.getByRole("heading", { name: "Ready to join?" });
+  await expect(ready).toBeVisible();
+  expect(await ready.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Cormorant/);
+  expect(await page.locator(".call-stage").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(7, 16, 18)");
+  expect(await page.getByRole("button", { name: "Join now" }).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(240, 182, 74)");
+
+  await page.getByLabel("Your name").fill("Priya");
+  await page.getByRole("button", { name: "Join now" }).click();
+  await expect(page.getByText("Priya (you)")).toBeVisible();
+  await expect(page.getByText("Private · not recorded")).toBeVisible();
+  await expect(page.getByRole("img", { name: "Sprout2STEM" }).or(page.getByText("Sprout2STEM", { exact: true })).first()).toBeVisible();
+  await page.getByRole("button", { name: "Call details" }).click();
+  await expectNoA11yViolations(page);
+});
+
+test("the request page shows the call's links while the call is open", async ({ page }) => {
+  const { requestId, link } = await teamInCall(page, "Noor");
+  await page.goto(`/admin/requests/${requestId}`);
+  const links = page.getByRole("region", { name: "Call links" });
+  await expect(links.getByLabel("The applicant's link")).toHaveValue(link);
+  await links.getByRole("button", { name: "Create a team link" }).click();
+  const teamLink = links.getByLabel("Team link");
+  await expect(teamLink).toHaveValue(/\/call\/[0-9a-f-]{36}\/team\/[\w-]{20,}$/);
+  const first = await teamLink.inputValue();
+  await links.getByRole("button", { name: "Make a new link" }).click();
+  await links.getByRole("button", { name: "Yes, make a new link" }).click();
+  await expect(teamLink).not.toHaveValue(first);
+  await expectNoA11yViolations(page);
+
+  // Once the call has ended there are no links to send.
+  const sql = adminSql();
+  await sql`update hub.open_calls set status = 'ended', ended_at = now() where request_id = ${requestId}`;
+  await sql.end();
+  await page.reload();
+  await expect(page.getByRole("region", { name: "Interview", exact: true })).toBeVisible();
+  await expect(page.getByRole("region", { name: "Call links" })).toHaveCount(0);
 });

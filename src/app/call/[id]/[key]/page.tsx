@@ -25,14 +25,14 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
   if (!call) {
     return (
       <CallMessage title="This link doesn't work.">
-        <p className="max-w-md text-white/75">Check that you used the whole link from the email, or ask the Sprout2STEM team for a new one.</p>
+        <p className="max-w-md text-ink-2">Check that you used the whole link from the email, or ask the Sprout2STEM team for a new one.</p>
       </CallMessage>
     );
   }
   if (call.status !== "open") {
     return (
       <CallMessage title="This call has ended.">
-        <p className="max-w-md text-white/75">If you still need to talk with the team, reply to the email your link came in.</p>
+        <p className="max-w-md text-ink-2">If you still need to talk with the team, reply to the email your link came in.</p>
       </CallMessage>
     );
   }
@@ -40,8 +40,8 @@ export default async function InvitePage({ params }: { params: Promise<{ id: str
   if (call.starts_at && opensAt !== null && requestNow() < opensAt) {
     return (
       <CallMessage title={`Your interview starts at ${formatSlotTime(call.starts_at, call.timezone)}`}>
-        <p className="max-w-md text-white/75">{formatSlot(call.starts_at, call.ends_at ?? call.starts_at, call.timezone)} ({zoneName(call.timezone)}).</p>
-        <p className="max-w-md text-white/75">You can join from 10 minutes before. Keep this page open: it gets ready by itself.</p>
+        <p className="max-w-md text-ink-2">{formatSlot(call.starts_at, call.ends_at ?? call.starts_at, call.timezone)} ({zoneName(call.timezone)}).</p>
+        <p className="max-w-md text-ink-2">You can join from 10 minutes before. Keep this page open: it gets ready by itself.</p>
         <ReloadAt at={opensAt} />
       </CallMessage>
     );

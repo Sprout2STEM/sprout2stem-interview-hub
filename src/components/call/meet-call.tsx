@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { CallLinks } from "./call-links";
 import { CallButton, Icon, PanelButton, VideoTile } from "./parts";
+import { SproutMark } from "@/components/brand";
+import { CHAT_MAX, splitLinks, type ChatMessage } from "@/lib/call/chat";
 import { gridColumns } from "@/lib/call/layout";
 import { CallSession, type CallMeta, type CallPerson, type GoneReason, type RemoteTile } from "@/lib/call/session";
 
@@ -19,7 +22,8 @@ export interface TeamTools {
   newTeamLink: () => Promise<{ ok: true; url: string } | { ok: false; error: string }>;
 }
 
-type Panel = "info" | "people";
+type Panel = "info" | "people" | "chat";
+const PANEL_TITLES: Record<Panel, string> = { info: "Call details", people: "People", chat: "Chat" };
 
 // ───────────── Small page helpers ─────────────
 
@@ -43,23 +47,24 @@ const stopTracks = (stream: MediaStream | null) => stream?.getTracks().forEach((
 /** A full-screen message: waiting, refused, ended, left. */
 export function CallMessage({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <main id="main" className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 overflow-y-auto bg-[#202124] px-6 py-10 text-center text-white">
-      <h1 className="font-sans text-[1.75rem] font-normal text-white">{title}</h1>
+    <main id="main" className="call-stage fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-10 text-center">
+      <SproutMark className="size-10" />
+      <h1 className="max-w-xl text-[2.2rem] leading-tight sm:text-[2.6rem]">{title}</h1>
       {children}
     </main>
   );
 }
 
-const pill = "inline-flex min-h-11 items-center justify-center rounded-full bg-[#8ab4f8] px-6 font-semibold text-[#202124] no-underline transition-colors hover:bg-[#aecbfa] disabled:opacity-50";
-const quietPill = "inline-flex min-h-11 items-center justify-center rounded-full border border-white/40 px-6 font-semibold text-white no-underline transition-colors hover:bg-white/10 disabled:opacity-50";
+const pill = "call-main-btn inline-flex min-h-11 items-center justify-center rounded-full px-6 font-bold no-underline disabled:opacity-50";
+const quietPill = "call-quiet-btn inline-flex min-h-11 items-center justify-center rounded-full px-6 font-semibold no-underline disabled:opacity-50";
 
 function BackupLink({ url, children }: { url: string; children: ReactNode }) {
-  return <a href={url} target="_blank" rel="noopener noreferrer" className="font-semibold text-[#8ab4f8] underline">{children}</a>;
+  return <a href={url} target="_blank" rel="noopener noreferrer" className="call-chat-link font-semibold underline">{children}</a>;
 }
 
 // ───────────── The call ─────────────
 
-/** The Google Meet-style call: the waiting room, then video tiles, the bottom bar and the side panels. */
+/** The interview call: the waiting room, then the top bar, video tiles, the control bar and the side panels. */
 export function MeetCall({ callId, title, person, secret, stream, myName, startAudio, startVideo, team }: {
   callId: string;
   title: string;
@@ -81,8 +86,15 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   const [menu, setMenu] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  // Chat: the messages since you joined, and how many arrived while the chat was closed.
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [unread, setUnread] = useState(0);
+  const panelNow = useRef<Panel | null>(null);
   const clock = useClock();
   const wide = useWide();
+  useEffect(() => {
+    panelNow.current = panel;
+  }, [panel]);
 
   const session = useRef<CallSession | null>(null);
   const root = useRef<HTMLDivElement>(null);
@@ -102,6 +114,10 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
         setGone(reason);
         stopTracks(stream);
         stopTracks(screenRef.current);
+      },
+      onChat: (message) => {
+        setMessages((all) => [...all, message].slice(-200));
+        if (panelNow.current !== "chat") setUnread((n) => n + 1);
       },
     });
     session.current = s;
@@ -188,6 +204,17 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
     setGone("ended");
   }
 
+  async function sendChat(text: string): Promise<string | null> {
+    const clean = text.trim();
+    if (!clean) return null;
+    const result = await session.current?.sendChat(clean);
+    if (result === "ok") {
+      setMessages((all) => [...all, { id: `mine-${Date.now()}`, from: person, name: myName, text: clean, at: Date.now(), mine: true }].slice(-200));
+      return null;
+    }
+    return result === "slow" ? "You're sending messages quickly. Wait a moment and try again." : "Couldn't send that. Try again.";
+  }
+
   async function answer(p: CallPerson, admit: boolean) {
     const result = await team?.admit(p.id, admit);
     setNotice(result && !result.ok ? result.error ?? "That didn't work. Try again." : null);
@@ -199,9 +226,9 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
     const heading = { ended: "This call has ended.", denied: "The team didn't let you in.", removed: "You're no longer in this call.", left: "You left the call." }[gone];
     return (
       <CallMessage title={heading}>
-        {gone === "ended" && !team && <p className="max-w-md text-white/75">Thank you for talking with us. You can close this page.</p>}
-        {gone === "denied" && <p className="max-w-md text-white/75">If you think that&apos;s a mistake, reply to the email your link came in.</p>}
-        {gone === "removed" && <p className="max-w-md text-white/75">It may be open in another window or on another device.</p>}
+        {gone === "ended" && !team && <p className="max-w-md text-ink-2">Thank you for talking with us. You can close this page.</p>}
+        {gone === "denied" && <p className="max-w-md text-ink-2">If you think that&apos;s a mistake, reply to the email your link came in.</p>}
+        {gone === "removed" && <p className="max-w-md text-ink-2">It may be open in another window or on another device.</p>}
         <div className="mt-2 flex flex-wrap justify-center gap-3">
           {(gone === "left" || gone === "removed") && <button type="button" className={pill} onClick={() => window.location.reload()}>Rejoin</button>}
           {team && <a href={team.backHref} className={gone === "ended" ? pill : quietPill}>Back to the request</a>}
@@ -213,11 +240,11 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   if (!team && meta?.state !== "admitted") {
     return (
       <CallMessage title="Asking to be let in…">
-        <p className="max-w-md text-white/75" role="status">You&apos;ll join the call when someone from the team lets you in.</p>
+        <p className="max-w-md text-ink-2" role="status">You&apos;ll join the call when someone from the team lets you in.</p>
         <div className="aspect-video w-full max-w-sm">
           <VideoTile name={myName} stream={stream} self mirrored audio={audio} video={video} />
         </div>
-        {meta?.backup && <p className="text-white/75">Trouble joining? <BackupLink url={meta.backup}>Use Google Meet instead</BackupLink></p>}
+        {meta?.backup && <p className="text-ink-2">Trouble joining? <BackupLink url={meta.backup}>Use Google Meet instead</BackupLink></p>}
         <button type="button" className={quietPill} onClick={leave}>Cancel</button>
       </CallMessage>
     );
@@ -230,11 +257,26 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   const count = tiles.length + 1;
   const columns = gridColumns(count, wide);
   const stuck = tiles.some((t) => t.stuck);
-  const open = (p: Panel) => setPanel((now) => (now === p ? null : p));
+  const open = (p: Panel) => {
+    setPanel((now) => (now === p ? null : p));
+    if (p === "chat") setUnread(0);
+  };
 
   return (
-    <div ref={root} className="fixed inset-0 z-40 flex flex-col bg-[#202124] text-white">
+    <div ref={root} className="call-stage fixed inset-0 z-40 flex flex-col">
       <h1 className="sr-only">{title}</h1>
+      <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1">
+        <div className="flex min-w-0 items-center gap-3">
+          <SproutMark className="size-8" />
+          <span className="font-serif text-[1.25rem] leading-none text-ink max-sm:hidden">Sprout2STEM</span>
+          <span aria-hidden="true" className="h-5 w-px bg-white/15 max-sm:hidden" />
+          <span className="truncate text-sm font-semibold text-ink-2">{title}</span>
+        </div>
+        <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink-2">
+          <span className="call-chip whitespace-nowrap">{clock}</span>
+          <span className="call-chip inline-flex items-center gap-1.5 whitespace-nowrap"><Icon name="lock" className="size-3.5" /> Private · not recorded</span>
+        </div>
+      </header>
 
       <main id="main" className="relative flex min-h-0 flex-1 gap-3 p-3 pb-0">
         <div className={`grid min-h-0 min-w-0 flex-1 auto-rows-fr gap-3 ${columns === 2 ? "grid-cols-2" : "grid-cols-1"}`} data-testid="tiles">
@@ -248,15 +290,15 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
 
         <div className="pointer-events-none absolute inset-x-3 top-5 z-10 flex flex-col items-center gap-2" aria-live="polite">
           {waiting.map((p) => (
-            <div key={p.id} className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-[#202124] shadow-xl">
+            <div key={p.id} className="call-knock pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl px-4 py-2.5">
               <span className="font-semibold">{p.name}{p.kind === "guest" ? " (team)" : ""} wants to join</span>
-              <button type="button" onClick={() => void answer(p, true)} className="min-h-9 rounded-full bg-[#1a73e8] px-5 font-semibold text-white hover:bg-[#1765cc]">Admit</button>
-              <button type="button" onClick={() => void answer(p, false)} className="min-h-9 rounded-full px-4 font-semibold text-[#1765cc] hover:bg-[#1a73e8]/10">Deny</button>
+              <button type="button" onClick={() => void answer(p, true)} className="call-main-btn min-h-9 rounded-full px-5 font-bold">Admit</button>
+              <button type="button" onClick={() => void answer(p, false)} className="call-quiet-btn min-h-9 rounded-full px-4 font-semibold">Deny</button>
             </div>
           ))}
-          {notice && <p role="alert" className="pointer-events-auto rounded-full bg-[#fce8e6] px-4 py-1.5 text-sm font-semibold text-[#a50e0e]">{notice}</p>}
+          {notice && <p role="alert" className="pointer-events-auto rounded-full bg-danger-tint px-4 py-1.5 text-sm font-semibold text-danger">{notice}</p>}
           {stuck && (
-            <p className="pointer-events-auto max-w-lg rounded-2xl bg-black/75 px-4 py-2 text-center text-sm">
+            <p className="call-knock pointer-events-auto max-w-lg rounded-2xl px-4 py-2 text-center text-sm">
               The video is having trouble connecting.{" "}
               {meta?.backup ? <BackupLink url={meta.backup}>Use Google Meet instead</BackupLink>
                 : team ? "Add a backup Google Meet link under Call details." : "Stay here: the team can send you another link."}
@@ -265,38 +307,39 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
         </div>
 
         {panel && (
-          <aside aria-label={panel === "info" ? "Call details" : "People"}
-            className="absolute inset-3 bottom-0 z-20 flex min-h-0 flex-col overflow-hidden rounded-xl bg-white text-[#202124] shadow-2xl md:static md:inset-auto md:w-[340px] md:shrink-0">
+          <aside aria-label={PANEL_TITLES[panel]}
+            className="call-panel absolute inset-3 bottom-0 z-20 flex min-h-0 flex-col overflow-hidden rounded-2xl md:static md:inset-auto md:w-[360px] md:shrink-0">
             <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1">
-              <h2 className="font-sans text-lg text-[#202124]">{panel === "info" ? "Call details" : "People"}</h2>
-              <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="inline-flex size-10 items-center justify-center rounded-full hover:bg-black/5">
+              <h2 className="text-[1.5rem]">{PANEL_TITLES[panel]}</h2>
+              <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="call-quiet-btn inline-flex size-10 items-center justify-center rounded-full">
                 <Icon name="close" className="size-5" />
               </button>
             </div>
+            {panel === "chat" ? <ChatPanel messages={messages} onSend={sendChat} /> : (
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 pt-2">
               {panel === "info" ? (
                 <>
                   <p className="font-semibold">{title}</p>
                   {team ? <TeamDetails team={team} backup={meta?.backup ?? null} />
-                    : <p className="text-sm text-[#5f6368]">A private call between you and the Sprout2STEM team. Nothing is recorded.</p>}
+                    : <p className="call-muted text-sm">A private call between you and the Sprout2STEM team. Nothing is recorded.</p>}
                 </>
               ) : (
                 <>
                   {waiting.length > 0 && (
                     <section>
-                      <h3 className="text-sm font-semibold text-[#5f6368]">Waiting to join</h3>
+                      <h3 className="call-muted text-sm font-semibold">Waiting to join</h3>
                       <ul className="mt-2 space-y-2">
                         {waiting.map((p) => <li key={p.id}>{p.name}</li>)}
                       </ul>
                     </section>
                   )}
                   <section>
-                    <h3 className="text-sm font-semibold text-[#5f6368]">In the call</h3>
+                    <h3 className="call-muted text-sm font-semibold">In the call</h3>
                     <ul className="mt-2 space-y-2">
                       {inCall.map((p) => (
                         <li key={p.id} className="flex justify-between gap-3">
                           <span>{p.name}{p.id === person ? " (you)" : ""}</span>
-                          <span className="text-sm text-[#5f6368]">{p.kind === "applicant" ? "Applicant" : "Team"}</span>
+                          <span className="call-muted text-sm">{p.kind === "applicant" ? "Applicant" : "Team"}</span>
                         </li>
                       ))}
                     </ul>
@@ -304,18 +347,15 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
                 </>
               )}
             </div>
+            )}
           </aside>
         )}
       </main>
 
       <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3 md:grid md:grid-cols-[1fr_auto_1fr]">
-        <div className="hidden min-w-0 items-center gap-3 md:flex">
-          <span className="whitespace-nowrap">{clock}</span>
-          <span aria-hidden="true" className="text-white/40">|</span>
-          <span className="truncate font-medium">{title}</span>
-        </div>
+        <div className="hidden md:block" />
 
-        <div className="relative flex items-center gap-2.5" role="group" aria-label="Call controls" ref={menuArea}>
+        <div className="call-dock relative flex items-center gap-2.5 rounded-full px-3 py-2" role="group" aria-label="Call controls" ref={menuArea}>
           <CallButton label={audio ? "Turn off microphone" : "Turn on microphone"} off={!audio} disabled={stream.getAudioTracks().length === 0} onClick={() => choose({ audio: !audio, video })}>
             <Icon name={audio ? "mic" : "mic-off"} />
           </CallButton>
@@ -330,13 +370,13 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
             <Icon name="more" />
           </CallButton>
           <button type="button" aria-label="Leave call" title="Leave call" onClick={leave}
-            className="inline-flex h-12 w-[4.5rem] shrink-0 items-center justify-center rounded-full bg-[#ea4335] text-white transition-colors hover:bg-[#f06055] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8ab4f8]">
+            className="call-leave inline-flex h-12 w-[4.5rem] shrink-0 items-center justify-center rounded-full transition-colors">
             <Icon name="leave" className="size-7" />
           </button>
 
           {menu && (
-            <div className="absolute right-0 bottom-16 z-30 w-64 overflow-hidden rounded-lg bg-[#3c4043] py-1.5 shadow-xl">
-              <button type="button" className="flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-white/10"
+            <div className="call-panel absolute right-0 bottom-[4.5rem] z-30 w-64 overflow-hidden rounded-2xl py-1.5">
+              <button type="button" className="flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-white/[0.07]"
                 onClick={() => {
                   setMenu(false);
                   if (document.fullscreenElement) void document.exitFullscreen();
@@ -345,7 +385,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
                 <Icon name="fullscreen" className="size-5" /> Full screen
               </button>
               {team && (
-                <button type="button" className="flex min-h-11 w-full items-center gap-3 px-4 text-left font-semibold text-[#f6aea9] hover:bg-white/10" onClick={() => void endForEveryone()}>
+                <button type="button" className="flex min-h-11 w-full items-center gap-3 px-4 text-left font-semibold text-danger hover:bg-white/[0.07]" onClick={() => void endForEveryone()}>
                   <Icon name="leave" className="size-5" /> {confirmEnd ? "Yes, end it for everyone" : "End call for everyone"}
                 </button>
               )}
@@ -356,80 +396,103 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
         <div className="flex items-center justify-end gap-1">
           <PanelButton label="Call details" active={panel === "info"} onClick={() => open("info")}><Icon name="info" /></PanelButton>
           <PanelButton label="People" active={panel === "people"} count={inCall.length + waiting.length} onClick={() => open("people")}><Icon name="people" /></PanelButton>
+          <PanelButton label="Chat" active={panel === "chat"} count={unread} onClick={() => open("chat")}><Icon name="chat" /></PanelButton>
         </div>
       </footer>
     </div>
   );
 }
 
-/** The team's side of "Call details": the applicant's link, the team link, and the backup Google Meet link. */
+/** The team's side of "Call details": the call's links, and the backup Google Meet link. */
 function TeamDetails({ team, backup }: { team: TeamTools; backup: string | null }) {
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [url, setUrl] = useState(backup ?? "");
   const [busy, setBusy] = useState(false);
-  const [replacing, setReplacing] = useState(false);
 
-  async function act(work: () => Promise<{ ok: boolean; error?: string }>, done: string) {
+  async function saveBackup() {
     setBusy(true);
-    const result = await work().catch(() => ({ ok: false, error: undefined }));
+    const result = await team.setBackup(url).catch(() => ({ ok: false, error: undefined }));
     setBusy(false);
-    setSaid(result.ok ? { ok: true, text: done } : { ok: false, text: result.error ?? "That didn't work. Try again." });
+    setSaid(result.ok ? { ok: true, text: url.trim() ? "Backup link saved." : "Backup link removed." } : { ok: false, text: result.error ?? "That didn't work. Try again." });
   }
-  const copy = () => act(async () => {
-    await navigator.clipboard.writeText(team.inviteUrl);
-    return { ok: true };
-  }, "Link copied.");
-  const copyTeam = () => act(async () => {
-    await navigator.clipboard.writeText(team.teamLinkUrl ?? "");
-    return { ok: true };
-  }, "Team link copied.");
-  const makeTeamLink = (made: string) => act(async () => {
-    setReplacing(false);
-    const result = await team.newTeamLink();
-    return result.ok ? { ok: true } : { ok: false, error: result.error };
-  }, made);
-  const button = "flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#747775] px-4 font-semibold text-[#1765cc] hover:bg-[#1a73e8]/10 disabled:opacity-50";
 
   return (
     <>
-      <section className="space-y-2.5">
-        <label htmlFor="invite-link" className="block text-sm font-semibold">The applicant&apos;s link</label>
-        <input id="invite-link" readOnly value={team.inviteUrl} onFocus={(e) => e.target.select()} className="w-full rounded-md border border-[#747775] bg-[#f1f3f4] px-3 py-2 text-sm" />
-        <button type="button" className={button} disabled={busy} onClick={() => void copy()}><Icon name="copy" className="size-5 shrink-0" /> Copy link</button>
-        <button type="button" className={button} disabled={busy} onClick={() => void act(team.emailInvite, `Emailed to ${team.applicantEmail}.`)}>
-          <Icon name="mail" className="size-5 shrink-0" /> <span className="min-w-0 break-all py-1">Email it to {team.applicantEmail}</span>
-        </button>
-        <p className="text-sm text-[#5f6368]">They wait until you let them in. The link stops working when you end the call.</p>
-      </section>
-      <section className="space-y-2.5">
-        <h3 className="text-sm font-semibold">Invite team members</h3>
-        {team.teamLinkUrl ? (
-          <>
-            <label htmlFor="team-link" className="block text-sm font-semibold">Team link</label>
-            <input id="team-link" readOnly value={team.teamLinkUrl} onFocus={(e) => e.target.select()} className="w-full rounded-md border border-[#747775] bg-[#f1f3f4] px-3 py-2 text-sm" />
-            <button type="button" className={button} disabled={busy} onClick={() => void copyTeam()}><Icon name="copy" className="size-5 shrink-0" /> Copy team link</button>
-            {replacing ? (
-              <div className="space-y-2 rounded-xl bg-[#fef7e0] p-3">
-                <p className="text-sm font-semibold text-[#202124]">The old link will stop working.</p>
-                <button type="button" className={button} disabled={busy} onClick={() => void makeTeamLink("New team link made. The old one no longer works.")}>Yes, make a new link</button>
-                <button type="button" className={button} disabled={busy} onClick={() => setReplacing(false)}>Cancel</button>
-              </div>
-            ) : (
-              <button type="button" className={button} disabled={busy} onClick={() => setReplacing(true)}>Make a new link</button>
-            )}
-          </>
-        ) : (
-          <button type="button" className={button} disabled={busy} onClick={() => void makeTeamLink("Team link made.")}>Create a team link</button>
-        )}
-        <p className="text-sm text-[#5f6368]">Send it to other team members. They ask to join and you let them in. It works only for this interview and stops when you end the call.</p>
-      </section>
-      <form className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); void act(() => team.setBackup(url), url.trim() ? "Backup link saved." : "Backup link removed."); }}>
+      <CallLinks inviteUrl={team.inviteUrl} applicantEmail={team.applicantEmail} emailInvite={team.emailInvite}
+        teamLinkUrl={team.teamLinkUrl} newTeamLink={team.newTeamLink} />
+      <form className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); void saveBackup(); }}>
         <label htmlFor="backup-link" className="block text-sm font-semibold">Backup Google Meet link (optional)</label>
-        <input id="backup-link" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://meet.google.com/…" inputMode="url" className="w-full rounded-md border border-[#747775] bg-white px-3 py-2 text-sm" />
-        <button type="submit" className={button} disabled={busy}>Save backup link</button>
-        <p className="text-sm text-[#5f6368]">For networks that block direct video. The applicant sees it while waiting, or if the video can&apos;t connect.</p>
+        <input id="backup-link" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://meet.google.com/…" inputMode="url" className="input-base text-sm" />
+        <button type="submit" className="call-link-btn" disabled={busy}>Save backup link</button>
+        <p className="call-muted text-sm">For networks that block direct video. The applicant sees it while waiting, or if the video can&apos;t connect.</p>
+        <p role="status" className={`text-sm font-semibold ${said?.ok === false ? "text-danger" : "text-leaf-dark"}`}>{said?.text}</p>
       </form>
-      <p role="status" className={`text-sm font-semibold ${said?.ok === false ? "text-[#a50e0e]" : "text-[#137333]"}`}>{said?.text}</p>
     </>
+  );
+}
+
+const chatTime = (at: number) => new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(at);
+
+/** The chat: messages since you joined (newest at the bottom), and a box that sends to everyone. */
+function ChatPanel({ messages, onSend }: { messages: ChatMessage[]; onSend: (text: string) => Promise<string | null> }) {
+  const [text, setText] = useState("");
+  const [problem, setProblem] = useState<string | null>(null);
+  const [sending, setSending] = useState(false);
+  const end = useRef<HTMLDivElement>(null);
+  // A block body on purpose: newer browsers return a promise from scrollIntoView, which React would take for a clean-up function.
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [messages.length]);
+
+  async function send() {
+    if (!text.trim() || sending) return;
+    setSending(true);
+    const failed = await onSend(text);
+    setSending(false);
+    setProblem(failed);
+    if (!failed) setText("");
+  }
+
+  return (
+    <div className="call-chat flex min-h-0 flex-1 flex-col">
+      <div role="log" aria-label="Messages" className="min-h-0 flex-1 overflow-y-auto px-4 py-2">
+      <ol className="space-y-3">
+        {messages.length === 0 && <li className="call-muted text-sm">No messages yet. Only people in the call see messages, and they aren&apos;t saved.</li>}
+        {messages.map((m) => (
+          <li key={m.id} className="text-[0.95rem]">
+            <p className="flex items-baseline gap-2">
+              <span className="call-chat-name font-semibold">{m.name}{m.mine ? " (you)" : ""}</span>
+              <span className="call-muted text-xs">{chatTime(m.at)}</span>
+            </p>
+            <p className="break-words whitespace-pre-wrap">
+              {splitLinks(m.text).map((part, i) => part.href
+                ? <a key={i} href={part.href} target="_blank" rel="noopener noreferrer nofollow" className="call-chat-link underline">{part.text}</a>
+                : <span key={i}>{part.text}</span>)}
+            </p>
+          </li>
+        ))}
+      </ol>
+      <div ref={end} />
+      </div>
+      <form className="shrink-0 border-t border-current/10 p-3" onSubmit={(e) => { e.preventDefault(); void send(); }}>
+        {messages.length > 0 && <p className="call-muted mb-2 text-xs">Only people in the call see messages, and they aren&apos;t saved.</p>}
+        {problem && <p role="alert" className="call-chat-problem mb-2 text-sm font-semibold">{problem}</p>}
+        <div className="flex items-end gap-2">
+          <label htmlFor="chat-text" className="sr-only">Send a message to everyone</label>
+          <textarea id="chat-text" rows={1} maxLength={CHAT_MAX} value={text} placeholder="Send a message to everyone"
+            onChange={(e) => setText(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !e.shiftKey) {
+                e.preventDefault();
+                void send();
+              }
+            }}
+            className="call-chat-input max-h-32 min-h-11 flex-1 resize-none rounded-2xl px-3.5 py-2.5 text-[0.95rem]" />
+          <button type="submit" aria-label="Send" title="Send" disabled={sending || !text.trim()} className="call-chat-send inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50">
+            <Icon name="send" className="size-5" />
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

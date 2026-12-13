@@ -21,7 +21,7 @@ export default async function TeamLinkPage({ params }: { params: Promise<{ id: s
   if (!call) {
     return (
       <CallMessage title="This link doesn't work.">
-        <p className="max-w-md text-white/75">Ask the person who sent it for a new one.</p>
+        <p className="max-w-md text-ink-2">Ask the person who sent it for a new one.</p>
       </CallMessage>
     );
   }
