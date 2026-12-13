@@ -14,6 +14,9 @@ export interface TeamTools {
   endCall: () => Promise<void>;
   setBackup: (url: string) => Promise<{ ok: boolean; error?: string }>;
   emailInvite: () => Promise<{ ok: boolean; error?: string }>;
+  /** The link other team members use to ask to join; null until one is made. */
+  teamLinkUrl: string | null;
+  newTeamLink: () => Promise<{ ok: true; url: string } | { ok: false; error: string }>;
 }
 
 type Panel = "info" | "people";
@@ -246,7 +249,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
         <div className="pointer-events-none absolute inset-x-3 top-5 z-10 flex flex-col items-center gap-2" aria-live="polite">
           {waiting.map((p) => (
             <div key={p.id} className="pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl bg-white px-4 py-2.5 text-[#202124] shadow-xl">
-              <span className="font-semibold">{p.name} wants to join</span>
+              <span className="font-semibold">{p.name}{p.kind === "guest" ? " (team)" : ""} wants to join</span>
               <button type="button" onClick={() => void answer(p, true)} className="min-h-9 rounded-full bg-[#1a73e8] px-5 font-semibold text-white hover:bg-[#1765cc]">Admit</button>
               <button type="button" onClick={() => void answer(p, false)} className="min-h-9 rounded-full px-4 font-semibold text-[#1765cc] hover:bg-[#1a73e8]/10">Deny</button>
             </div>
@@ -293,7 +296,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
                       {inCall.map((p) => (
                         <li key={p.id} className="flex justify-between gap-3">
                           <span>{p.name}{p.id === person ? " (you)" : ""}</span>
-                          <span className="text-sm text-[#5f6368]">{p.kind === "team" ? "Team" : "Applicant"}</span>
+                          <span className="text-sm text-[#5f6368]">{p.kind === "applicant" ? "Applicant" : "Team"}</span>
                         </li>
                       ))}
                     </ul>
@@ -359,11 +362,12 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   );
 }
 
-/** The team's side of "Call details": the applicant's link, and the backup Google Meet link. */
+/** The team's side of "Call details": the applicant's link, the team link, and the backup Google Meet link. */
 function TeamDetails({ team, backup }: { team: TeamTools; backup: string | null }) {
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [url, setUrl] = useState(backup ?? "");
   const [busy, setBusy] = useState(false);
+  const [replacing, setReplacing] = useState(false);
 
   async function act(work: () => Promise<{ ok: boolean; error?: string }>, done: string) {
     setBusy(true);
@@ -375,7 +379,16 @@ function TeamDetails({ team, backup }: { team: TeamTools; backup: string | null 
     await navigator.clipboard.writeText(team.inviteUrl);
     return { ok: true };
   }, "Link copied.");
-  const button = "flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#747775] px-4 font-semibold text-[#1765cc] hover:bg-[#1a73e8]/10 disabled:opacity-50";
+  const copyTeam = () => act(async () => {
+    await navigator.clipboard.writeText(team.teamLinkUrl ?? "");
+    return { ok: true };
+  }, "Team link copied.");
+  const makeTeamLink = (made: string) => act(async () => {
+    setReplacing(false);
+    const result = await team.newTeamLink();
+    return result.ok ? { ok: true } : { ok: false, error: result.error };
+  }, made);
+  const button ="flex min-h-11 w-full items-center justify-center gap-2 rounded-full border border-[#747775] px-4 font-semibold text-[#1765cc] hover:bg-[#1a73e8]/10 disabled:opacity-50";
 
   return (
     <>
@@ -387,6 +400,28 @@ function TeamDetails({ team, backup }: { team: TeamTools; backup: string | null 
           <Icon name="mail" className="size-5 shrink-0" /> <span className="min-w-0 break-all py-1">Email it to {team.applicantEmail}</span>
         </button>
         <p className="text-sm text-[#5f6368]">They wait until you let them in. The link stops working when you end the call.</p>
+      </section>
+      <section className="space-y-2.5">
+        <h3 className="text-sm font-semibold">Invite team members</h3>
+        {team.teamLinkUrl ? (
+          <>
+            <label htmlFor="team-link" className="block text-sm font-semibold">Team link</label>
+            <input id="team-link" readOnly value={team.teamLinkUrl} onFocus={(e) => e.target.select()} className="w-full rounded-md border border-[#747775] bg-[#f1f3f4] px-3 py-2 text-sm" />
+            <button type="button" className={button} disabled={busy} onClick={() => void copyTeam()}><Icon name="copy" className="size-5 shrink-0" /> Copy team link</button>
+            {replacing ? (
+              <div className="space-y-2 rounded-xl bg-[#fef7e0] p-3">
+                <p className="text-sm font-semibold text-[#202124]">The old link will stop working.</p>
+                <button type="button" className={button} disabled={busy} onClick={() => void makeTeamLink("New team link made. The old one no longer works.")}>Yes, make a new link</button>
+                <button type="button" className={button} disabled={busy} onClick={() => setReplacing(false)}>Cancel</button>
+              </div>
+            ) : (
+              <button type="button" className={button} disabled={busy} onClick={() => setReplacing(true)}>Make a new link</button>
+            )}
+          </>
+        ) : (
+          <button type="button" className={button} disabled={busy} onClick={() => void makeTeamLink("Team link made.")}>Create a team link</button>
+        )}
+        <p className="text-sm text-[#5f6368]">Send it to other team members. They ask to join and you let them in. It works only for this interview and stops when you end the call.</p>
       </section>
       <form className="space-y-2.5" onSubmit={(e) => { e.preventDefault(); void act(() => team.setBackup(url), url.trim() ? "Backup link saved." : "Backup link removed."); }}>
         <label htmlFor="backup-link" className="block text-sm font-semibold">Backup Google Meet link (optional)</label>

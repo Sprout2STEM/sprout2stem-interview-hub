@@ -21,7 +21,7 @@ export interface RemoteTile {
   /** Still not connected after 20 seconds: time to offer the backup link. */
   stuck: boolean;
 }
-export interface CallPerson { id: string; name: string; kind: "team" | "applicant"; state: "waiting" | "admitted" }
+export interface CallPerson { id: string; name: string; kind: "team" | "applicant" | "guest"; state: "waiting" | "admitted" }
 export interface CallMeta { state: string; kind: string; status: string; backup: string | null; people: CallPerson[] }
 export type GoneReason = "ended" | "denied" | "removed";
 

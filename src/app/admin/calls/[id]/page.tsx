@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { TeamCall } from "./team-call";
 import { CallMessage } from "@/components/call/meet-call";
 import { requireAdmin } from "@/lib/admin/auth";
-import { inviteUrl } from "@/lib/call/keys";
+import { inviteUrl, teamInviteUrl } from "@/lib/call/keys";
 import { withApplicant } from "@/lib/db/context";
 
 export const metadata: Metadata = { title: "Interview call · Admin" };
@@ -25,5 +25,10 @@ export default async function AdminCallPage({ params }: { params: Promise<{ id: 
       </CallMessage>
     );
   }
-  return <TeamCall callId={call.id} title={call.title} inviteUrl={inviteUrl(call.id)} applicantEmail={call.applicant_email} backHref={backHref} />;
+  const [link] = await withApplicant(null, (tx) => tx<{ v: number }[]>`select hub.admin_team_link_version(${session}, ${id}) as v`);
+  const v = link?.v ?? 0;
+  return (
+    <TeamCall callId={call.id} title={call.title} inviteUrl={inviteUrl(call.id)} teamLinkUrl={v > 0 ? teamInviteUrl(call.id, v) : null}
+      applicantEmail={call.applicant_email} backHref={backHref} />
+  );
 }

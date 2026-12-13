@@ -148,3 +148,51 @@ test("the call screens fit a phone and pass accessibility checks", async ({ page
   await expectNoA11yViolations(page);
   await applicant.context().close();
 });
+
+test("a team link lets another team member ask to join, and a new link turns the old one off", async ({ page, browser }) => {
+  await teamInCall(page, "Taylor");
+  await page.getByRole("button", { name: "Call details" }).click();
+  await page.getByRole("button", { name: "Create a team link" }).click();
+  const teamLink = page.getByLabel("Team link");
+  await expect(teamLink).toHaveValue(/\/call\/[0-9a-f-]{36}\/team\/[\w-]{20,}$/);
+  const first = await teamLink.inputValue();
+  await page.getByRole("button", { name: "Close panel" }).click();
+
+  // Sam, from another department, opens it, gives a name and knocks.
+  const sam = await newWindow(browser);
+  await resetRateLimits();
+  await sam.goto(first);
+  await expect(sam.getByRole("heading", { name: "Ready to join?" })).toBeVisible();
+  await expectNoA11yViolations(sam);
+  await sam.getByLabel("Your name").fill("Sam");
+  await sam.getByRole("button", { name: "Ask to join" }).click();
+  await expect(sam.getByRole("heading", { name: "Asking to be let in…" })).toBeVisible();
+
+  await expect(page.getByText("Sam (team) wants to join")).toBeVisible();
+  await page.getByRole("button", { name: "Admit" }).click();
+  await expect(sam.getByText("Sam (you)")).toBeVisible();
+  await seesVideoFrom(sam, "Priya");
+  await seesVideoFrom(page, "Sam");
+
+  // Sam is in the call only: no links, no letting people in.
+  await sam.getByRole("button", { name: "Call details" }).click();
+  await expect(sam.getByLabel("Team link")).toHaveCount(0);
+  await expect(sam.getByLabel("The applicant's link")).toHaveCount(0);
+  await page.getByRole("button", { name: "People" }).click();
+  await expect(page.getByRole("listitem").filter({ hasText: "Sam" })).toContainText("Team");
+
+  // A new link turns the old one off at once.
+  await page.getByRole("button", { name: "Call details" }).click();
+  await page.getByRole("button", { name: "Make a new link" }).click();
+  await expect(page.getByText("The old link will stop working.")).toBeVisible();
+  await page.getByRole("button", { name: "Yes, make a new link" }).click();
+  await expect(page.getByLabel("Team link")).not.toHaveValue(first);
+  await expect(page.getByLabel("Team link")).toHaveValue(/\/team\//);
+  const stranger = await newWindow(browser);
+  await stranger.goto(first);
+  await expect(stranger.getByRole("heading", { name: "This link doesn't work." })).toBeVisible();
+  await expect(stranger.getByText("Ask the person who sent it for a new one.")).toBeVisible();
+
+  await stranger.context().close();
+  await sam.context().close();
+});
