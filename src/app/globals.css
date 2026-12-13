@@ -351,7 +351,8 @@ li:hover .specimen { transform: rotate(-9deg); }
    slides in behind it, the name wipes on, then the details settle underneath. */
 .lower-third {
   position: relative;
-  display: inline-block;
+  display: block;
+  width: fit-content;
   max-width: 100%;
   margin-top: 0.25rem;
   padding: 0.55rem 2.2rem 0.7rem 1.15rem;
