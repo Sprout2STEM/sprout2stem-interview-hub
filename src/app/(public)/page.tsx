@@ -1,5 +1,5 @@
 import { requestNow } from "@/lib/time";
-import { HeroPlant } from "@/components/cinema/hero-plant";
+import { HeroShot } from "@/components/cinema/hero-shot";
 import { Parallax } from "@/components/cinema/parallax";
 import { Rail, type RailStep } from "@/components/cinema/rail";
 import { Magnetic, Tilt } from "@/components/cinema/springs";
@@ -57,9 +57,10 @@ export default async function LandingPage() {
   return (
     <div>
       {/* Frame 1: the hero shot. */}
-      <section aria-labelledby="hero-title" className="relative overflow-hidden">
-        <Parallax className="shot-camera mx-auto grid max-w-6xl items-center gap-4 px-4 pt-10 pb-8 sm:px-6 lg:min-h-[calc(100svh-9rem)] lg:grid-cols-[1fr_1.08fr] lg:pt-4">
-          <div className="depth-near relative z-10">
+      <section aria-labelledby="hero-title" className="hero-shot relative overflow-hidden">
+        <Parallax className="shot-camera relative flex flex-col">
+          <div className="relative z-10 order-1 mx-auto w-full max-w-6xl px-4 pt-10 pb-6 sm:px-6 lg:absolute lg:inset-0 lg:flex lg:items-center lg:py-0">
+          <div className="depth-near lg:max-w-[30rem] xl:max-w-[34rem]">
             <p className="chapter-label">{cycle ? cycle.name : "Sprout2STEM recruitment"}</p>
             <h1 id="hero-title" className="mt-5 text-[3.1rem] leading-[0.98] sm:text-[4.4rem] lg:text-[5.2rem]">
               <span className="block">Help younger students <em className="italic">grow</em></span>{" "}
@@ -83,8 +84,9 @@ export default async function LandingPage() {
               {isOpen && <p className="max-w-[24em] text-[0.95rem] text-ink-3">No account needed: fill in one form, then pick your interview time.</p>}
             </div>
           </div>
-          <div className="depth-mid relative">
-            <HeroPlant
+          </div>
+          <div className="order-2">
+            <HeroShot
               roots={{ label: "Roots · I", detail: "One form, no account" }}
               stem={{ label: "Stem · III", detail: cycle ? `40 minutes with ${panelWords(cycle.min_interviewers)}` : "A 40-minute interview" }}
               leaves={{ label: "Leaves · II", detail: "Pick your time right after" }}

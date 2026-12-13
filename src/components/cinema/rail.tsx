@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";
-import { Plant } from "@/components/growth-plate";
+import { Art, ART_WIDTHS } from "./art";
 
 export interface RailStep {
   title: string;
@@ -103,16 +103,19 @@ export function Rail({ steps, label, header }: { steps: RailStep[]; label: strin
         <div className="mt-8">
           <ol ref={track} aria-label={label} className="rail-track mx-auto max-w-6xl px-4 sm:px-6">
             {steps.map((step, i) => (
-              <li key={step.title} className="rail-card card rounded-[var(--radius-panel)] p-6">
-                <div className="flex items-start justify-between gap-4">
-                  <span aria-hidden="true" className="rail-num">{NUMERALS[i]}</span>
-                  <Plant stage={Math.min(i, 3)} faint={false} tone="pine" className="h-[78px] w-[84px]" />
+              <li key={step.title} className="rail-card card overflow-hidden rounded-[var(--radius-panel)]">
+                <div className="rail-photo relative">
+                  <Art name={`stage-${Math.min(i, 3)}`} widths={ART_WIDTHS.stage} width={1600} height={1200}
+                    sizes="(min-width: 64rem) 23rem, (min-width: 40rem) 46vw, 92vw" imgClassName="block aspect-[4/3] h-auto w-full object-cover" />
+                  <span aria-hidden="true" className="rail-num absolute bottom-3 left-5 z-[1]">{NUMERALS[i]}</span>
                 </div>
-                <h3 className="mt-4 text-[1.25rem]">
+                <div className="px-6 pt-4 pb-6">
+                <h3 className="text-[1.25rem]">
                   {step.title}
                   <span className="sr-only">, {STATE_WORDS[step.state]}</span>
                 </h3>
                 {step.detail && <div className="mt-2 text-ink-2">{step.detail}</div>}
+                </div>
               </li>
             ))}
           </ol>

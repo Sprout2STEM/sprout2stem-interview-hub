@@ -25,6 +25,16 @@ test("the hero shot: the sprout with a callout for each chapter", async ({ page 
   expect(lines).toEqual(["0px", "0px", "0px", "0px"]);
   const inFrame = await callouts.evaluateAll((els) => els.every((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }));
   expect(inFrame).toBe(true);
+
+  // The plant is a Blender render, loaded as AVIF or WebP at a size that suits the screen.
+  const photo = page.locator(".hero-shot img");
+  await expect(photo).toHaveCount(1);
+  await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(1000);
+  expect(await photo.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/\/art\/hero-\d+\.(avif|webp)$/);
+  // The headline never sits on the plant: the copy ends before the first callout begins.
+  const copyRight = await page.getByRole("heading", { level: 1 }).evaluate((el) => el.getBoundingClientRect().right);
+  const firstCallout = await callouts.evaluateAll((els) => Math.min(...els.map((el) => el.getBoundingClientRect().left)));
+  expect(copyRight).toBeLessThan(firstCallout);
 });
 
 test("scrolling slides along the rail, lighting each chapter in turn", async ({ page }) => {
@@ -35,7 +45,7 @@ test("scrolling slides along the rail, lighting each chapter in turn", async ({ 
   await expect(cards).toHaveCount(4);
   for (const [i, title] of ["Request an interview", "Pick your time", "Interview", "Hear back"].entries()) {
     await expect(cards.nth(i)).toContainText(title);
-    await expect(cards.nth(i).locator("svg")).toHaveCount(1);
+    await expect(cards.nth(i).locator("img")).toHaveAttribute("src", new RegExp(String.raw`/art/stage-${i}-\d+\.webp$`));
   }
   const section = page.locator("[data-rail]");
   await expect(section).toHaveAttribute("data-mode", "slide"); // measured once the page is interactive
@@ -59,7 +69,12 @@ test("on a phone, and with reduced motion, the rail is a plain list", async ({ b
     const rail = page.getByRole("list", { name: "Recruitment timeline" });
     await rail.scrollIntoViewIfNeeded();
     expect(await rail.evaluate((el) => getComputedStyle(el).transform)).toBe("none");
-    for (const card of await rail.getByRole("listitem").all()) await expect(card).toBeVisible();
+    for (const card of await rail.getByRole("listitem").all()) {
+      await card.scrollIntoViewIfNeeded();
+      await expect(card).toBeVisible();
+      // Each chapter's render loads as it comes into view.
+      await expect.poll(() => card.locator("img").evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(0);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(1);
     await page.context().close();
   }
