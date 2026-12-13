@@ -5,7 +5,9 @@
 
 const ICE: RTCConfiguration = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] };
 
-type Kind = "join" | "offer" | "answer" | "candidate" | "leave" | "media" | "admitted" | "denied" | "ended";
+import type { ChatMessage } from "./chat";
+
+type Kind = "join" | "offer" | "answer" | "candidate" | "leave" | "media" | "admitted" | "denied" | "ended" | "chat";
 interface Signal { id: number; from_person: string | null; kind: Kind; payload: Record<string, unknown> }
 interface Peer { pc: RTCPeerConnection; stream: MediaStream | null; pending: RTCIceCandidateInit[]; offered: boolean; audio: boolean; video: boolean; screen: boolean }
 
@@ -35,6 +37,8 @@ export interface CallSessionOptions {
   onTiles: (tiles: RemoteTile[]) => void;
   onMeta: (meta: CallMeta) => void;
   onGone: (reason: GoneReason) => void;
+  /** A chat message from someone else in the call. */
+  onChat?: (message: ChatMessage) => void;
 }
 
 const STUCK_AFTER_MS = 20_000;
@@ -116,6 +120,19 @@ export class CallSession {
     }
   }
 
+  /** Sends a chat message to everyone in the call. "slow" means too many in a minute. */
+  async sendChat(text: string): Promise<"ok" | "slow" | "failed"> {
+    if (!this.joined || this.stopped) return "failed";
+    try {
+      const res = await fetch(this.url, { method: "POST", headers: this.headers, body: JSON.stringify({ kind: "chat", payload: { text } }) });
+      if (res.status === 410) this.gone("ended");
+      if (res.status === 429) return "slow";
+      return res.ok ? "ok" : "failed";
+    } catch {
+      return "failed";
+    }
+  }
+
   private post(body: { kind: Kind; to?: string; payload?: unknown }): Promise<void> {
     this.outbox = this.outbox.then(async () => {
       try {
@@ -184,6 +201,11 @@ export class CallSession {
     if (s.kind === "ended") return this.gone("ended");
     if (s.kind === "denied") return this.gone("denied");
     if (!from || from === this.o.person) return;
+    if (s.kind === "chat") {
+      const text = typeof s.payload.text === "string" ? s.payload.text : "";
+      if (text) this.o.onChat?.({ id: String(s.id), from, name: this.names.get(from) ?? "Guest", text, at: Date.now(), mine: false });
+      return;
+    }
     if (s.kind === "join") {
       if (s.payload.reply !== true) {
         // Someone (re)joined: start a fresh connection with them and tell them we're here.

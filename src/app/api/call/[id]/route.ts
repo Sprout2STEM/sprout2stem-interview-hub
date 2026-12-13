@@ -27,11 +27,14 @@ const message = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("answer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("candidate"), to: z.uuid(), payload: candidate }),
   z.object({ kind: z.literal("media"), to: z.uuid().nullish(), payload: z.object({ audio: z.boolean(), video: z.boolean(), screen: z.boolean() }) }),
+  // Chat goes to everyone in the call; the database checks the length (1–500 after trimming) and pace.
+  z.object({ kind: z.literal("chat"), to: z.null().optional(), payload: z.object({ text: z.string().max(2_000) }) }),
 ]);
 
 function refusal(e: unknown) {
   const m = (e as Error).message ?? "";
   if (m.includes("not_authorized")) return NextResponse.json({ code: "not_in_call" }, { status: 403, headers: NO_STORE });
+  if (m.includes("validation")) return NextResponse.json({ code: "invalid" }, { status: 400, headers: NO_STORE });
   if (m.includes("ended")) return NextResponse.json({ code: "ended" }, { status: 410, headers: NO_STORE });
   if (m.includes("rate_limited")) return NextResponse.json({ code: "slow_down" }, { status: 429, headers: NO_STORE });
   throw e;
