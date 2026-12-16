@@ -5,7 +5,7 @@ import { expectNoA11yViolations } from "./helpers";
 // (where an unknown visitor is placed) has light rain at 6 °C, Tokyo is clear at 9 °C, Oslo has
 // snow, Chicago is partly cloudy.
 const chip = (page: Page) => page.getByRole("button", { name: /^Weather and time for/ });
-const scene = (page: Page) => page.locator(".hero-shot .sky-layer img").last().evaluate((img: HTMLImageElement) => img.currentSrc || img.src);
+const scene = (page: Page) => page.locator(".hero-shot .sky-photo img").last().evaluate((img: HTMLImageElement) => img.currentSrc || img.src);
 const at = async (browser: Browser, options: Parameters<Browser["newContext"]>[0] = {}) =>
   (await browser.newContext({ viewport: { width: 1440, height: 900 }, timezoneId: "America/New_York", ...options })).newPage();
 
@@ -71,4 +71,33 @@ test("snow shows a snowy scene; with reduced motion nothing falls", async ({ bro
     await expect(page.locator("canvas.weather-fx")).toHaveCount(reducedMotion === "reduce" ? 0 : 1);
     await page.context().close();
   }
+});
+
+test("hover over the clover flower and it blooms, then closes again", async ({ browser }) => {
+  const page = await at(browser);
+  await page.goto("/");
+  const flower = page.locator("[data-flower]");
+  await expect(flower).toHaveAttribute("data-bloom", "0");
+  // The bud lies over the full render: the top frame is the bud for this sky.
+  const bud = page.locator(".hero-shot .bloom-frame img").last();
+  await expect.poll(() => bud.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(200);
+  expect(await bud.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/\/art\/bloom-(dawn|day|golden|dusk|night)-(clear|overcast|snow)-0-\d+\.(avif|webp)$/);
+  await flower.hover();
+  await expect(flower).toHaveAttribute("data-bloom", "4");
+  await expect(page.locator(".hero-shot .bloom-frame:not(.bloom-gone)")).toHaveCount(0);
+  await page.mouse.move(60, 400);
+  await expect(flower).toHaveAttribute("data-bloom", "0", { timeout: 6000 });
+  await expect(page.locator(".hero-shot .bloom-frame.bloom-gone")).toHaveCount(0);
+  await page.context().close();
+});
+
+test("on a touch screen, a tap opens the flower and another closes it", async ({ browser }) => {
+  const page = await at(browser, { viewport: { width: 390, height: 844 }, hasTouch: true });
+  await page.goto("/");
+  const flower = page.locator("[data-flower]");
+  await flower.tap();
+  await expect(flower).toHaveAttribute("data-bloom", "4");
+  await flower.tap();
+  await expect(flower).toHaveAttribute("data-bloom", "0", { timeout: 6000 });
+  await page.context().close();
 });

@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type AnimationEvent } from "react";
 import { Art, ART_WIDTHS } from "./art";
+import { BloomFrames, useBloom } from "./clover-bloom";
 import { WeatherFx, useReducedMotion } from "@/components/fx/weather";
 import { PLACE_COOKIE, placeLabel, type Place } from "@/lib/sky/label";
 import type { SkyState } from "@/lib/sky/weather";
@@ -42,6 +43,7 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
   const [results, setResults] = useState<Place[] | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const reduce = useReducedMotion();
+  const { level: bloomLevel, hit: bloomHit } = useBloom(reduce);
   const now = useSecond();
   const chipArea = useRef<HTMLDivElement>(null);
   const placeRef = useRef(initial.place);
@@ -134,38 +136,51 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
   const weather = [sky.words, sky.temp].filter(Boolean).join(" · ");
 
   return (
-    <div className="hero-plant hero-frame relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-video">
+    <div className="hero-plant hero-frame relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(34rem,calc(100svh-4rem),56.25vw)]">
       <div className="depth-mid absolute -inset-[2%]">
-        {layers.map((name, i) => (
-          <div key={name} className={`sky-layer absolute inset-0 ${i > 0 ? "sky-in" : ""}`} onAnimationEnd={faded}>
-            <Art name={name} widths={ART_WIDTHS.hero} width={3840} height={2160} priority sizes="104vw"
-              className="absolute inset-0" imgClassName="h-full w-full object-cover object-[70%_50%] lg:object-center" />
+        {/* The 16:9 render: covering the frame on narrower screens (anchored right of centre, on the clover), centred on wide ones
+            (the hero is never taller than the screen). Its edges dissolve into the page, and a light grade keeps every sky in the site's colours. */}
+        <div className="sky-stage sky-blend">
+          {layers.map((name, i) => (
+            <div key={name} className={`sky-layer absolute inset-0 ${i > 0 ? "sky-in" : ""}`} onAnimationEnd={faded}>
+              <Art name={name} widths={ART_WIDTHS.hero} width={3840} height={2160} priority sizes="(min-width: 64rem) 104vw, (min-width: 40rem) 116vw, 140vw"
+                className="sky-photo absolute inset-0" imgClassName="block h-full w-full" />
+              <BloomFrames scene={name} level={bloomLevel} />
+            </div>
+          ))}
+          <WeatherFx effect={sky.effect} />
+          <div aria-hidden="true" className="sky-tint absolute inset-0" />
+          <div aria-hidden="true" className="sky-lamp absolute inset-0" />
+          <div className="hero-fade absolute inset-0" />
+        </div>
+        {/* The callouts and the flower's hover area, on the same box but not faded. */}
+        <div className="sky-stage pointer-events-none">
+          {/* Leader lines in the picture's own coordinates (1600 × 900 = 16:9), at the points Blender reported. */}
+          <svg viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true" focusable="false" className="absolute inset-0 hidden h-full w-full overflow-visible lg:block">
+            <path className="callout-line c1" pathLength={1} d="M1122 846 L1180 878 L1520 878" />
+            <path className="callout-line c2" pathLength={1} d="M1115 674 L1180 730 L1520 730" />
+            <path className="callout-line c3" pathLength={1} d="M1182 533 L1250 570 L1520 570" />
+            <path className="callout-line c4" pathLength={1} d="M1299 272 L1350 230 L1520 230" />
+            <circle className="callout-dot c1" cx="1122" cy="846" r="4.5" />
+            <circle className="callout-dot c2" cx="1115" cy="674" r="4.5" />
+            <circle className="callout-dot c3" cx="1182" cy="533" r="4.5" />
+            <circle className="callout-dot c4" cx="1299" cy="272" r="4.5" />
+          </svg>
+          <div className="hidden lg:block">
+            {/* All four labels on the open right of the clover, top to bottom: nothing crosses the plant or the headline. */}
+            <p className="callout right-[5%] top-[97.6%] text-right"><b>{roots.label}</b><span>{roots.detail}</span></p>
+            <p className="callout right-[5%] top-[81.1%] text-right"><b>{stem.label}</b><span>{stem.detail}</span></p>
+            <p className="callout right-[5%] top-[63.3%] text-right"><b>{leaves.label}</b><span>{leaves.detail}</span></p>
+            <p className="callout right-[5%] top-[25.6%] text-right"><b>{bloom.label}</b><span>{bloom.detail}</span></p>
           </div>
-        ))}
-        <WeatherFx effect={sky.effect} />
-        <div className="hero-fade absolute inset-0" />
-        {/* Leader lines in the frame's own coordinates (1600 × 900 = 16:9), at the points Blender reported. */}
-        <svg viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true" focusable="false" className="absolute inset-0 hidden h-full w-full overflow-visible lg:block">
-          <path className="callout-line c1" pathLength={1} d="M1122 846 L1180 878 L1520 878" />
-          <path className="callout-line c2" pathLength={1} d="M1115 674 L1180 730 L1520 730" />
-          <path className="callout-line c3" pathLength={1} d="M1182 533 L1250 570 L1520 570" />
-          <path className="callout-line c4" pathLength={1} d="M1299 272 L1350 230 L1520 230" />
-          <circle className="callout-dot c1" cx="1122" cy="846" r="4.5" />
-          <circle className="callout-dot c2" cx="1115" cy="674" r="4.5" />
-          <circle className="callout-dot c3" cx="1182" cy="533" r="4.5" />
-          <circle className="callout-dot c4" cx="1299" cy="272" r="4.5" />
-        </svg>
-        <div className="hidden lg:block">
-          {/* All four labels on the open right of the clover, top to bottom: nothing crosses the plant or the headline. */}
-          <p className="callout right-[5%] top-[97.6%] text-right"><b>{roots.label}</b><span>{roots.detail}</span></p>
-          <p className="callout right-[5%] top-[81.1%] text-right"><b>{stem.label}</b><span>{stem.detail}</span></p>
-          <p className="callout right-[5%] top-[63.3%] text-right"><b>{leaves.label}</b><span>{leaves.detail}</span></p>
-          <p className="callout right-[5%] top-[25.6%] text-right"><b>{bloom.label}</b><span>{bloom.detail}</span></p>
+          {/* Hover over the flower (or tap it) and it opens. */}
+          <div data-flower data-bloom={bloomLevel} className="bloom-hit pointer-events-auto absolute" {...bloomHit} />
         </div>
       </div>
 
-      {/* The place's clock and weather; it opens the place search. */}
-      <div ref={chipArea} className="absolute top-[4%] left-[3%] z-20 w-[min(15rem,calc(100%-6%))] sm:w-[17rem] lg:top-[3.5%] lg:right-[3%] lg:left-auto">
+      {/* The place's clock and weather; it opens the place search. On phones at the frame's top left, on wide screens at the picture's top right. */}
+      <div className="sky-stage pointer-events-none z-20 max-lg:contents">
+      <div ref={chipArea} className="pointer-events-auto absolute top-[4%] left-[3%] z-20 w-[min(15rem,calc(100%-6%))] sm:w-[17rem] lg:top-[3.5%] lg:right-[3%] lg:left-auto">
         <button type="button" aria-expanded={open} aria-controls={open ? "sky-picker" : undefined} onClick={() => (open ? close() : setOpen(true))}
           className="sky-chip w-full">
           {/* Named by what it shows (so speech users can say what they see): "Weather and time for <place>. Change place. 3:04:05 PM …" */}
@@ -204,6 +219,7 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
             <button type="button" onClick={() => void backToMine()} className="sky-mine mt-3">Use my location</button>
           </div>
         )}
+      </div>
       </div>
     </div>
   );

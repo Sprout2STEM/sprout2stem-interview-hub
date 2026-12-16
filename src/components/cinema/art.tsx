@@ -6,6 +6,8 @@
 export const ART_WIDTHS = {
   hero: [828, 1280, 1920, 2560, 3840],
   stage: [480, 800, 1200, 1600],
+  /** The flower's opening frames (clover-bloom.tsx), a 609-px patch of the 4K hero. */
+  bloom: [305, 609],
 } as const;
 
 export function Art({ name, widths, sizes, width, height, priority = false, className, imgClassName }: {

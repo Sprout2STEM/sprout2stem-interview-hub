@@ -558,15 +558,12 @@ li:hover .specimen { transform: rotate(-9deg); }
 
 /* The hero render (components/cinema/hero-shot.tsx): a dark fade keeps the headline readable on
    the left and lets the render melt into the page at the edges. */
-.hero-fade {
-  background: linear-gradient(0deg, var(--color-paper) 0%, rgb(7 16 18 / 0) 24%),
-    linear-gradient(180deg, rgb(7 16 18 / 0.75) 0%, rgb(7 16 18 / 0) 20%);
-}
+/* Shade for the words over the picture (the picture's own edges dissolve into the page: .sky-blend). */
+.hero-fade { background: linear-gradient(180deg, rgb(7 16 18 / 0.5) 0%, rgb(7 16 18 / 0) 24%); }
 @media (min-width: 64rem) {
   .hero-fade {
-    background: linear-gradient(90deg, rgb(7 16 18 / 0.94) 0%, rgb(7 16 18 / 0.78) 26%, rgb(7 16 18 / 0.25) 46%, rgb(7 16 18 / 0) 58%),
-      linear-gradient(0deg, var(--color-paper) 0%, rgb(7 16 18 / 0) 16%),
-      linear-gradient(180deg, rgb(7 16 18 / 0.55) 0%, rgb(7 16 18 / 0) 12%);
+    background: linear-gradient(90deg, rgb(7 16 18 / 0.92) 0%, rgb(7 16 18 / 0.74) 26%, rgb(7 16 18 / 0.22) 46%, rgb(7 16 18 / 0) 58%),
+      linear-gradient(180deg, rgb(7 16 18 / 0.4) 0%, rgb(7 16 18 / 0) 12%);
   }
 }
 /* The chapter cards' renders, with a soft shade at the bottom for the numeral. */
@@ -581,6 +578,40 @@ li:hover .specimen { transform: rotate(-9deg); }
 }
 .weather-fx, .sky-fog { pointer-events: none; }
 .sky-fog { background: linear-gradient(0deg, rgb(205 214 218 / 0.45) 0%, rgb(205 214 218 / 0.16) 48%, rgb(205 214 218 / 0.3) 100%); }
+/* The 16:9 render covering the hero frame: as tall as the frame, anchored right of centre (the
+   clover) on narrower screens, exactly the frame from 1024px. Things laid on the render (the
+   flower's frames) use percentages of this box, so they stay on the flower at every width. */
+.sky-stage { position: absolute; top: 0; left: 70%; height: 100%; aspect-ratio: 16 / 9; transform: translateX(-70%); }
+@media (min-width: 64rem) { .sky-stage { left: 50%; transform: translateX(-50%); } }
+/* The picture flows into the page: on phones its top and bottom dissolve (it sits between the words
+   and the chapters); on wide screens its sides and bottom do, so a centred picture has no edges. */
+.sky-blend {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 82%, transparent 100%);
+}
+@media (min-width: 64rem) {
+  .sky-blend {
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 84%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 84%, transparent 100%);
+    mask-composite: intersect;
+  }
+}
+/* Every sky in the site's colours: a little teal in its hue, and the site's amber lamp from the upper left. */
+.sky-tint { pointer-events: none; background: rgb(18 74 68); mix-blend-mode: color; opacity: 0.16; }
+.sky-lamp { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse 60% 80% at 4% 0%, rgb(240 182 74 / 0.16), rgb(240 182 74 / 0) 70%); }
+/* The flower's patch (clover.py --crop flower: 2826, 498, 609 × 521 of 3840 × 2160), its opening
+   frames with a soft edge, a faint glow as it opens, and where the pointer makes it bloom. */
+.bloom-at { left: 73.594%; top: 23.056%; width: 15.859%; height: 24.12%; }
+.bloom-frame { mask-image: radial-gradient(ellipse 46% 44% at 47.5% 44%, #000 74%, transparent 100%); transition: opacity 0.22s ease; }
+.bloom-gone { opacity: 0; }
+.bloom-glow { pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 0.6s ease;
+  background: radial-gradient(circle at 47.5% 42%, rgb(255 244 214 / 0.42) 0%, rgb(255 238 200 / 0.14) 24%, rgb(255 232 186 / 0) 44%); }
+.bloom-glow[data-level="2"] { opacity: 0.25; }
+.bloom-glow[data-level="3"] { opacity: 0.5; }
+.bloom-glow[data-level="4"] { opacity: 0.7; }
+.bloom-hit { left: 76.6%; top: 25%; width: 9.2%; height: 16.5%; border-radius: 50%; }
+@media (prefers-reduced-motion: reduce) { .bloom-frame, .bloom-glow { transition: none; } }
 /* The clock chip: dark glass over the scene, and the place search under it. */
 .sky-chip {
   display: block; text-align: left; cursor: pointer;

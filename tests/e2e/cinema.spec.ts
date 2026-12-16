@@ -27,7 +27,7 @@ test("the hero shot: the clover with a callout for each chapter", async ({ page 
   expect(inFrame).toBe(true);
 
   // The clover is a Blender render of the local sky, loaded as AVIF or WebP at a size that suits the screen.
-  const photo = page.locator(".hero-shot .sky-layer img");
+  const photo = page.locator(".hero-shot .sky-photo img");
   await expect(photo).toHaveCount(1);
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(1000);
   expect(await photo.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/\/art\/sky-(dawn|day|golden|dusk|night)-(clear|overcast|snow)-\d+\.(avif|webp)$/);

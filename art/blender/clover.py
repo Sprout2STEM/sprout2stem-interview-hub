@@ -28,6 +28,8 @@ STAGE = arg("--stage", 3)
 TIME = arg("--time", "golden")
 SKY = arg("--sky", "clear")
 FRAME = arg("--frame", "hero")
+OPEN = arg("--open", 1.0)  # the flower head: 1 in full bloom, 0 a closed bud (the hero opens it on hover)
+CROP = arg("--crop", "")    # "flower": render only the flower head's patch of the hero frame
 PX = 0.0  # where the four-leaf clover stands
 random.seed(11)
 
@@ -181,6 +183,9 @@ stem_mat, _ = principled("petiole", **{"Base Color": (0.12, 0.28, 0.09, 1), "Rou
 floret_mat, fb = principled("floret", **{"Base Color": (0.93, 0.92, 0.86, 1), "Roughness": 0.4, "Subsurface Weight": 0.5,
                                         "Subsurface Radius": (0.2, 0.18, 0.15), "Subsurface Scale": 0.01})
 old_floret_mat, _ = principled("old_floret", **{"Base Color": (0.55, 0.42, 0.3, 1), "Roughness": 0.6})
+if OPEN < 1:  # a head still opening is paler, greener
+    _k = OPEN * OPEN * (3 - 2 * OPEN)
+    fb.inputs["Base Color"].default_value = tuple(g + (w - g) * _k for g, w in zip((0.46, 0.6, 0.33), (0.93, 0.92, 0.86))) + (1,)
 
 def leaflet_mesh(name, length, width):
     """An obovate leaflet with a shallow notch at the tip, slightly folded along the midrib."""
@@ -239,8 +244,11 @@ def clover_leaf(name, base, height, size, count=3, yaw=0.0, tilt=Vector((0, 0, 1
         centres.append(top + d * size * 0.55)
     return top, centres
 
-def flower(name, at, radius=0.075):
-    """A white clover head: dozens of florets radiating from a centre, the lowest ones browning."""
+def flower(name, at, radius=0.075, t=1.0):
+    """A white clover head: dozens of florets radiating from a centre, the lowest ones browning.
+    t below 1 is the head still opening: smaller, its florets short and gathered upward (0 = a bud)."""
+    e = t * t * (3 - 2 * t)
+    radius = radius * (0.55 + 0.45 * e)
     petiole(name + "_stalk", Vector((at.x + 0.03, at.y + 0.02, 0.02)), at - Vector((0, 0, radius * 0.6)), radius=0.007)
     for i in range(90):
         # Even spread on a sphere (golden angle), skipping the very bottom.
@@ -251,9 +259,10 @@ def flower(name, at, radius=0.075):
         d = Vector((r * math.cos(a), r * math.sin(a), z)).normalized()
         bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.012, location=at + d * radius * 0.75)
         f = bpy.context.object
-        f.scale = (0.55, 0.55, 2.4)
-        f.rotation_euler = d.to_track_quat("Z", "Y").to_euler()
-        f.data.materials.append(old_floret_mat if z < -0.35 else floret_mat)
+        f.scale = (0.55, 0.55, 1.4 + 1.0 * e)
+        shut = Vector((d.x * 0.25, d.y * 0.25, 1.0)).normalized()  # in the bud every floret points up
+        f.rotation_euler = shut.lerp(d, e).normalized().to_track_quat("Z", "Y").to_euler()
+        f.data.materials.append(old_floret_mat if z < -0.35 and t > 0.8 else floret_mat)
         bpy.ops.object.shade_smooth()
 
 # ───────────── The clover ─────────────
@@ -290,7 +299,7 @@ else:
                     yaw=random.uniform(0, 6.28), tilt=Vector((random.uniform(-0.3, 0.3), random.uniform(-0.6, 0.1), 1)))
     if STAGE == 3:
         head = Vector((PX + 0.32, 0.2, 0.68))
-        flower("bloom", head)
+        flower("bloom", head, t=OPEN)
         points["bloom"] = head + Vector((0, 0, 0.06))
 
 # ───────────── Light ─────────────
@@ -356,6 +365,17 @@ else:
 bpy.context.view_layer.update()
 proj = {k: {"x": round(c.x * 100, 1), "y": round((1 - c.y) * 100, 1)} for k, c in ((k, world_to_camera_view(scene, cam, p)) for k, p in points.items())}
 print("POINTS " + json.dumps(proj))
+if CROP == "flower" and STAGE == 3 and FRAME == "hero":
+    # Only the flower head's patch (the open head plus a margin), on whole pixels, so the hero can lay
+    # these frames exactly over the full render. Prints where the patch sits, in pixels from the top left.
+    W, H = scene.render.resolution_x, scene.render.resolution_y
+    cs = [world_to_camera_view(scene, cam, head + Vector((dx, dy, dz))) for dx in (-0.15, 0.15) for dy in (-0.15, 0.15) for dz in (-0.15, 0.15)]
+    x0, x1 = math.floor(min(c.x for c in cs) * W), math.ceil(max(c.x for c in cs) * W)
+    y0, y1 = math.floor(min(c.y for c in cs) * H), math.ceil(max(c.y for c in cs) * H)
+    scene.render.use_border = True; scene.render.use_crop_to_border = True
+    scene.render.border_min_x, scene.render.border_max_x = x0 / W, x1 / W
+    scene.render.border_min_y, scene.render.border_max_y = y0 / H, y1 / H
+    print("CROP " + json.dumps({"x": x0, "y": H - y1, "w": x1 - x0, "h": y1 - y0, "W": W, "H": H}))
 scene.render.filepath = OUT
 bpy.ops.render.render(write_still=True)
 print("RENDERED " + OUT)

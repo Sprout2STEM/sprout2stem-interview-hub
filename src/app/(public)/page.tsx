@@ -65,8 +65,9 @@ export default async function LandingPage() {
       {/* Frame 1: the hero shot. */}
       <section aria-labelledby="hero-title" className="hero-shot relative overflow-hidden">
         <Parallax className="shot-camera relative flex flex-col">
-          <div className="relative z-10 order-1 mx-auto w-full max-w-6xl px-4 pt-10 pb-6 sm:px-6 lg:absolute lg:inset-0 lg:flex lg:items-center lg:py-0">
-          <div className="depth-near lg:max-w-[30rem] xl:max-w-[34rem]">
+          {/* On wide screens the words lie over the picture: only the words catch the pointer, so the flower can still bloom. */}
+          <div className="relative z-10 order-1 mx-auto w-full max-w-6xl px-4 pt-10 pb-6 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-0 lg:flex lg:items-center lg:py-0">
+          <div className="depth-near lg:pointer-events-auto lg:max-w-[30rem] xl:max-w-[34rem]">
             <p className="chapter-label">{cycle ? cycle.name : "Sprout2STEM recruitment"}</p>
             <h1 id="hero-title" className="mt-5 text-[3.1rem] leading-[0.98] sm:text-[4.4rem] lg:text-[5.2rem]">
               <span className="block">Help younger students <em className="italic">grow</em></span>{" "}
@@ -102,7 +103,7 @@ export default async function LandingPage() {
             />
           </div>
         </Parallax>
-        <div className="mx-auto flex max-w-6xl flex-wrap justify-between gap-x-4 gap-y-1 border-t border-white/10 px-4 py-4 text-[0.76rem] tracking-[0.1em] text-ink-3 uppercase sm:px-6">
+        <div className="relative mx-auto flex max-w-6xl flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-4 text-[0.76rem] tracking-[0.1em] text-ink-3 uppercase sm:px-6">
           <span>Sprout2STEM · Interview Hub</span>
           {isOpen && cycle?.closes_at && <span>Requests close {formatDate(cycle.closes_at, tz)}</span>}
         </div>
