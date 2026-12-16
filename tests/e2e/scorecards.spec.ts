@@ -58,7 +58,10 @@ test("two interviewers score a request and the team sends the decision", async (
   const preview = decision.getByRole("region", { name: "Email preview" });
   await expect(preview.getByText(`Welcome to Sprout2STEM, ${first}!`)).toBeVisible();
   await expect(preview.getByText(/See you Saturday!/)).toBeVisible();
+  // The preview folds into a letter and flies off while it sends (physics part 4).
+  await preview.evaluate((el) => new MutationObserver(() => { if (el.classList.contains("letter-fly")) (window as unknown as { __flew: boolean }).__flew = true; }).observe(el, { attributes: true }));
   await decision.getByRole("button", { name: "Send decision" }).click();
+  expect(await page.evaluate(() => (window as unknown as { __flew?: boolean }).__flew === true)).toBe(true);
   await expect(decision.getByText(`Decision sent to ${email}.`)).toBeVisible();
   await expect(decision.getByText("Accepted", { exact: true })).toBeVisible();
   await expect(page.getByRole("region", { name: "Your scorecard" })).toHaveCount(0);

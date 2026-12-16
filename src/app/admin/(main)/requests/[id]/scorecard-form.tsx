@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useTransition, type FormEvent } from "react";
+import { LevelGauge } from "@/components/admin-motion";
 import { saveScorecardAction, type ScorecardState } from "../actions";
 import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
 import { friendlyAction } from "@/lib/forms/friendly-action";
@@ -72,7 +73,11 @@ export function ScorecardForm({ requestId, criteria, initial }: { requestId: str
         const current = initial?.scores[c.id];
         return (
           <fieldset key={c.id} data-criterion={c.id} className="space-y-3 border-t border-line pt-5">
-            <legend className="float-left w-full font-serif text-[1.15rem] font-bold">{c.name}</legend>
+            <legend className="float-left flex w-full items-center justify-between gap-3 font-serif text-[1.15rem] font-bold">
+              <span>{c.name}</span>
+              {/* A dial whose needle swings to the level chosen (admin-motion.tsx). */}
+              <LevelGauge name={`score:${c.id}`} levels={c.levels.length} initial={current?.score ?? undefined} />
+            </legend>
             {c.description && <p className="clear-left text-[0.95rem] text-ink-3">{c.description}</p>}
             <input type="hidden" name="criterion" value={c.id} />
             <div className="clear-left grid gap-2 sm:grid-cols-2 lg:grid-cols-4">

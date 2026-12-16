@@ -26,7 +26,8 @@ const message = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("offer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("answer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("candidate"), to: z.uuid(), payload: candidate }),
-  z.object({ kind: z.literal("media"), to: z.uuid().nullish(), payload: z.object({ audio: z.boolean(), video: z.boolean(), screen: z.boolean() }) }),
+  // A reaction (lib/call/reactions.ts) rides along with the camera/microphone status, to everyone.
+  z.object({ kind: z.literal("media"), to: z.uuid().nullish(), payload: z.object({ audio: z.boolean(), video: z.boolean(), screen: z.boolean(), reaction: z.enum(["clover", "sprout", "clap", "thumbs", "heart"]).optional() }) }),
   // Chat goes to everyone in the call; the database checks the length (1–500 after trimming) and pace.
   z.object({ kind: z.literal("chat"), to: z.null().optional(), payload: z.object({ text: z.string().max(2_000) }) }),
 ]);

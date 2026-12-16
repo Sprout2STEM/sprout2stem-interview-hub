@@ -233,6 +233,30 @@ test("everyone in the call can chat, and the waiting room can't", async ({ page,
   await applicant.context().close();
 });
 
+test("a waiting person knocks, the tiles spring into place, reactions float for everyone, and new chat messages rise", async ({ page, browser }) => {
+  const { link } = await teamInCall(page, "Rae");
+  const applicant = await applicantAsks(browser, link, "Rae");
+  await expect(page.locator(".call-knock", { hasText: "Rae T. wants to join" })).toHaveClass(/knocking/);
+  await page.getByRole("button", { name: "Admit" }).click();
+  await expect(applicant.getByText("Rae T. (you)")).toBeVisible();
+  // The tiles moved to make room, on a spring.
+  await expect.poll(() => page.getByTestId("tiles").evaluate((el) => Number((el as HTMLElement).dataset.moved ?? 0))).toBeGreaterThan(0);
+
+  // A reaction floats up on both screens.
+  await page.getByRole("button", { name: "Reactions" }).click();
+  await page.getByRole("button", { name: "Clover" }).click();
+  await expect(page.locator(".reaction-float", { hasText: "You" })).toHaveCount(1);
+  await expect(applicant.locator(".reaction-float", { hasText: "Priya" })).toHaveCount(1, { timeout: 15_000 });
+
+  // A message that arrives while the chat is open rises into place.
+  await page.getByRole("button", { name: /^Chat/ }).click();
+  await applicant.getByRole("button", { name: /^Chat/ }).click();
+  await applicant.getByLabel("Send a message to everyone").fill("Hello there");
+  await applicant.getByRole("button", { name: "Send" }).click();
+  await expect(page.getByRole("log", { name: "Messages" }).locator("li.chat-rise")).toHaveCount(1, { timeout: 15_000 });
+  await applicant.context().close();
+});
+
 test("the call screens wear the site's look", async ({ page }) => {
   await setAdminPassword(ADMIN_PASSWORD);
   const requestId = await seedRequest("Lena");

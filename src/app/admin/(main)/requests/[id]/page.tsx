@@ -90,7 +90,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
   const scoreOf = (card: Card, criterion: string) => card.scores.find((s) => s.criterion_id === criterion)?.score ?? null;
 
   return (
-    <div className="space-y-6">
+    <div data-request className="space-y-6">
       <div>
         <Link href="/admin" transitionTypes={["nav-back"]} className="mb-2 inline-block text-sm text-ink-3 no-underline hover:text-ink">‹ All requests</Link>
         {/* The name arrives like a broadcast lower third (globals.css). */}

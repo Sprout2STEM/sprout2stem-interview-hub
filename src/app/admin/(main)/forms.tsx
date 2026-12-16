@@ -107,7 +107,19 @@ export function DeleteRequestButton({ id, action }: { id: string; action: (fd: F
     return <Button type="button" variant="danger" onClick={() => setConfirming(true)}>Delete request</Button>;
   }
   return (
-    <form action={action} className="flex flex-wrap items-center gap-3">
+    <form action={action} className="flex flex-wrap items-center gap-3"
+      onSubmit={(e) => {
+        // The request tips over, spins a little and falls away (#34; globals.css .fall-away), then it's deleted.
+        const form = e.currentTarget;
+        const card = form.closest("[data-request]");
+        if (form.dataset.fell || !card || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        e.preventDefault();
+        card.classList.add("fall-away");
+        window.setTimeout(() => {
+          form.dataset.fell = "true";
+          form.requestSubmit();
+        }, 700);
+      }}>
       <input type="hidden" name="id" value={id} />
       <span className="font-semibold">Delete this request for good?</span>
       <SubmitButton variant="danger" pendingLabel="Deleting…">Yes, delete it</SubmitButton>

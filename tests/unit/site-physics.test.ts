@@ -161,3 +161,30 @@ describe("the bounce curve (seeds dropping into boxes, reference tiles)", () => 
     expect(peaks[1]!).toBeLessThan(peaks[0]!);
   });
 });
+
+describe("call reactions and the scorecard dial", () => {
+  it("a reaction floats up, sways, fades and is gone after a few seconds", async () => {
+    const { makeFloat, stepFloat } = await import("@/lib/physics/motion");
+    const f = makeFloat(100, 500, () => 0.5);
+    const seen: { x: number; y: number; alpha: number }[] = [];
+    for (let i = 0; i < 400; i++) {
+      const p = stepFloat(f, 1 / 60);
+      if (!p) break;
+      seen.push(p);
+    }
+    expect(seen.length).toBeGreaterThan(150);
+    expect(seen.length).toBeLessThan(200);
+    expect(seen.at(-1)!.y).toBeLessThan(500 - 250);
+    expect(Math.max(...seen.map((p) => p.x))).toBeGreaterThan(105);
+    expect(Math.min(...seen.map((p) => p.x))).toBeLessThan(95);
+    expect(seen.at(-1)!.alpha).toBeLessThan(0.1);
+  });
+
+  it("the dial points left for level 1, right for the top level, evenly between", async () => {
+    const { needleAngle } = await import("@/lib/physics/motion");
+    expect(needleAngle(1, 4)).toBe(-80);
+    expect(needleAngle(4, 4)).toBe(80);
+    expect(needleAngle(2, 4)).toBeCloseTo(-80 + 160 / 3, 5);
+    expect(needleAngle(9, 4)).toBe(80);
+  });
+});

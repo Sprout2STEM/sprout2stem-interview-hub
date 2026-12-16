@@ -751,5 +751,61 @@ li:hover .specimen { transform: rotate(-9deg); }
 @keyframes nudge-right { from { translate: 6px 0; } to { translate: 0 0; } }
 @keyframes ticket-land { from { scale: 0.96; } to { scale: 1; } }
 @keyframes tile-drop { from { translate: 0 -2.2em; opacity: 0.25; } to { translate: 0 0; opacity: 1; } }
+/* ───── Part 4 of the physics: admin and calls (docs/superpowers/specs/2026-12-16-admin-call-physics-design.md).
+   Small and brief: these are work areas. Same curves as part 3. ───── */
+/* 35 · Counts that roll (admin-motion.tsx RollingCount, using the clock's odometer digits). */
+.count-roll { display: inline-flex; vertical-align: -0.12em; font-variant-numeric: tabular-nums; }
+/* 32 · The scorecard dial; the needle turns on its own rotate (script). */
+.level-gauge { width: 3.25rem; height: 2rem; flex: none; overflow: visible; }
+.level-gauge .lg-arc { fill: none; stroke: rgb(255 255 255 / 0.18); stroke-width: 3; stroke-linecap: round; }
+.level-gauge .lg-tick { stroke: rgb(255 255 255 / 0.45); stroke-width: 2; stroke-linecap: round; }
+.level-gauge .lg-needle { transform-box: view-box; transform-origin: 32px 34px; }
+.level-gauge .lg-needle line { stroke: var(--color-sun); stroke-width: 2.6; stroke-linecap: round; }
+.level-gauge .lg-hub { fill: var(--color-sun); }
+/* 37 · Reactions floating up over the call (call-physics.tsx), and their tray. */
+.reaction-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 15; }
+.reaction-float { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 2rem; line-height: 1;
+  translate: var(--rx, 0) var(--ry, 0); scale: var(--rs, 1); opacity: var(--ra, 0); }
+.reaction-float small { font-size: 0.7rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgb(7 16 18 / 0.72); color: var(--color-ink); white-space: nowrap; }
+.reaction-pick:hover, .reaction-pick:focus-visible { background: rgb(255 255 255 / 0.1); }
+@media (prefers-reduced-motion: no-preference) {
+  /* 31 · New requests drop in and bounce; the rows below are nudged down for a moment. */
+  .row-drop { animation: row-drop 0.85s ease-in backwards; animation: row-drop 0.85s linear(0, 0.001, 0.006, 0.013, 0.022, 0.035, 0.051, 0.069, 0.09, 0.114, 0.14, 0.17, 0.202, 0.237, 0.275, 0.316, 0.359, 0.406, 0.455, 0.507, 0.562, 0.619, 0.679, 0.743, 0.809, 0.877, 0.949, 0.991, 0.963, 0.938, 0.916, 0.897, 0.88, 0.867, 0.856, 0.848, 0.843, 0.84, 0.841, 0.844, 0.85, 0.859, 0.87, 0.885, 0.902, 0.922, 0.945, 0.97, 0.999, 0.99, 0.982, 0.977, 0.975, 0.975, 0.978, 0.985, 0.993, 0.998, 0.996, 0.997, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms); }
+  .row-nudge { animation: row-nudge 0.6s ease-out; animation: row-nudge 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
+  /* 33 · The decision's preview folds into a letter and flies off while it sends. */
+  .letter-fly { animation: letter-fly 0.95s cubic-bezier(0.5, 0, 0.75, 0.4) forwards; transform-origin: 50% 0; }
+  /* 34 · A deleted request tips over, spins a little and falls away (gravity: an ease-in fall). */
+  .fall-away { animation: fall-away 0.7s cubic-bezier(0.55, 0, 1, 0.45) forwards; transform-origin: 0 100%; pointer-events: none; }
+  /* 36 · A new chat message rises into place and wobbles gently as it settles. */
+  .chat-rise { animation: chat-rise 0.6s ease-out backwards; animation: chat-rise 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1) backwards; }
+  /* 38 · Someone waiting to be let in knocks: two quick taps, again every 10 s. */
+  .knocking { animation: knock 10s ease-out 0.25s infinite; }
+  /* 40 · The speaking ring follows the voice (parts.tsx sets --speak, 0–1, on a spring). */
+  .call-tile[data-level], .call-tile[data-level].call-tile-speaking {
+    box-shadow: 0 0 0 calc(var(--speak, 0) * 3px) var(--color-sun), 0 0 calc(var(--speak, 0) * 28px) -6px rgb(240 182 74 / 0.75);
+  }
+}
+@keyframes row-drop { from { translate: 0 -1.6rem; opacity: 0.2; } to { translate: 0 0; opacity: 1; } }
+@keyframes row-nudge { from { translate: 0 6px; } to { translate: 0 0; } }
+@keyframes letter-fly {
+  0% { transform: none; opacity: 1; }
+  32% { transform: scale(0.82, 0.22); opacity: 1; }
+  100% { transform: translate(14rem, -16rem) rotate(-14deg) scale(0.3, 0.1); opacity: 0; }
+}
+@keyframes fall-away {
+  0% { transform: none; opacity: 1; }
+  22% { transform: rotate(-4deg); opacity: 1; }
+  100% { transform: translateY(85vh) rotate(16deg); opacity: 0; }
+}
+@keyframes chat-rise { from { translate: 0 14px; opacity: 0.3; } to { translate: 0 0; opacity: 1; } }
+@keyframes knock {
+  0%, 9%, 100% { rotate: 0deg; translate: 0 0; }
+  1.2% { rotate: -2.2deg; translate: -2px 0; }
+  2.4% { rotate: 1.6deg; translate: 2px 0; }
+  3.6% { rotate: 0deg; translate: 0 0; }
+  5% { rotate: -2.2deg; translate: -2px 0; }
+  6.2% { rotate: 1.6deg; translate: 2px 0; }
+  7.4% { rotate: -0.6deg; translate: 0 0; }
+}
 /* Callouts sit over bright daylight too, so they carry their own shadow. */
 .callout { text-shadow: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 14px rgb(0 0 0 / 0.45); }

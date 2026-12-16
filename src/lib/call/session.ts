@@ -6,6 +6,7 @@
 const ICE: RTCConfiguration = { iceServers: [{ urls: ["stun:stun.l.google.com:19302", "stun:stun1.l.google.com:19302"] }] };
 
 import type { ChatMessage } from "./chat";
+import { isReaction, type Reaction } from "./reactions";
 
 type Kind = "join" | "offer" | "answer" | "candidate" | "leave" | "media" | "admitted" | "denied" | "ended" | "chat";
 interface Signal { id: number; from_person: string | null; kind: Kind; payload: Record<string, unknown> }
@@ -39,6 +40,8 @@ export interface CallSessionOptions {
   onGone: (reason: GoneReason) => void;
   /** A chat message from someone else in the call. */
   onChat?: (message: ChatMessage) => void;
+  /** A reaction from someone else in the call (lib/call/reactions.ts). */
+  onReaction?: (r: { from: string; name: string; reaction: Reaction }) => void;
 }
 
 const STUCK_AFTER_MS = 20_000;
@@ -118,6 +121,12 @@ export class CallSession {
       const sender = peer.pc.getSenders().find((x) => x.track?.kind === "video");
       await sender?.replaceTrack(outgoing).catch(() => {});
     }
+  }
+
+  /** Sends a reaction to everyone in the call, with the current camera/microphone status. */
+  sendReaction(reaction: Reaction) {
+    if (!this.joined || this.stopped) return;
+    void this.post({ kind: "media", payload: { ...this.media, reaction } });
   }
 
   /** Sends a chat message to everyone in the call. "slow" means too many in a minute. */
@@ -243,6 +252,7 @@ export class CallSession {
       peer.audio = s.payload.audio !== false;
       peer.video = s.payload.video !== false;
       peer.screen = s.payload.screen === true;
+      if (isReaction(s.payload.reaction)) this.o.onReaction?.({ from, name: this.names.get(from) ?? "Guest", reaction: s.payload.reaction });
     } else if (s.kind === "leave") {
       this.close(from);
     }

@@ -94,3 +94,30 @@ export function bounceEasing(restitution = 0.4, bounces = 3, points = 60): strin
   }
   return `linear(${out.join(", ")})`;
 }
+
+/** A floating reaction in a call (#37): buoyant, with air drag and a sway; fades over its last 0.8 s. */
+export interface Float { x: number; y: number; vy: number; age: number; life: number; phase: number }
+
+export function makeFloat(x: number, y: number, rand: () => number = Math.random): Float {
+  return { x, y, vy: -(110 + rand() * 50), age: 0, life: 3.2, phase: rand() * Math.PI * 2 };
+}
+
+/** Moves a float by `dt` seconds; returns where to draw it (sideways sway, opacity, scale) or null once it's gone. */
+export function stepFloat(f: Float, dt: number): { x: number; y: number; alpha: number; scale: number } | null {
+  const h = Math.min(Math.max(dt, 0), 0.25);
+  f.age += h;
+  if (f.age >= f.life) return null;
+  f.vy += (-40 - f.vy * 0.35) * h; // a little lift, a little drag
+  f.y += f.vy * h;
+  const sway = Math.sin(f.age * 3.1 + f.phase) * 14 * Math.min(1, f.age * 2);
+  const alpha = Math.min(1, f.age / 0.15, (f.life - f.age) / 0.8);
+  const scale = 0.6 + 0.4 * Math.min(1, f.age / 0.25) + Math.max(0, 0.15 - f.age) * 0.8;
+  return { x: f.x + sway, y: f.y, alpha, scale };
+}
+
+/** The scorecard dial (#32): the needle's angle in degrees for `level` of `levels` (-80 … 80, 1 on the left). */
+export function needleAngle(level: number, levels: number): number {
+  if (levels < 2) return 0;
+  const t = (Math.max(1, Math.min(levels, level)) - 1) / (levels - 1);
+  return -80 + 160 * t;
+}

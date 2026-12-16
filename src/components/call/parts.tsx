@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { stepSpringWith, type SpringState } from "@/lib/spring";
 import { initials } from "@/lib/call/layout";
 
 // Shared pieces of the call screens, in the site's night look: teal-black surfaces, pale ink, and
@@ -67,8 +68,12 @@ export function PanelButton({ label, active, count, onClick, children }: { label
 const CIRCLE_COLOURS = ["call-circle-leaf", "call-circle-sun", "call-circle-sky", "call-circle-rose", "call-circle-mint"];
 const circleColour = (name: string) => CIRCLE_COLOURS[[...name].reduce((n, c) => n + c.charCodeAt(0), 0) % CIRCLE_COLOURS.length];
 
-/** True while the stream's audio is loud enough to be speech (for the tile's amber outline). */
-function useSpeaking(stream: MediaStream | null, enabled: boolean): boolean {
+/**
+ * True while the stream's audio is loud enough to be speech (for the tile's amber outline). With
+ * motion allowed, the ring also follows the voice smoothly (#40): the loudness drives a spring
+ * whose value goes to the tile as --speak (0–1), which sets the ring's width and glow.
+ */
+function useSpeaking(stream: MediaStream | null, enabled: boolean, tile: RefObject<HTMLElement | null>): boolean {
   const [speaking, setSpeaking] = useState(false);
   useEffect(() => {
     if (!stream || !enabled || stream.getAudioTracks().length === 0 || typeof AudioContext === "undefined") return;
@@ -84,6 +89,26 @@ function useSpeaking(stream: MediaStream | null, enabled: boolean): boolean {
       return;
     }
     const data = new Uint8Array(analyser.fftSize);
+    const fig = tile.current;
+    let frame = 0, last = 0;
+    let level: SpringState = { x: 0, v: 0 };
+    if (fig && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      fig.setAttribute("data-level", "on");
+      const smooth = new Uint8Array(analyser.fftSize);
+      const tick = (now: number) => {
+        frame = requestAnimationFrame(tick);
+        if (last && now - last < 33) return;
+        const dt = last ? Math.min((now - last) / 1000, 0.25) : 1 / 30;
+        last = now;
+        analyser.getByteTimeDomainData(smooth);
+        let sum = 0;
+        for (const v of smooth) sum += ((v - 128) / 128) ** 2;
+        const loud = Math.max(0, Math.min(1, (Math.sqrt(sum / smooth.length) - 0.02) / 0.12));
+        level = stepSpringWith(level, loud, dt, 120, 0.7);
+        fig.style.setProperty("--speak", Math.max(0, level.x).toFixed(3));
+      };
+      frame = requestAnimationFrame(tick);
+    }
     const timer = setInterval(() => {
       analyser.getByteTimeDomainData(data);
       let sum = 0;
@@ -92,28 +117,34 @@ function useSpeaking(stream: MediaStream | null, enabled: boolean): boolean {
     }, 250);
     return () => {
       clearInterval(timer);
+      cancelAnimationFrame(frame);
+      fig?.style.removeProperty("--speak");
+      fig?.removeAttribute("data-level");
       source?.disconnect();
       void ctx.close();
       setSpeaking(false);
     };
-  }, [stream, enabled]);
+  }, [stream, enabled, tile]);
   return speaking;
 }
 
 /** One person's tile: their video, or a circle with their initial, and their name at the bottom left. */
-export function VideoTile({ name, stream, self, mirrored, audio, video, screen, connecting, big }: {
+export function VideoTile({ name, stream, self, mirrored, audio, video, screen, connecting, big, tileId }: {
+  /** Marks the tile for the layout springs (call-physics.tsx useTileFlip). */
+  tileId?: string;
   name: string; stream: MediaStream | null; self?: boolean; mirrored?: boolean; audio: boolean; video: boolean;
   /** A shared screen: shown whole instead of cropped to fill the tile. */
   screen?: boolean; connecting?: boolean; big?: boolean;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
-  const speaking = useSpeaking(stream, audio);
+  const figure = useRef<HTMLElement>(null);
+  const speaking = useSpeaking(stream, audio, figure);
   useEffect(() => {
     if (ref.current && ref.current.srcObject !== stream) ref.current.srcObject = stream;
   }, [stream]);
   const showVideo = video && !!stream && stream.getVideoTracks().length > 0;
   return (
-    <figure className={`call-tile relative h-full min-h-0 w-full overflow-hidden rounded-2xl transition-shadow ${speaking ? "call-tile-speaking" : ""}`}>
+    <figure ref={figure} data-tile={tileId} className={`call-tile relative h-full min-h-0 w-full overflow-hidden rounded-2xl transition-shadow ${speaking ? "call-tile-speaking" : ""}`}>
       {/* Your own tile is always silent here, so you don't hear yourself. */}
       <video ref={ref} autoPlay playsInline muted={self} className={`absolute inset-0 h-full w-full ${screen ? "object-contain" : "object-cover"} ${mirrored ? "-scale-x-100" : ""} ${showVideo ? "" : "invisible"}`} />
       {!showVideo && (

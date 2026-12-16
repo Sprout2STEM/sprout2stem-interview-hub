@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { CallLinks } from "./call-links";
 import { CallButton, Icon, PanelButton, VideoTile } from "./parts";
 import { SproutMark } from "@/components/brand";
 import { CHAT_MAX, splitLinks, type ChatMessage } from "@/lib/call/chat";
 import { gridColumns } from "@/lib/call/layout";
+import { ReactionButton, ReactionLayer, useTileFlip, type FloatItem } from "./call-physics";
+import type { Reaction } from "@/lib/call/reactions";
 import { CallSession, type CallMeta, type CallPerson, type GoneReason, type RemoteTile } from "@/lib/call/session";
 
 /** What only the team can do; the applicant's page leaves it out. */
@@ -89,9 +91,13 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   // Chat: the messages since you joined, and how many arrived while the chat was closed.
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [unread, setUnread] = useState(0);
+  // Reactions floating up (#37), and the tiles grid that springs to new layouts (#39).
+  const [floats, setFloats] = useState<FloatItem[]>([]);
+  const tilesRef = useRef<HTMLDivElement>(null);
   const panelNow = useRef<Panel | null>(null);
   const clock = useClock();
   const wide = useWide();
+  useTileFlip(tilesRef, `${tiles.map((t) => t.id).join(",")}|${wide}|${!!screen}`);
   useEffect(() => {
     panelNow.current = panel;
   }, [panel]);
@@ -118,6 +124,9 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
       onChat: (message) => {
         setMessages((all) => [...all, message].slice(-200));
         if (panelNow.current !== "chat") setUnread((n) => n + 1);
+      },
+      onReaction: ({ from, name, reaction }) => {
+        setFloats((all) => [...all, { id: `${from}-${Date.now()}-${Math.random()}`, reaction, name }].slice(-24));
       },
     });
     session.current = s;
@@ -155,6 +164,11 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
     };
   }, [menu]);
 
+  const react = (reaction: Reaction) => {
+    session.current?.sendReaction(reaction);
+    setFloats((all) => [...all, { id: `me-${Date.now()}`, reaction, name: "You" }].slice(-24));
+  };
+  const dropFloat = useCallback((id: string) => setFloats((all) => all.filter((f) => f.id !== id)), []);
   const choose = (next: { audio: boolean; video: boolean }) => {
     chosen.current = next;
     setAudio(next.audio);
@@ -279,18 +293,19 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
       </header>
 
       <main id="main" className="relative flex min-h-0 flex-1 gap-3 p-3 pb-0">
-        <div className={`grid min-h-0 min-w-0 flex-1 auto-rows-fr gap-3 ${columns === 2 ? "grid-cols-2" : "grid-cols-1"}`} data-testid="tiles">
-          <VideoTile name={myName} stream={screen ?? stream} self mirrored={!screen} audio={audio} video={screen ? true : video} screen={!!screen} big={count === 1} />
+        <div ref={tilesRef} className={`grid min-h-0 min-w-0 flex-1 auto-rows-fr gap-3 ${columns === 2 ? "grid-cols-2" : "grid-cols-1"}`} data-testid="tiles">
+          <VideoTile tileId="self" name={myName} stream={screen ?? stream} self mirrored={!screen} audio={audio} video={screen ? true : video} screen={!!screen} big={count === 1} />
           {tiles.map((t, i) => (
-            <div key={t.id} className={count === 3 && i === 1 && columns === 2 ? "col-span-2 mx-auto h-full min-h-0 w-1/2" : "min-h-0 min-w-0"}>
+            <div key={t.id} data-tile={t.id} className={count === 3 && i === 1 && columns === 2 ? "col-span-2 mx-auto h-full min-h-0 w-1/2" : "min-h-0 min-w-0"}>
               <VideoTile name={t.name} stream={t.stream} audio={t.audio} video={t.video} screen={t.screen} connecting={t.connecting} />
             </div>
           ))}
         </div>
 
+        <ReactionLayer items={floats} onDone={dropFloat} />
         <div className="pointer-events-none absolute inset-x-3 top-5 z-10 flex flex-col items-center gap-2" aria-live="polite">
           {waiting.map((p) => (
-            <div key={p.id} className="call-knock pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl px-4 py-2.5">
+            <div key={p.id} className="call-knock knocking pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl px-4 py-2.5">
               <span className="font-semibold">{p.name}{p.kind === "guest" ? " (team)" : ""} wants to join</span>
               <button type="button" onClick={() => void answer(p, true)} className="call-main-btn min-h-9 rounded-full px-5 font-bold">Admit</button>
               <button type="button" onClick={() => void answer(p, false)} className="call-quiet-btn min-h-9 rounded-full px-4 font-semibold">Deny</button>
@@ -366,6 +381,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
           <CallButton label={screen ? "Stop presenting" : "Present your screen"} on={!!screen} onClick={() => void present()} className="max-md:hidden">
             <Icon name="present" />
           </CallButton>
+          <ReactionButton onReact={react} />
           <CallButton label="More options" on={menu} onClick={() => { setMenu((m) => !m); setConfirmEnd(false); }}>
             <Icon name="more" />
           </CallButton>
@@ -439,6 +455,8 @@ function ChatPanel({ messages, onSend }: { messages: ChatMessage[]; onSend: (tex
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
   const end = useRef<HTMLDivElement>(null);
+  // Messages already here when the chat opened stay still; new ones rise into place (globals.css .chat-rise).
+  const [already] = useState(() => new Set(messages.map((m) => m.id)));
   // A block body on purpose: newer browsers return a promise from scrollIntoView, which React would take for a clean-up function.
   useEffect(() => {
     end.current?.scrollIntoView({ block: "end" });
@@ -459,7 +477,7 @@ function ChatPanel({ messages, onSend }: { messages: ChatMessage[]; onSend: (tex
       <ol className="space-y-3">
         {messages.length === 0 && <li className="call-muted text-sm">No messages yet. Only people in the call see messages, and they aren&apos;t saved.</li>}
         {messages.map((m) => (
-          <li key={m.id} className="text-[0.95rem]">
+          <li key={m.id} className={`text-[0.95rem] ${already.has(m.id) ? "" : "chat-rise"}`}>
             <p className="flex items-baseline gap-2">
               <span className="call-chat-name font-semibold">{m.name}{m.mine ? " (you)" : ""}</span>
               <span className="call-muted text-xs">{chatTime(m.at)}</span>

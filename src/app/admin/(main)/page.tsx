@@ -7,6 +7,7 @@ import { formatDate } from "@/lib/format";
 import { formatReference } from "@/lib/open-requests/reference";
 import { formatSlotShort } from "@/lib/booking/time";
 import { OUTCOME_LABEL, type Outcome } from "@/lib/decisions/emails";
+import { RollingCount, RowDrops } from "@/components/admin-motion";
 
 const OUTCOME_TONE: Record<Outcome, "leaf" | "pollen" | "neutral"> = { accept: "leaf", waitlist: "pollen", decline: "neutral" };
 
@@ -40,20 +41,24 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
 
   const all = (await searchParams).show === "all";
-  const [rows, times, tz, progress] = await withApplicant(null, async (tx) => {
+  const [rows, times, tz, progress, counts] = await withApplicant(null, async (tx) => {
     const rows = await tx<Row[]>`select * from hub.admin_list_requests(${hash}, ${!all})`;
+    const [n] = await tx<{ fresh: number; total: number }[]>`
+      select (select count(*)::int from hub.admin_list_requests(${hash}, true)) as fresh,
+             (select count(*)::int from hub.admin_list_requests(${hash}, false)) as total`;
     const times = await tx<{ request_id: string; starts_at: Date }[]>`select * from hub.admin_booking_times(${hash})`;
     const [c] = await tx<{ timezone: string }[]>`select timezone from hub.chapters where id = hub.chapter()`;
     const progress = await tx<{ request_id: string; submitted: number; needed: number; outcome: Outcome | null }[]>`select * from hub.admin_request_progress(${hash})`;
-    return [rows, new Map(times.map((t) => [t.request_id, t.starts_at])), c!.timezone, new Map(progress.map((p) => [p.request_id, p]))] as const;
+    return [rows, new Map(times.map((t) => [t.request_id, t.starts_at])), c!.timezone, new Map(progress.map((p) => [p.request_id, p])), n!] as const;
   });
   return (
     <div>
       <h1 className="text-[1.75rem] leading-tight sm:text-[2rem]">Interview requests</h1>
       <p className="mt-1.5 text-ink-2">Every request is also emailed to the team. Reply to the applicant from Gmail.</p>
       <nav aria-label="Filter" className="mt-5 flex gap-5">
-        {all ? <Link href="/admin">New requests</Link> : <span className="font-semibold" aria-current="page">New requests</span>}
-        {all ? <span className="font-semibold" aria-current="page">All requests</span> : <Link href="/admin?show=all">All requests</Link>}
+        {/* The counts roll like an odometer from the numbers last seen on this device (admin-motion.tsx). */}
+        {all ? <Link href="/admin">New requests · <RollingCount value={counts.fresh} name="new" /></Link> : <span className="font-semibold" aria-current="page">New requests · <RollingCount value={counts.fresh} name="new" /></span>}
+        {all ? <span className="font-semibold" aria-current="page">All requests · <RollingCount value={counts.total} name="all" /></span> : <Link href="/admin?show=all">All requests · <RollingCount value={counts.total} name="all" /></Link>}
       </nav>
       <div className="mt-5">
         {rows.length === 0 ? (
@@ -68,9 +73,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <th className={th}>Grade</th><th className={th}>Interview</th><th className={th}>Scores</th><th className={th}>Decision</th><th className={th}>Received</th><th className={th}>Status</th>
               </tr>
             </thead>
-            <tbody>
+            <tbody data-rows="requests">
               {rows.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} data-created={r.created_at.toISOString()}>
                   <td className={td}><Link href={`/admin/requests/${r.id}`} transitionTypes={["nav-forward"]}>{r.first_name} {r.last_name}</Link></td>
                   <td className={`${td} tabular-nums tracking-wide`}>{formatReference(r.reference)}</td>
                   <td className={td}>{r.department}</td>
@@ -85,6 +90,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </Table>
         )}
+        {/* Requests that arrived since you last looked drop in (admin-motion.tsx). */}
+        <RowDrops table="requests" />
       </div>
     </div>
   );
