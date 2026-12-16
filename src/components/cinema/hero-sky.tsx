@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type AnimationEvent } from "react";
 import { Art, ART_WIDTHS } from "./art";
 import { WeatherFx, useReducedMotion } from "@/components/fx/weather";
-import { PLACE_COOKIE, placeLabel, type Place } from "@/lib/sky/place";
+import { PLACE_COOKIE, placeLabel, type Place } from "@/lib/sky/label";
 import type { SkyState } from "@/lib/sky/weather";
 
 /**
@@ -165,7 +165,7 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
       </div>
 
       {/* The place's clock and weather; it opens the place search. */}
-      <div ref={chipArea} className="absolute top-[4%] left-[3%] z-20 w-[min(17rem,calc(100%-6%))] lg:top-[3.5%] lg:right-[3%] lg:left-auto">
+      <div ref={chipArea} className="absolute top-[4%] left-[3%] z-20 w-[min(15rem,calc(100%-6%))] sm:w-[17rem] lg:top-[3.5%] lg:right-[3%] lg:left-auto">
         <button type="button" aria-expanded={open} aria-controls={open ? "sky-picker" : undefined} onClick={() => (open ? close() : setOpen(true))}
           className="sky-chip w-full">
           {/* Named by what it shows (so speech users can say what they see): "Weather and time for <place>. Change place. 3:04:05 PM …" */}
@@ -174,12 +174,12 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
             <span className="text-[0.72rem] text-ink-3">Change<span className="sr-only"> place. </span></span>
           </span>
           <span className="mt-1 flex items-baseline gap-2">
-            <span data-clock className="font-serif text-[1.6rem] leading-none tabular-nums">{time}</span>
+            <span data-clock className="font-serif text-[1.35rem] leading-none tabular-nums sm:text-[1.6rem]">{time}</span>
             <span className="text-[0.78rem] text-ink-2">{date}</span>
           </span>
           {weather && <span className="mt-1.5 block text-[0.84rem] text-ink-2">{weather}</span>}
         </button>
-        <p className="mt-1.5 flex justify-end">
+        <p className="mt-1.5 flex">
           <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" className="sky-credit">Weather: Open-Meteo</a>
         </p>
         {note && <p role="status" className="mt-1.5 rounded-lg bg-danger-tint px-2.5 py-1.5 text-[0.8rem] text-danger">{note}</p>}
