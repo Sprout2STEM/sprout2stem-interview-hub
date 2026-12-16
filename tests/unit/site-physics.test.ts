@@ -143,3 +143,21 @@ describe("tilting the phone", () => {
     expect(turned.y).toBeCloseTo(0, 5);
   });
 });
+
+describe("the bounce curve (seeds dropping into boxes, reference tiles)", () => {
+  it("falls to the floor, bounces lower each time, and ends at rest on it", async () => {
+    const { bounceEasing } = await import("@/lib/physics/motion");
+    const values = bounceEasing().slice(7, -1).split(", ").map(Number);
+    expect(values[0]).toBe(0);
+    expect(values.at(-1)).toBe(1);
+    expect(Math.max(...values)).toBeLessThanOrEqual(1);
+    // Find the bounce peaks (local minima of progress after the first landing).
+    const firstHit = values.findIndex((v) => v >= 0.97); // the first landing (between samples)
+    const peaks: number[] = [];
+    for (let i = firstHit + 1; i < values.length - 1; i++) if (values[i]! < values[i - 1]! && values[i]! <= values[i + 1]!) peaks.push(1 - values[i]!);
+    expect(peaks.length).toBeGreaterThanOrEqual(2);
+    expect(peaks[0]).toBeGreaterThan(0.12);
+    expect(peaks[0]).toBeLessThan(0.17);
+    expect(peaks[1]!).toBeLessThan(peaks[0]!);
+  });
+});

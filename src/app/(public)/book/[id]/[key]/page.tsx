@@ -9,6 +9,7 @@ import { withApplicant } from "@/lib/db/context";
 import { formatReference } from "@/lib/open-requests/reference";
 import { requestNow } from "@/lib/time";
 import { Ink } from "@/components/ink";
+import { ReferenceTiles } from "@/components/reference-tiles";
 
 export const metadata: Metadata = { title: "Pick your interview time", referrer: "no-referrer" };
 export const dynamic = "force-dynamic";
@@ -62,7 +63,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
       {isNew && (
         <div className="mb-6">
           <Alert tone="success" title="Request sent">
-            Your reference is <strong className="tabular-nums tracking-wide">{formatReference(info.reference)}</strong>. We&apos;ve emailed you a link to this page, so you can come back to it.
+            Your reference is <ReferenceTiles value={formatReference(info.reference)} />. We&apos;ve emailed you a link to this page, so you can come back to it.
           </Alert>
         </div>
       )}

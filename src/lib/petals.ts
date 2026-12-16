@@ -17,7 +17,7 @@ export interface Petal {
   flipRate: number;
   size: number;
   phase: number;
-  /** 0–2 for amber petals, -1 for a green leaf. */
+  /** 0–2 for amber petals, -1 for a green leaf, -2 for a clover leaf (flutters like paper). */
   tone: number;
   resting: boolean;
 }
@@ -61,9 +61,12 @@ export function stepPetals(petals: Petal[], dt: number, floor: number, t: number
     time += h;
     for (const p of petals) {
       if (p.resting) continue;
-      const sway = Math.sin(time * 5 + p.phase) * SWAY;
-      p.vx += (sway - DRAG * p.vx) * h;
-      p.vy += (GRAVITY - DRAG * p.vy) * h;
+      // A clover leaf is flat and light: more drag, and it glides side to side as it falls.
+      const clover = p.tone === -2;
+      const drag = clover ? 3.8 : DRAG;
+      const sway = Math.sin(time * (clover ? 3.2 : 5) + p.phase) * (clover ? 760 : SWAY);
+      p.vx += (sway - drag * p.vx) * h;
+      p.vy += (GRAVITY - drag * p.vy) * h;
       p.x += p.vx * h;
       p.y += p.vy * h;
       p.angle += p.spin * h;
@@ -80,4 +83,9 @@ export function stepPetals(petals: Petal[], dt: number, floor: number, t: number
       }
     }
   }
+}
+
+/** Clover leaves thrown up with the petals (after booking): gentler, and they flutter down like paper. */
+export function spawnClover(count: number, origin: { x: number; y: number }, rand: () => number = Math.random): Petal[] {
+  return spawnPetals(count, origin, rand).map((p) => ({ ...p, vx: p.vx * 0.6, vy: p.vy * 0.75, tone: -2, size: 7 + rand() * 4, flipRate: 5 + rand() * 5 }));
 }

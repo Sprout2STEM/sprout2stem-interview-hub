@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Ink } from "@/components/ink";
+import { ReferenceTiles } from "@/components/reference-tiles";
 
 export const metadata: Metadata = { title: "Request sent" };
 
@@ -15,7 +16,7 @@ export default async function ThanksPage({ searchParams }: { searchParams: Promi
       </p>
       {reference && (
         <p className="mt-4">
-          Your reference: <strong className="tabular-nums tracking-wide">{reference}</strong>
+          Your reference: <ReferenceTiles value={reference} />
         </p>
       )}
       <p className="mt-8">

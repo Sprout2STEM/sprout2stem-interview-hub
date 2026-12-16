@@ -65,3 +65,32 @@ export function springEasing(stiffness = 170, ratio = 0.62, seconds = 0.56, poin
   }
   return `linear(${out.join(", ")})`;
 }
+
+/**
+ * A body dropped onto the floor that bounces lower each time (`restitution`: the share of speed it
+ * keeps), as a CSS `linear()` easing: 0 is where it was dropped from, 1 the floor. With the height as
+ * 1 and the first fall taking 1 unit of time, gravity is 2: it hits the floor at speed 2 and each
+ * bounce leaves at that speed times the restitution, rising to its square (0.16 for 0.4).
+ */
+export function bounceEasing(restitution = 0.4, bounces = 3, points = 60): string {
+  const flights = Array.from({ length: bounces }, (_, n) => 2 * restitution ** (n + 1)); // flight time = launch speed (g = 2)
+  const total = 1 + flights.reduce((a, b) => a + b, 0);
+  const out: string[] = [];
+  for (let i = 0; i <= points; i++) {
+    let t = (i / points) * total;
+    let y = 0; // height above the floor
+    if (t <= 1) y = 1 - t * t;
+    else {
+      t -= 1;
+      for (const v of flights) {
+        if (t <= v) {
+          y = v * t - t * t;
+          break;
+        }
+        t -= v;
+      }
+    }
+    out.push(i === points ? "1" : String(Math.round((1 - y) * 1000) / 1000));
+  }
+  return `linear(${out.join(", ")})`;
+}

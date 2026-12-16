@@ -2,13 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useActionState, useState, useTransition, type FormEvent } from "react";
+import { useActionState, useEffect, useRef, useState, useTransition, type FormEvent } from "react";
 import { submitOpenRequest, type OpenRequestState } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Button, Field, Input, Select, Textarea } from "@/components/ui";
 import type { OpenForm, Question } from "@/lib/open-requests/types";
 import { friendlyAction } from "@/lib/forms/friendly-action";
 import { Ink } from "@/components/ink";
+import { FormGrowth, SeedDrops } from "@/components/form-growth";
 
 const AGES = [
   { value: "under_13", label: "Under 13" },
@@ -30,11 +31,26 @@ export function RequestForm({ form }: { form: OpenForm }) {
   const [transitionPending, startTransition] = useTransition();
   const pending = isPending || transitionPending;
   const e = state.fieldErrors ?? {};
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Something to fix: each field with a problem gives a short shake that dies away (globals.css .wobble).
+  useEffect(() => {
+    const form = formRef.current;
+    if (!form || !state.fieldErrors) return;
+    for (const el of form.querySelectorAll<HTMLElement>('[aria-invalid="true"]')) {
+      const target = el.closest("fieldset") ?? el;
+      target.classList.remove("wobble");
+      void target.offsetWidth; // restart the animation
+      target.classList.add("wobble");
+      target.addEventListener("animationend", () => target.classList.remove("wobble"), { once: true });
+    }
+  }, [state]);
 
   if (!age) {
     return (
       <form
         className="space-y-6"
+        data-seeds
         onSubmit={(ev) => {
           ev.preventDefault();
           if (!chosenAge) return;
@@ -58,6 +74,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
           </div>
         </fieldset>
         <Button type="submit" disabled={!chosenAge}>Continue</Button>
+        <SeedDrops />
       </form>
     );
   }
@@ -73,8 +90,13 @@ export function RequestForm({ form }: { form: OpenForm }) {
   const questions = [...form.shared, ...(track ? form.byTrack[track] ?? [] : [])];
 
   return (
-    <form onSubmit={submit} className="space-y-6" noValidate>
-      <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>Request an interview</Ink></h1>
+    <form ref={formRef} onSubmit={submit} className="space-y-6" noValidate data-seeds>
+      <SeedDrops />
+      {/* A leaf for each answer filled in, a flower when it's all done (components/form-growth.tsx). */}
+      <div className="flex items-start justify-between gap-4">
+        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>Request an interview</Ink></h1>
+        <FormGrowth formRef={formRef} />
+      </div>
       <p className="text-ink-2">No account needed. Send this form, then pick your interview time.</p>
       <input type="hidden" name="age" value={age} />
       <input type="hidden" name="submission" value={submission} />
@@ -86,18 +108,18 @@ export function RequestForm({ form }: { form: OpenForm }) {
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="First name" htmlFor="first_name" error={e.first_name}>
-          <Input id="first_name" name="first_name" autoComplete="given-name" maxLength={100} aria-invalid={!!e.first_name || undefined} />
+          <Input data-grow id="first_name" name="first_name" autoComplete="given-name" maxLength={100} aria-invalid={!!e.first_name || undefined} />
         </Field>
         <Field label="Last name" htmlFor="last_name" error={e.last_name}>
-          <Input id="last_name" name="last_name" autoComplete="family-name" maxLength={100} aria-invalid={!!e.last_name || undefined} />
+          <Input data-grow id="last_name" name="last_name" autoComplete="family-name" maxLength={100} aria-invalid={!!e.last_name || undefined} />
         </Field>
       </div>
       <Field label="Email address" htmlFor="email" hint="We'll reply here." error={e.email}>
-        <Input id="email" name="email" type="email" autoComplete="email" inputMode="email" maxLength={254} aria-invalid={!!e.email || undefined} />
+        <Input data-grow id="email" name="email" type="email" autoComplete="email" inputMode="email" maxLength={254} aria-invalid={!!e.email || undefined} />
       </Field>
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Grade" htmlFor="grade" error={e.grade}>
-          <Input id="grade" name="grade" maxLength={40} aria-invalid={!!e.grade || undefined} />
+          <Input data-grow id="grade" name="grade" maxLength={40} aria-invalid={!!e.grade || undefined} />
         </Field>
         <Field label="School" htmlFor="school" optional error={e.school}>
           <Input id="school" name="school" maxLength={200} />
@@ -105,14 +127,14 @@ export function RequestForm({ form }: { form: OpenForm }) {
       </div>
       {age === "13_17" && (
         <Field label="Parent or guardian's email" htmlFor="guardian_email" hint="Because you're under 18, we'll keep them in the loop." error={e.guardian_email}>
-          <Input id="guardian_email" name="guardian_email" type="email" inputMode="email" maxLength={254} aria-invalid={!!e.guardian_email || undefined} />
+          <Input data-grow id="guardian_email" name="guardian_email" type="email" inputMode="email" maxLength={254} aria-invalid={!!e.guardian_email || undefined} />
         </Field>
       )}
       <Field label="When are you free for an interview?" htmlFor="times" hint="Days and times that work for you." error={e.times}>
-        <Textarea id="times" name="times" maxLength={1000} className="min-h-20" aria-invalid={!!e.times || undefined} />
+        <Textarea data-grow id="times" name="times" maxLength={1000} className="min-h-20" aria-invalid={!!e.times || undefined} />
       </Field>
       <Field label="Department" htmlFor="track" hint={department?.description || undefined} error={e.track}>
-        <Select id="track" name="track" value={track} onChange={(ev) => setTrack(ev.target.value)} aria-invalid={!!e.track || undefined}>
+        <Select data-grow id="track" name="track" value={track} onChange={(ev) => setTrack(ev.target.value)} aria-invalid={!!e.track || undefined}>
           <option value="">Choose…</option>
           {form.tracks.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </Select>
@@ -127,7 +149,7 @@ export function RequestForm({ form }: { form: OpenForm }) {
 
       <div className="space-y-1.5">
         <label className="flex cursor-pointer items-start gap-3">
-          <input type="checkbox" name="privacy" className="mt-1 size-5 shrink-0 accent-[var(--color-leaf)]" aria-invalid={!!e.privacy || undefined}
+          <input data-grow type="checkbox" name="privacy" className="mt-1 size-5 shrink-0 accent-[var(--color-leaf)]" aria-invalid={!!e.privacy || undefined}
             aria-describedby={e.privacy ? "privacy-error" : undefined} />
           <span>I&apos;ve read the <Link href={age === "13_17" ? "/privacy?v=teen" : "/privacy"} target="_blank">privacy notice</Link>.</span>
         </label>
@@ -148,7 +170,7 @@ function QuestionField({ q, error }: { q: Question; error?: string }) {
   if (q.kind === "multi_choice" || q.kind === "yes_no") {
     const options = q.kind === "yes_no" ? [{ value: "yes", label: "Yes" }, { value: "no", label: "No" }] : q.options.map((o) => ({ value: o, label: o }));
     return (
-      <fieldset className="space-y-1.5" aria-describedby={describedBy}>
+      <fieldset className="space-y-1.5" aria-describedby={describedBy} data-grow={q.required ? "" : undefined}>
         <legend className="font-semibold text-ink">
           {q.label}
           {!q.required && <span className="ml-1.5 font-normal text-ink-3">(optional)</span>}
@@ -167,7 +189,7 @@ function QuestionField({ q, error }: { q: Question; error?: string }) {
     );
   }
 
-  const common = { id, name, "aria-invalid": !!error || undefined };
+  const common = { id, name, "aria-invalid": !!error || undefined, "data-grow": q.required ? "" : undefined };
   let control: React.ReactNode;
   if (q.kind === "long_text") control = <Textarea {...common} maxLength={q.max_length ?? 3000} />;
   else if (q.kind === "single_choice") {

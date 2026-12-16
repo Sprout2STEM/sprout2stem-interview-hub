@@ -1,15 +1,36 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { spawnPetals, stepPetals, type Petal } from "@/lib/petals";
+import { spawnClover, spawnPetals, stepPetals, type Petal } from "@/lib/petals";
 
 const LIFE = 3.6; // seconds before the petals fade
 const FADE = 0.7;
 const AMBER = ["#f0b64a", "#f6cf7c", "#ffe6a8"];
 const LEAF = "#6cc287";
 
+const CLOVER = ["#4f9e62", "#6cc287"];
+
 function drawPetal(ctx: CanvasRenderingContext2D, p: Petal) {
   const s = p.size;
+  if (p.tone === -2) {
+    // A clover leaf: three round lobes and a short stalk, tumbling edge-on and back.
+    ctx.save();
+    ctx.translate(p.x, p.y);
+    ctx.rotate(p.angle);
+    ctx.scale(1, 0.2 + 0.8 * Math.abs(Math.cos(p.flip)));
+    ctx.fillStyle = CLOVER[Math.floor(p.phase) % 2]!;
+    for (const a of [-90, 30, 150]) {
+      const r = (a * Math.PI) / 180;
+      ctx.beginPath();
+      ctx.arc(Math.cos(r) * s * 0.5, Math.sin(r) * s * 0.5, s * 0.52, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.strokeStyle = "#3d7f4d";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, s * 1.2); ctx.stroke();
+    ctx.restore();
+    return;
+  }
   ctx.save();
   ctx.translate(p.x, p.y);
   ctx.rotate(p.angle);
@@ -30,7 +51,7 @@ function drawPetal(ctx: CanvasRenderingContext2D, p: Petal) {
  * decision is sent. Drawn on its own canvas over the page (added to <body>, so no card clips it,
  * and styled by class for the content security policy). Nothing at all with reduced motion.
  */
-export function Petals({ count = 44 }: { count?: number }) {
+export function Petals({ count = 44, clover = 0 }: { count?: number; clover?: number }) {
   const anchor = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
@@ -51,7 +72,9 @@ export function Petals({ count = 44 }: { count?: number }) {
     };
     size();
     const box = at.getBoundingClientRect();
-    const petals = spawnPetals(count, { x: box.left + box.width / 2, y: box.top + box.height / 2 });
+    const origin = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    const petals = [...spawnPetals(count, origin), ...spawnClover(clover, origin)];
+    canvas.dataset.clover = String(clover);
     const start = performance.now();
     let last = start;
     let frame = 0;
@@ -75,7 +98,7 @@ export function Petals({ count = 44 }: { count?: number }) {
       window.removeEventListener("resize", size);
       canvas.remove();
     };
-  }, [count]);
+  }, [count, clover]);
 
   return <span ref={anchor} aria-hidden="true" className="petal-anchor" />;
 }

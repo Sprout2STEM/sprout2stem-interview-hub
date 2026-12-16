@@ -688,5 +688,68 @@ li:hover .specimen { transform: rotate(-9deg); }
   background: rgb(7 16 18 / 0.62); color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.16); backdrop-filter: blur(10px); }
 /* The department cards hang from their top edge (cinema/packets.tsx). */
 .packets > li { transform-origin: 50% 0; }
+/* ───── Part 3 of the physics: the request form and booking (docs/superpowers/specs/2026-12-16-form-booking-physics-design.md).
+   The springy and bouncing timings are curves sampled from our physics (src/lib/physics/motion.ts: springEasing,
+   bounceEasing), written out in full so browsers without linear() drop them and keep the plain ease before. ───── */
+/* 21 · The form's plant (form-growth.tsx): stem drawn by its dash offset, leaves and flower scaled by script. */
+.form-plant { width: 3.4rem; height: 5.75rem; flex: none; overflow: visible; }
+.form-plant .fp-stem { fill: none; stroke: #2f8f4e; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.form-plant .fp-leaf, .form-plant .fp-bloom { transform-box: fill-box; scale: 0; }
+.form-plant .fp-leaf.left { transform-origin: 100% 100%; fill: #6cc287; }
+.form-plant .fp-leaf.right { transform-origin: 0% 100%; fill: #8fd3a5; }
+.form-plant .fp-bloom { transform-origin: 50% 100%; }
+/* 23 · A seed dropped into a ticked box or chosen option: falls, bounces lower each time, fades. */
+.seed-host { position: relative; }
+.seed-drop { position: absolute; left: var(--sx, 0); top: var(--sy, 0); width: 7px; height: 9px; margin: -4.5px 0 0 -3.5px; border-radius: 50% 50% 45% 45%;
+  background: radial-gradient(circle at 35% 30%, #f6cf7a, #b8771f); pointer-events: none; z-index: 5;
+  animation: seed-drop 0.9s ease-in forwards, seed-fade 0.35s ease 0.95s forwards;
+  animation: seed-drop 0.9s linear(0, 0.001, 0.006, 0.013, 0.022, 0.035, 0.051, 0.069, 0.09, 0.114, 0.14, 0.17, 0.202, 0.237, 0.275, 0.316, 0.359, 0.406, 0.455, 0.507, 0.562, 0.619, 0.679, 0.743, 0.809, 0.877, 0.949, 0.991, 0.963, 0.938, 0.916, 0.897, 0.88, 0.867, 0.856, 0.848, 0.843, 0.84, 0.841, 0.844, 0.85, 0.859, 0.87, 0.885, 0.902, 0.922, 0.945, 0.97, 0.999, 0.99, 0.982, 0.977, 0.975, 0.975, 0.978, 0.985, 0.993, 0.998, 0.996, 0.997, 1) forwards, seed-fade 0.35s ease 0.95s forwards; }
+@keyframes seed-drop { from { translate: 0 -34px; } to { translate: 0 0; } }
+@keyframes seed-fade { to { opacity: 0; scale: 0.4; } }
+/* 26 · The reference drops in as tiles. */
+.ref-tiles { display: inline-flex; gap: 0.16rem; vertical-align: middle; }
+.ref-tile { display: inline-block; min-width: 1.3em; height: 1.65em; line-height: 1.65em; padding: 0 0.12em; text-align: center; border-radius: 0.3em;
+  background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.18); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.3); font-weight: 800; font-variant-numeric: tabular-nums; }
+/* 27 · The day strip can be dragged and thrown with a mouse (booking-picker.tsx); the chosen day lifts. */
+@media (hover: hover) and (pointer: fine) { .day-strip { cursor: grab; } }
+.day-strip[data-dragging], .day-strip[data-gliding] { scroll-snap-type: none; }
+.day-strip[data-dragging] { cursor: grabbing; user-select: none; }
+.day-card[aria-pressed="true"] { translate: 0 -5px; }
+/* 28 · The picked time flies to the ticket (position set by script through --fx/--fy). */
+.time-flyer { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; padding: 0.35rem 0.85rem; border-radius: 999px; font-weight: 700;
+  background: var(--color-sun); color: var(--color-amber-ink); translate: var(--fx, 0) var(--fy, 0); box-shadow: 0 10px 30px -10px rgb(240 182 74 / 0.9); }
+/* 30 · The progress plants lean as you scroll (rotate set by script). */
+.progress-plant { transform-origin: 50% 95%; }
+@media (prefers-reduced-motion: no-preference) {
+  /* 22 · A field with a problem shakes and settles (a loose spring). */
+  .wobble { animation: wobble 0.8s ease-out; animation: wobble 0.8s linear(0, 0.14, 0.42, 0.77, 1.114, 1.391, 1.557, 1.598, 1.522, 1.36, 1.153, 0.946, 0.777, 0.673, 0.643, 0.683, 0.777, 0.899, 1.023, 1.126, 1.192, 1.213, 1.192, 1.138, 1.066, 0.991, 0.929, 0.888, 0.873, 0.884, 0.915, 0.957, 1.002, 1.04, 1.066, 1.075, 1.07, 1.052, 1.027, 1.001, 0.978, 0.962, 0.955, 0.958, 0.968, 0.982, 0.998, 1.012, 1); }
+  /* 24 · The picked time pops; its neighbours are nudged aside and spring back. */
+  .time-chip.chip-pop { animation: chip-pop 0.6s ease-out; animation: chip-pop 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
+  .time-chip.nudge-left { animation: nudge-left 0.6s ease-out; animation: nudge-left 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
+  .time-chip.nudge-right { animation: nudge-right 0.6s ease-out; animation: nudge-right 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
+  .ticket.ticket-land { animation: ticket-land 0.6s ease-out; animation: ticket-land 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
+  /* 25 · Buttons that send squash when pressed and stretch back past their shape on release. */
+  .squash { transition: scale 0.45s ease-out; transition: scale 0.5s linear(0, 0.052, 0.16, 0.306, 0.473, 0.647, 0.813, 0.963, 1.088, 1.185, 1.251, 1.289, 1.3, 1.289, 1.259, 1.218, 1.168, 1.117, 1.066, 1.02, 0.981, 0.95, 0.928, 0.915, 0.91, 0.912, 0.92, 0.932, 0.946, 0.962, 1); }
+  .squash:active:not(:disabled) { scale: 1.06 0.9; transition: scale 0.07s ease-out; }
+  .ref-tile { animation: tile-drop 0.8s ease-in backwards; animation: tile-drop 0.8s linear(0, 0.001, 0.006, 0.013, 0.022, 0.035, 0.051, 0.069, 0.09, 0.114, 0.14, 0.17, 0.202, 0.237, 0.275, 0.316, 0.359, 0.406, 0.455, 0.507, 0.562, 0.619, 0.679, 0.743, 0.809, 0.877, 0.949, 0.991, 0.963, 0.938, 0.916, 0.897, 0.88, 0.867, 0.856, 0.848, 0.843, 0.84, 0.841, 0.844, 0.85, 0.859, 0.87, 0.885, 0.902, 0.922, 0.945, 0.97, 0.999, 0.99, 0.982, 0.977, 0.975, 0.975, 0.978, 0.985, 0.993, 0.998, 0.996, 0.997, 1) backwards; }
+  .ref-tile:nth-child(2) { animation-delay: 0.06s; }
+  .ref-tile:nth-child(3) { animation-delay: 0.12s; }
+  .ref-tile:nth-child(4) { animation-delay: 0.18s; }
+  .ref-tile:nth-child(5) { animation-delay: 0.24s; }
+  .ref-tile:nth-child(6) { animation-delay: 0.30s; }
+  .ref-tile:nth-child(7) { animation-delay: 0.36s; }
+  .ref-tile:nth-child(8) { animation-delay: 0.42s; }
+  .ref-tile:nth-child(9) { animation-delay: 0.48s; }
+  .ref-tile:nth-child(10) { animation-delay: 0.54s; }
+  .ref-tile:nth-child(11) { animation-delay: 0.60s; }
+  .ref-tile:nth-child(12) { animation-delay: 0.66s; }
+  .day-card { transition: translate 0.5s ease-out; transition: translate 0.5s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-film); }
+}
+@keyframes wobble { from { translate: 7px 0; } to { translate: 0 0; } }
+@keyframes chip-pop { from { scale: 0.82; } to { scale: 1; } }
+@keyframes nudge-left { from { translate: -6px 0; } to { translate: 0 0; } }
+@keyframes nudge-right { from { translate: 6px 0; } to { translate: 0 0; } }
+@keyframes ticket-land { from { scale: 0.96; } to { scale: 1; } }
+@keyframes tile-drop { from { translate: 0 -2.2em; opacity: 0.25; } to { translate: 0 0; opacity: 1; } }
 /* Callouts sit over bright daylight too, so they carry their own shadow. */
 .callout { text-shadow: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 14px rgb(0 0 0 / 0.45); }
