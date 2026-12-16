@@ -4,7 +4,7 @@ import Link from "next/link";
 export function SproutMark({ className = "size-9" }: { className?: string }) {
   return (
     <span aria-hidden="true" className={`inline-flex shrink-0 items-center justify-center rounded-[11px] border border-white/20 bg-white/[0.04] ${className}`}>
-      <svg viewBox="0 0 24 24" fill="none" className="size-[22px]">
+      <svg viewBox="0 0 24 24" fill="none" className="sprout-lean size-[22px]">
         <path d="M12 21V12" stroke="#c9e6d3" strokeWidth="2" strokeLinecap="round" />
         <path d="M12 13.5C12 8.8 8.6 6.2 3.8 6.2c0 4.6 3 7.5 8.2 7.3z" fill="#7fcf96" />
         <path d="M12 11.5c0-4.2 2.9-6.9 8.2-6.9 0 4.6-3.2 7.2-8.2 6.9z" fill="#f0b64a" />

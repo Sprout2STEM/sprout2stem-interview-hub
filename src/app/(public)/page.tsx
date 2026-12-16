@@ -6,6 +6,7 @@ import { skyFor } from "@/lib/sky/weather";
 import { Parallax } from "@/components/cinema/parallax";
 import { Rail, type RailStep } from "@/components/cinema/rail";
 import { Magnetic, Tilt } from "@/components/cinema/springs";
+import { PacketGrid } from "@/components/cinema/packets";
 import { Ink } from "@/components/ink";
 import { SeasonDecor } from "@/components/season-decor";
 import { season } from "@/lib/season";
@@ -121,7 +122,7 @@ export default async function LandingPage() {
                   <h2 id="timeline-title" className="mt-3 text-[2.4rem] sm:text-[3.3rem]">Four chapters, seed to bloom</h2>
                 </div>
                 <div className="flex items-end gap-6">
-                  <p aria-hidden="true" className="rail-hint text-[0.78rem] tracking-[0.12em] text-ink-3 uppercase">Scroll to travel the rail →</p>
+                  <p aria-hidden="true" className="rail-hint text-[0.78rem] tracking-[0.12em] text-ink-3 uppercase">Scroll or drag to travel the rail →</p>
                   <div className="relative hidden h-24 w-44 sm:block"><SeasonDecor season={season(new Date(now), tz)} /></div>
                 </div>
               </div>
@@ -154,7 +155,7 @@ export default async function LandingPage() {
             <p className="chapter-label">The teams</p>
             <h2 id="departments-title" className="mt-3 text-[2.2rem] sm:text-[2.9rem]"><Ink>Departments recruiting this round</Ink></h2>
             <p className="mt-3 max-w-[60ch] text-ink-2">You&apos;ll choose one in the form, and answer a few questions from that department.</p>
-            <ul className="mt-10 grid gap-5 sm:grid-cols-2">
+            <PacketGrid className="packets mt-10 grid gap-5 sm:grid-cols-2">
               {cycleTracks.map((t, i) => (
                 <li key={t.id} className="h-full">
                   <Tilt className="card flex h-full gap-4 rounded-[var(--radius-panel)] p-6">
@@ -166,7 +167,7 @@ export default async function LandingPage() {
                   </Tilt>
                 </li>
               ))}
-            </ul>
+            </PacketGrid>
           </section>
         )}
 

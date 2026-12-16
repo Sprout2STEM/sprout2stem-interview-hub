@@ -18,7 +18,10 @@ const life = (page: Page) => page.locator("canvas.hero-life");
 const num = (page: Page, key: string) => life(page).evaluate((c: HTMLCanvasElement, k) => Number(c.dataset[k] ?? 0), key);
 const SLOW = { timeout: 25_000 };
 
-test("rain lands on the clover and splashes", async ({ browser, baseURL }) => {
+const slowWebkit = (browserName: string) => browserName === "webkit" && process.platform === "win32";
+
+test("rain lands on the clover and splashes", async ({ browser, baseURL, browserName }) => {
+  test.skip(slowWebkit(browserName), "WebKit's Windows test build draws about one frame a second, too few for this motion (covered on Chromium; real Safari draws normally)");
   const page = await at(browser, baseURL);
   await expect(life(page)).toHaveClass(/weather-fx/);
   await expect.poll(() => num(page, "map"), SLOW).toBe(1);
@@ -26,21 +29,24 @@ test("rain lands on the clover and splashes", async ({ browser, baseURL }) => {
   await page.context().close();
 });
 
-test("snow settles on the leaves and ground", async ({ browser, baseURL }) => {
+test("snow settles on the leaves and ground", async ({ browser, baseURL, browserName }) => {
+  test.skip(slowWebkit(browserName), "WebKit's Windows test build draws about one frame a second, too few for this motion (covered on Chromium; real Safari draws normally)");
   const page = await at(browser, baseURL, { name: "Oslo", lat: 59.91, lon: 10.75 });
   await expect.poll(() => num(page, "flakes"), SLOW).toBeGreaterThan(10);
   await expect.poll(() => num(page, "settled"), SLOW).toBeGreaterThan(5);
   await page.context().close();
 });
 
-test("fireflies come out on a clear night", async ({ browser, baseURL }) => {
+test("fireflies come out on a clear night", async ({ browser, baseURL, browserName }) => {
+  test.skip(slowWebkit(browserName), "WebKit's Windows test build draws about one frame a second, too few for this motion (covered on Chromium; real Safari draws normally)");
   const page = await at(browser, baseURL, { name: "Nightford", lat: 14, lon: -36 });
   await expect(life(page)).not.toHaveClass(/weather-fx/);
   await expect.poll(() => num(page, "fireflies"), SLOW).toBeGreaterThanOrEqual(8);
   await page.context().close();
 });
 
-test("on a sunny day the open flower puffs pollen and a bee visits, then leaves when it closes", async ({ browser, baseURL }) => {
+test("on a sunny day the open flower puffs pollen and a bee visits, then leaves when it closes", async ({ browser, baseURL, browserName }) => {
+  test.skip(slowWebkit(browserName), "WebKit's Windows test build draws about one frame a second, too few for this motion (covered on Chromium; real Safari draws normally)");
   const page = await at(browser, baseURL, { name: "Noonburg", lat: 12, lon: -33 });
   const flower = page.locator("[data-flower]");
   await flower.hover();
@@ -52,19 +58,22 @@ test("on a sunny day the open flower puffs pollen and a bee visits, then leaves 
   await page.context().close();
 });
 
-test("dew forms on the leaves at dawn", async ({ browser, baseURL }) => {
+test("dew forms on the leaves at dawn", async ({ browser, baseURL, browserName }) => {
+  test.skip(slowWebkit(browserName), "WebKit's Windows test build draws about one frame a second, too few for this motion (covered on Chromium; real Safari draws normally)");
   const page = await at(browser, baseURL, { name: "Dawnton", lat: 10, lon: -30 });
   await expect.poll(() => num(page, "dew"), SLOW).toBeGreaterThan(0);
   await page.context().close();
 });
 
-test("a storm flashes and the thunder shakes the picture", async ({ browser, baseURL }) => {
+test("a storm flashes and the thunder shakes the picture", async ({ browser, baseURL, browserName }) => {
+  test.skip(slowWebkit(browserName), "WebKit's Windows test build draws about one frame a second, too few for this motion (covered on Chromium; real Safari draws normally)");
   const page = await at(browser, baseURL, { name: "Stormhaven", lat: 16, lon: -39 });
   await expect.poll(() => num(page, "shakes"), { timeout: 40_000 }).toBeGreaterThanOrEqual(1);
   await page.context().close();
 });
 
-test("a new time of day sends the sun or moon across the sky", async ({ browser, baseURL }) => {
+test("a new time of day sends the sun or moon across the sky", async ({ browser, baseURL, browserName }) => {
+  test.skip(slowWebkit(browserName), "WebKit's Windows test build draws about one frame a second, too few for this motion (covered on Chromium; real Safari draws normally)");
   const page = await at(browser, baseURL, { name: "Noonburg", lat: 12, lon: -33 });
   await page.getByRole("button", { name: /^Weather and time for/ }).click();
   await page.getByLabel("Search for a place").fill("Nigh");

@@ -8,6 +8,7 @@ import { dewSplash, makeBee, makeFireflies, puff, spawnDew, stepBee, stepDew, st
 import { arcAlpha, arcPoint, HORIZON, startArc, stepArc, type Arc } from "@/lib/physics/sky-arc";
 import { settled as springSettled, stepSpringWith, type SpringState } from "@/lib/spring";
 import { useReducedMotion } from "./weather";
+import { getTilt, subscribeTilt } from "@/lib/tilt";
 
 /**
  * The life in the hero, on one canvas over the clover (inside the picture's 16:9 stage, so it lines
@@ -185,7 +186,8 @@ export function HeroLife({ effect, phase, bloom, depthRef, labelsRef }: {
       const sy = window.scrollY;
       scrollV += ((sy - lastScroll) / Math.max(dt, 0.001) - scrollV) * 0.25;
       lastScroll = sy;
-      const target = Math.max(-600, Math.min(600, -scrollV * 0.6));
+      // …and tilting the phone tips the rain.
+      const target = Math.max(-600, Math.min(600, -scrollV * 0.6 + getTilt().x * 320));
       wind += (target - wind) * (1 - Math.exp(-dt / 0.4));
       pointerSpeed *= Math.exp(-dt / 0.15);
       pointerVx *= Math.exp(-dt / 0.2);
@@ -398,6 +400,7 @@ export function HeroLife({ effect, phase, bloom, depthRef, labelsRef }: {
     labels.forEach((el) => wobble.push({ el, s: { x: 0, v: 0 }, inside: false, r: null }));
 
     size();
+    const offTilt = subscribeTilt(() => wakeUp());
     const ro = new ResizeObserver(() => { size(); wakeUp(); });
     ro.observe(canvas);
     const io = new IntersectionObserver(([entry]) => { onScreen = !!entry?.isIntersecting; if (onScreen) wakeUp(); });
@@ -413,6 +416,7 @@ export function HeroLife({ effect, phase, bloom, depthRef, labelsRef }: {
     return () => {
       cancelAnimationFrame(raf);
       wake.current = () => {};
+      offTilt();
       ro.disconnect();
       io.disconnect();
       window.removeEventListener("pointermove", onMove);

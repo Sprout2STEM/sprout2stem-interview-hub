@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type ReactNode } from "react";
 import { settled, stepSpring, type SpringState } from "@/lib/spring";
+import { autoTilt, subscribeTilt } from "@/lib/tilt";
 
 /**
  * The camera for a shot: sets --px and --py (the pointer, -1 to 1, smoothed on a spring) and --sy
@@ -53,11 +54,20 @@ export function Parallax({ children, className }: { children: ReactNode; classNa
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     if (fine) window.addEventListener("pointermove", onPointer, { passive: true });
+    // On phones, tilting moves the layers instead (src/lib/tilt.ts).
+    const offTilt = subscribeTilt((t) => {
+      if (reduce.matches) return;
+      target = { x: t.x, y: t.y };
+      wake();
+    });
+    const stopAuto = autoTilt();
     return () => {
       cancelAnimationFrame(frame);
       cancelAnimationFrame(scrollFrame);
       window.removeEventListener("scroll", onScroll);
       window.removeEventListener("pointermove", onPointer);
+      offTilt();
+      stopAuto();
     };
   }, []);
   return <div ref={ref} className={className}>{children}</div>;

@@ -3,6 +3,7 @@ import { Cormorant_Garamond, Manrope } from "next/font/google";
 import "./globals.css";
 import { DemoBanner } from "@/components/demo-banner";
 import { Scene } from "@/components/scene";
+import { SiteLife } from "@/components/fx/site-life";
 
 // The cinema skill's type rule: titles in a light serif, bold sans beneath, interface text in a
 // clean medium-weight sans. Cormorant Garamond for titles; Manrope for everything else.
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           Skip to main content
         </a>
         <Scene />
+        <SiteLife />
         <DemoBanner />
         {children}
       </body>

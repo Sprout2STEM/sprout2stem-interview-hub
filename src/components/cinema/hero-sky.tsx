@@ -6,6 +6,7 @@ import { BloomFrames, useBloom } from "./clover-bloom";
 import { SkyFog, useReducedMotion } from "@/components/fx/weather";
 import { HeroLife } from "@/components/fx/hero-life";
 import { RollingTime } from "./rolling-time";
+import { TiltButton } from "./tilt-button";
 import { PLACE_COOKIE, placeLabel, type Place } from "@/lib/sky/label";
 import type { SkyState } from "@/lib/sky/weather";
 
@@ -141,7 +142,7 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
   const weather = [sky.words, sky.temp].filter(Boolean).join(" · ");
 
   return (
-    <div className="hero-plant hero-frame relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(34rem,calc(100svh-4rem),56.25vw)]">
+    <div data-hero-weather={sky.effect} className="hero-plant hero-frame relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(34rem,calc(100svh-4rem),56.25vw)]">
       <div ref={depthRef} className="depth-mid absolute -inset-[2%]">
         {/* The 16:9 render: covering the frame on narrower screens (anchored right of centre, on the clover), centred on wide ones
             (the hero is never taller than the screen). Its edges dissolve into the page, and a light grade keeps every sky in the site's colours. */}
@@ -183,6 +184,8 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
           <div data-flower data-bloom={bloomLevel} className="bloom-hit pointer-events-auto absolute" {...bloomHit} />
         </div>
       </div>
+
+      <TiltButton />
 
       {/* The place's clock and weather; it opens the place search. On phones at the frame's top left, on wide screens at the picture's top right. */}
       <div className="sky-stage pointer-events-none z-20 max-lg:contents">
