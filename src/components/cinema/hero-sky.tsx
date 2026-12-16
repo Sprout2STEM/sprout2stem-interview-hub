@@ -3,7 +3,9 @@
 import { useEffect, useEffectEvent, useRef, useState, useSyncExternalStore, type AnimationEvent } from "react";
 import { Art, ART_WIDTHS } from "./art";
 import { BloomFrames, useBloom } from "./clover-bloom";
-import { WeatherFx, useReducedMotion } from "@/components/fx/weather";
+import { SkyFog, useReducedMotion } from "@/components/fx/weather";
+import { HeroLife } from "@/components/fx/hero-life";
+import { RollingTime } from "./rolling-time";
 import { PLACE_COOKIE, placeLabel, type Place } from "@/lib/sky/label";
 import type { SkyState } from "@/lib/sky/weather";
 
@@ -11,7 +13,8 @@ import type { SkyState } from "@/lib/sky/weather";
  * Frame 1, the hero: a Blender render of a clover patch (art/blender/clover.py) under the sky of a
  * place, with leader-line callouts for the round's four chapters. The place is where the visitor
  * is (or one they chose); the render follows its time of day and weather, rain or snow falls over
- * it, and a chip shows the place's live clock, date and weather. The chip opens a place search.
+ * it, and a chip shows the place's live clock (its digits roll), date and weather; it opens a place search.
+ * The weather, fireflies, the bee and the rest of the hero's motion are drawn by fx/hero-life.tsx.
  * The server picks the first scene (page.tsx); this checks again every 15 minutes and fades
  * between scenes.
  */
@@ -46,6 +49,8 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
   const { level: bloomLevel, hit: bloomHit } = useBloom(reduce);
   const now = useSecond();
   const chipArea = useRef<HTMLDivElement>(null);
+  const depthRef = useRef<HTMLDivElement>(null);
+  const labelsRef = useRef<HTMLDivElement>(null);
   const placeRef = useRef(initial.place);
 
   const show = (next: SkyState) => {
@@ -137,7 +142,7 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
 
   return (
     <div className="hero-plant hero-frame relative aspect-[4/3] w-full sm:aspect-[16/10] lg:aspect-auto lg:h-[clamp(34rem,calc(100svh-4rem),56.25vw)]">
-      <div className="depth-mid absolute -inset-[2%]">
+      <div ref={depthRef} className="depth-mid absolute -inset-[2%]">
         {/* The 16:9 render: covering the frame on narrower screens (anchored right of centre, on the clover), centred on wide ones
             (the hero is never taller than the screen). Its edges dissolve into the page, and a light grade keeps every sky in the site's colours. */}
         <div className="sky-stage sky-blend">
@@ -148,13 +153,14 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
               <BloomFrames scene={name} level={bloomLevel} />
             </div>
           ))}
-          <WeatherFx effect={sky.effect} />
+          {sky.effect === "fog" && <SkyFog />}
+          <HeroLife effect={sky.effect} phase={sky.phase} bloom={bloomLevel} depthRef={depthRef} labelsRef={labelsRef} />
           <div aria-hidden="true" className="sky-tint absolute inset-0" />
           <div aria-hidden="true" className="sky-lamp absolute inset-0" />
           <div className="hero-fade absolute inset-0" />
         </div>
         {/* The callouts and the flower's hover area, on the same box but not faded. */}
-        <div className="sky-stage pointer-events-none">
+        <div ref={labelsRef} className="sky-stage pointer-events-none">
           {/* Leader lines in the picture's own coordinates (1600 × 900 = 16:9), at the points Blender reported. */}
           <svg viewBox="0 0 1600 900" preserveAspectRatio="none" aria-hidden="true" focusable="false" className="absolute inset-0 hidden h-full w-full overflow-visible lg:block">
             <path className="callout-line c1" pathLength={1} d="M1122 846 L1180 878 L1520 878" />
@@ -189,7 +195,8 @@ export function HeroSky({ initial, chosen, roots, stem, leaves, bloom }: {
             <span className="text-[0.72rem] text-ink-3">Change<span className="sr-only"> place. </span></span>
           </span>
           <span className="mt-1 flex items-baseline gap-2">
-            <span data-clock className="font-serif text-[1.35rem] leading-none tabular-nums sm:text-[1.6rem]">{time}</span>
+            <span data-clock className="sr-only">{time}</span>
+            <span className="font-serif text-[1.35rem] leading-none tabular-nums sm:text-[1.6rem]">{time && <RollingTime text={time} />}</span>
             <span className="text-[0.78rem] text-ink-2">{date}</span>
           </span>
           {weather && <span className="mt-1.5 block text-[0.84rem] text-ink-2">{weather}</span>}

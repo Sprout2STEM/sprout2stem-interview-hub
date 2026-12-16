@@ -251,7 +251,7 @@
   .callout:nth-child(3) { animation-delay: 2.56s; }
   .callout:nth-child(4) { animation-delay: 2.74s; }
 }
-.callout { transform: translateY(-100%); }
+.callout { transform: translateY(-100%) rotate(var(--wob, 0deg)); transform-origin: 100% 100%; }
 
 /* ------------------------------ The rail (frame 2) ------------------------------
    A plain list by default (phones, reduced motion, no script). On wide screens with motion,
@@ -631,5 +631,16 @@ li:hover .specimen { transform: rotate(-9deg); }
 .sky-result:hover, .sky-result:focus-visible { background: rgb(255 255 255 / 0.08); }
 .sky-mine { display: block; width: 100%; padding: 0.55rem 0.8rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.2); color: var(--color-ink); font-size: 0.9rem; font-weight: 600; cursor: pointer; }
 .sky-mine:hover { background: rgb(255 255 255 / 0.08); }
+/* The hero's life (fx/hero-life.tsx): the thunder shakes the picture's layer; labels rock on springs. */
+.hero-frame > .depth-mid { translate: var(--shake-x, 0px) var(--shake-y, 0px); }
+.hero-life { pointer-events: none; }
+/* The clock's digits roll like an odometer (cinema/rolling-time.tsx). */
+.roll-time { display: inline-flex; line-height: 1; }
+.roll, .roll-fixed { display: inline-block; height: 1em; line-height: 1em; }
+.roll { overflow: hidden; }
+.roll-col { display: block; transform: translateY(calc(var(--d, 0) * -1em)); transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.roll-col > i { display: block; height: 1em; font-style: normal; }
+.roll-snap { transition: none; }
+@media (prefers-reduced-motion: reduce) { .roll-col { transition: none; } }
 /* Callouts sit over bright daylight too, so they carry their own shadow. */
 .callout { text-shadow: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 14px rgb(0 0 0 / 0.45); }

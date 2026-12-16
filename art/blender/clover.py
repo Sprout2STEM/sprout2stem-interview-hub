@@ -30,6 +30,7 @@ SKY = arg("--sky", "clear")
 FRAME = arg("--frame", "hero")
 OPEN = arg("--open", 1.0)  # the flower head: 1 in full bloom, 0 a closed bud (the hero opens it on hover)
 CROP = arg("--crop", "")    # "flower": render only the flower head's patch of the hero frame
+MAP = arg("--map", "")      # a file: instead of rendering, write the hero's surface map there (see the end)
 PX = 0.0  # where the four-leaf clover stands
 random.seed(11)
 
@@ -258,7 +259,7 @@ def flower(name, at, radius=0.075, t=1.0):
         r = math.sqrt(max(0.0, 1 - z * z)); a = i * 2.39996
         d = Vector((r * math.cos(a), r * math.sin(a), z)).normalized()
         bpy.ops.mesh.primitive_uv_sphere_add(segments=8, ring_count=6, radius=0.012, location=at + d * radius * 0.75)
-        f = bpy.context.object
+        f = bpy.context.object; f.name = name + "_floret"
         f.scale = (0.55, 0.55, 1.4 + 1.0 * e)
         shut = Vector((d.x * 0.25, d.y * 0.25, 1.0)).normalized()  # in the bud every floret points up
         f.rotation_euler = shut.lerp(d, e).normalized().to_track_quat("Z", "Y").to_euler()
@@ -323,7 +324,7 @@ if TIME == "dusk":
 
 # Haze: morning mist at dawn, damp air under cloud, a trace otherwise.
 bpy.ops.mesh.primitive_cube_add(size=1, location=(PX, 36, 3.0))
-haze = bpy.context.object; haze.scale = (90, 80, 6.2)
+haze = bpy.context.object; haze.name = "haze"; haze.scale = (90, 80, 6.2)
 hm = bpy.data.materials.new("haze"); hm.use_nodes = True; hn = hm.node_tree; hn.nodes.remove(hn.nodes["Principled BSDF"])
 vol = hn.nodes.new("ShaderNodeVolumePrincipled")
 vol.inputs["Density"].default_value = 0.02 if OVERCAST else (0.016 if TIME == "dawn" else 0.008)
@@ -336,7 +337,7 @@ for i in range(specks):
     x = PX + (random.uniform(-0.4, 3.0) if random.random() < 0.8 else random.uniform(-2.6, -0.4))
     y = random.uniform(1.5, 6); z = random.uniform(0.3, 2.4)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.012, 0.03), location=(x, y, z))
-    sp = bpy.context.object
+    sp = bpy.context.object; sp.name = f"speck{i}"
     em = bpy.data.materials.new(f"speck{i}"); em.use_nodes = True; e = em.node_tree.nodes["Principled BSDF"]
     glow = (0.85, 1.0, 0.45) if TIME in ("night", "dusk") else (1.0, 0.68, 0.3)
     e.inputs["Emission Color"].default_value = (*glow, 1)
@@ -376,6 +377,59 @@ if CROP == "flower" and STAGE == 3 and FRAME == "hero":
     scene.render.border_min_x, scene.render.border_max_x = x0 / W, x1 / W
     scene.render.border_min_y, scene.render.border_max_y = y0 / H, y1 / H
     print("CROP " + json.dumps({"x": x0, "y": H - y1, "w": x1 - x0, "h": y1 - y0, "W": W, "H": H}))
-scene.render.filepath = OUT
-bpy.ops.render.render(write_still=True)
-print("RENDERED " + OUT)
+if MAP and FRAME == "hero":
+    # The hero's surface map, for the live weather on the website (rain that lands on the leaves, snow that
+    # settles, dew that slides): one ray per cell of a 640 x 360 grid through the camera's frame. Each cell:
+    #   R  depth along the ray as inverse depth, 0 = the nearest surface, 254 = the farthest; 255 = sky
+    #   G  kind in the top 3 bits (0 sky, 1 ground, 2 leaf, 3 stem, 4 flower), how much the surface faces
+    #      up in the low 5 bits (0-31)
+    #   B  which way it tilts on screen: 128 level, above 128 facing right, below facing left
+    # Written as a binary PPM; scripts/build-art.mjs turns it into public/art/clover-map.png.
+    MW, MH = 640, 360
+    dg = bpy.context.evaluated_depsgraph_get()
+    tr, br, bl, tl = [cam.matrix_world @ v for v in cam.data.view_frame(scene=scene)]
+    right = (cam.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
+    def kind_of(name):
+        if name.startswith(("soil", "far_soil", "snow", "Icosphere")):
+            return 1
+        if name.endswith("_stalk"):
+            return 3
+        if "_floret" in name:
+            return 4
+        return 2
+    cells = []
+    for j in range(MH):
+        for i in range(MW):
+            u, v = (i + 0.5) / MW, (j + 0.5) / MH
+            p = tl + (tr - tl) * u + (bl - tl) * v
+            d = (p - cam.location).normalized()
+            o, hit = cam.location.copy(), None
+            for _ in range(6):
+                ok, loc, nrm, _idx, ob, _m = scene.ray_cast(dg, o, d)
+                if not ok:
+                    break
+                if ob.name.startswith(("speck", "haze")):
+                    o = loc + d * 1e-4
+                    continue
+                if nrm.dot(d) > 0:
+                    nrm = -nrm
+                hit = ((loc - cam.location).length, kind_of(ob.name), max(0.0, nrm.z), nrm.dot(right))
+                break
+            cells.append(hit)
+    dists = [c[0] for c in cells if c]
+    near, far_ = min(dists), max(dists)
+    out = bytearray()
+    for c in cells:
+        if not c:
+            out += bytes((255, 0, 128))
+        else:
+            dist, kind, up, side = c
+            # Inverse depth (like a z-buffer): fine steps near the camera where the clover is, coarse far away.
+            out += bytes((min(254, round((1 / near - 1 / dist) / (1 / near - 1 / far_) * 254)), (kind << 5) | min(31, round(up * 31)), max(0, min(255, round(128 + side * 127)))))
+    with open(MAP, "wb") as fh:
+        fh.write(b"P6 %d %d 255\n" % (MW, MH)); fh.write(bytes(out))
+    print("MAP " + json.dumps({"file": MAP, "near": round(near, 3), "far": round(far_, 3), "w": MW, "h": MH}))
+else:
+    scene.render.filepath = OUT
+    bpy.ops.render.render(write_still=True)
+    print("RENDERED " + OUT)

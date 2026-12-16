@@ -66,7 +66,7 @@ export async function placeForZone(tz: string): Promise<Place | null> {
 export async function skyFor(place: Place, now: Date): Promise<SkyState> {
   const weather = await getWeather(place.lat, place.lon);
   const w = weatherOf(weather ? weather.code : null);
-  const phase = phaseAt(now, place.lat, place.lon);
+  const phase = (fake() ? FAKE_PHASE[place.name] : undefined) ?? phaseAt(now, place.lat, place.lon);
   return { place, scene: sceneName(phase, w.sky), effect: w.effect, words: w.words, temp: weather ? tempLabel(weather.tempC, place.country) : null, phase };
 }
 
@@ -77,12 +77,22 @@ const FAKE_PLACES: Place[] = [
   { name: "Oslo", region: "Oslo", country: "NO", lat: 59.91, lon: 10.75, tz: "Europe/Oslo", detected: false },
   { name: "London", region: "England", country: "GB", lat: 51.51, lon: -0.13, tz: "Europe/London", detected: false },
   { name: "Chicago", region: "Illinois", country: "US", lat: 41.88, lon: -87.63, tz: "America/Chicago", detected: false },
+  // Made-up places with a fixed time of day, so the hero's life can be tested at any hour.
+  { name: "Dawnton", region: "", country: "", lat: 10, lon: -30, tz: "UTC", detected: false },
+  { name: "Noonburg", region: "", country: "", lat: 12, lon: -33, tz: "UTC", detected: false },
+  { name: "Nightford", region: "", country: "", lat: 14, lon: -36, tz: "UTC", detected: false },
+  { name: "Stormhaven", region: "", country: "", lat: 16, lon: -39, tz: "UTC", detected: false },
 ];
+const FAKE_PHASE: Record<string, Phase> = { Dawnton: "dawn", Noonburg: "day", Nightford: "night", Stormhaven: "day" };
 const FAKE_WEATHER: { lat: number; lon: number; tempC: number; code: number }[] = [
   { lat: 35.69, lon: 139.69, tempC: 9, code: 0 },      // Tokyo: clear
   { lat: 47.61, lon: -122.33, tempC: 8, code: 63 },    // Seattle: rain
   { lat: 59.91, lon: 10.75, tempC: -3, code: 73 },     // Oslo: snow
   { lat: 40.38, lon: -74.53, tempC: 6, code: 61 },     // South Brunswick: light rain
+  { lat: 10, lon: -30, tempC: 14, code: 0 },           // Dawnton: clear
+  { lat: 12, lon: -33, tempC: 22, code: 0 },           // Noonburg: clear
+  { lat: 14, lon: -36, tempC: 16, code: 0 },           // Nightford: clear
+  { lat: 16, lon: -39, tempC: 18, code: 95 },          // Stormhaven: thunderstorm
 ];
 function fakeWeather(lat: number, lon: number) {
   const near = FAKE_WEATHER.find((w) => Math.abs(w.lat - lat) < 1 && Math.abs(w.lon - lon) < 1);

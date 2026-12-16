@@ -6,16 +6,21 @@
 export interface SpringState { x: number; v: number }
 
 const STIFFNESS = 170;
-const DAMPING = 2 * 0.62 * Math.sqrt(STIFFNESS);
 const SUBSTEP = 1 / 120;
 
 export function stepSpring(s: SpringState, target: number, dt: number): SpringState {
+  return stepSpringWith(s, target, dt, STIFFNESS, 0.62);
+}
+
+/** The same spring with its own stiffness and damping ratio (below 1 it overshoots; lower wobbles longer). */
+export function stepSpringWith(s: SpringState, target: number, dt: number, stiffness: number, ratio: number): SpringState {
+  const damping = 2 * ratio * Math.sqrt(stiffness);
   let { x, v } = s;
   const total = Math.min(Math.max(dt, 0), 0.5);
   const steps = Math.max(1, Math.ceil(total / SUBSTEP));
   const h = total / steps;
   for (let i = 0; i < steps; i++) {
-    v += (STIFFNESS * (target - x) - DAMPING * v) * h;
+    v += (stiffness * (target - x) - damping * v) * h;
     x += v * h;
   }
   return { x, v };
