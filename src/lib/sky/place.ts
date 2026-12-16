@@ -50,7 +50,7 @@ export function parsePlaceCookie(raw: string | undefined): Place | null {
 }
 
 /** Where the visitor is, from the host's location headers (Vercel's `x-vercel-ip-*`). */
-export function placeFromHeaders(h: Headers): Place | null {
+export function placeFromHeaders(h: { get(name: string): string | null }): Place | null {
   const lat = Number(h.get("x-vercel-ip-latitude"));
   const lon = Number(h.get("x-vercel-ip-longitude"));
   if (!h.get("x-vercel-ip-latitude") || !h.get("x-vercel-ip-longitude") || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;

@@ -34,6 +34,8 @@ const env: NodeJS.ProcessEnv = {
   // production checks, on-screen codes only because the data is synthetic).
   APP_ENV: process.env.E2E_APP_ENV === "production" ? "production" : "development",
   DEMO_SHOW_SIGNIN_CODES: "true",
+  // The hero's weather and place search use made-up data (src/lib/sky/weather.ts): no network.
+  SKY_FAKE: "1",
   APP_BASE_URL: `http://localhost:${PORT}`,
   DEFAULT_CHAPTER_SLUG: "sprout2stem",
   DATABASE_URL_AUTH: url("hub_auth_rt"),

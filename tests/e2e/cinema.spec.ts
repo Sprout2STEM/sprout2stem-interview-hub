@@ -9,13 +9,13 @@ const settle = (page: Page) =>
   page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}))));
 const frameOf = (page: Page) => page.locator("canvas.scene-dust").evaluate((c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.5));
 
-test("the hero shot: the sprout with a callout for each chapter", async ({ page }) => {
+test("the hero shot: the clover with a callout for each chapter", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1, name: "Help younger students grow into scientists, builders and makers." })).toBeVisible();
   const callouts = page.locator(".callout");
   await expect(callouts).toHaveCount(4);
-  for (const [i, word] of ["Roots", "Stem", "Leaves", "Bud"].entries()) {
+  for (const [i, word] of ["Roots", "Stem", "Leaves", "Bloom"].entries()) {
     await expect(callouts.nth(i)).toContainText(word);
     await expect(callouts.nth(i)).toBeVisible();
   }
@@ -26,11 +26,11 @@ test("the hero shot: the sprout with a callout for each chapter", async ({ page 
   const inFrame = await callouts.evaluateAll((els) => els.every((el) => { const r = el.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; }));
   expect(inFrame).toBe(true);
 
-  // The plant is a Blender render, loaded as AVIF or WebP at a size that suits the screen.
-  const photo = page.locator(".hero-shot img");
+  // The clover is a Blender render of the local sky, loaded as AVIF or WebP at a size that suits the screen.
+  const photo = page.locator(".hero-shot .sky-layer img");
   await expect(photo).toHaveCount(1);
   await expect.poll(() => photo.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth)).toBeGreaterThan(1000);
-  expect(await photo.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/\/art\/hero-\d+\.(avif|webp)$/);
+  expect(await photo.evaluate((img: HTMLImageElement) => img.currentSrc)).toMatch(/\/art\/sky-(dawn|day|golden|dusk|night)-(clear|overcast|snow)-\d+\.(avif|webp)$/);
   // The headline never sits on the plant: the copy ends before the first callout begins.
   const copyRight = await page.getByRole("heading", { level: 1 }).evaluate((el) => el.getBoundingClientRect().right);
   const firstCallout = await callouts.evaluateAll((els) => Math.min(...els.map((el) => el.getBoundingClientRect().left)));
@@ -45,7 +45,7 @@ test("scrolling slides along the rail, lighting each chapter in turn", async ({ 
   await expect(cards).toHaveCount(4);
   for (const [i, title] of ["Request an interview", "Pick your time", "Interview", "Hear back"].entries()) {
     await expect(cards.nth(i)).toContainText(title);
-    await expect(cards.nth(i).locator("img")).toHaveAttribute("src", new RegExp(String.raw`/art/stage-${i}-\d+\.webp$`));
+    await expect(cards.nth(i).locator("img")).toHaveAttribute("src", new RegExp(String.raw`/art/clover-${i}-\d+\.webp$`));
   }
   const section = page.locator("[data-rail]");
   await expect(section).toHaveAttribute("data-mode", "slide"); // measured once the page is interactive

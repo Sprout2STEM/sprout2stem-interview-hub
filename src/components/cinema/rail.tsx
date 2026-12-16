@@ -105,7 +105,7 @@ export function Rail({ steps, label, header }: { steps: RailStep[]; label: strin
             {steps.map((step, i) => (
               <li key={step.title} className="rail-card card overflow-hidden rounded-[var(--radius-panel)]">
                 <div className="rail-photo relative">
-                  <Art name={`stage-${Math.min(i, 3)}`} widths={ART_WIDTHS.stage} width={1600} height={1200}
+                  <Art name={`clover-${Math.min(i, 3)}`} widths={ART_WIDTHS.stage} width={1600} height={1200}
                     sizes="(min-width: 64rem) 23rem, (min-width: 40rem) 46vw, 92vw" imgClassName="block aspect-[4/3] h-auto w-full object-cover" />
                   <span aria-hidden="true" className="rail-num absolute bottom-3 left-5 z-[1]">{NUMERALS[i]}</span>
                 </div>

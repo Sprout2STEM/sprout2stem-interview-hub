@@ -1,5 +1,8 @@
+import { cookies, headers } from "next/headers";
 import { requestNow } from "@/lib/time";
-import { HeroShot } from "@/components/cinema/hero-shot";
+import { HeroSky } from "@/components/cinema/hero-sky";
+import { fallbackPlace, parsePlaceCookie, placeFromHeaders, PLACE_COOKIE } from "@/lib/sky/place";
+import { skyFor } from "@/lib/sky/weather";
 import { Parallax } from "@/components/cinema/parallax";
 import { Rail, type RailStep } from "@/components/cinema/rail";
 import { Magnetic, Tilt } from "@/components/cinema/springs";
@@ -48,6 +51,9 @@ export default async function LandingPage() {
   const tz = chapter.timezone;
   const cycleTracks = cycle ? tracks.filter((t) => t.cycle_id === cycle.id) : [];
   const now = requestNow();
+  // The hero's sky: the place the visitor chose, else where they are (approximate), else our town.
+  const chosen = parsePlaceCookie((await cookies()).get(PLACE_COOKIE)?.value);
+  const sky = await skyFor(chosen ?? placeFromHeaders(await headers()) ?? fallbackPlace(), new Date(now));
   const stepState = (start?: Date | null, end?: Date | null): RailStep["state"] => {
     if (end && end.getTime() < now) return "done";
     if (start && start.getTime() <= now) return "current";
@@ -86,11 +92,13 @@ export default async function LandingPage() {
           </div>
           </div>
           <div className="order-2">
-            <HeroShot
+            <HeroSky
+              initial={sky}
+              chosen={!!chosen}
               roots={{ label: "Roots · I", detail: "One form, no account" }}
               stem={{ label: "Stem · III", detail: cycle ? `40 minutes with ${panelWords(cycle.min_interviewers)}` : "A 40-minute interview" }}
               leaves={{ label: "Leaves · II", detail: "Pick your time right after" }}
-              bud={{ label: "Bud · IV", detail: "Hear back by email" }}
+              bloom={{ label: "Bloom · IV", detail: "Hear back by email" }}
             />
           </div>
         </Parallax>

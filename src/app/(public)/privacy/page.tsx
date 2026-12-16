@@ -21,6 +21,15 @@ export default async function PrivacyPage({ searchParams }: { searchParams: Prom
       </nav>
       {notice.status !== "approved" && <div className="mt-6"><Alert tone="warning" title="Draft">This notice is waiting for review by an adult adviser and may change before real applications open.</Alert></div>}
       <div className="mt-8 leading-relaxed text-ink-2"><SimpleMarkdown source={notice.body_md} /></div>
+      <section aria-labelledby="sky-privacy" className="mt-8 border-t border-white/10 pt-6 leading-relaxed text-ink-2">
+        <h2 id="sky-privacy" className="text-[1.2rem] text-ink">The clock and weather on the home page</h2>
+        <p className="mt-2">
+          The home page shows the time and weather for your town. Our host tells our server your approximate location (city level, from your
+          internet connection), and our server asks Open-Meteo for the weather there, using only a rounded location (about 10 km). Nothing about
+          you is sent to Open-Meteo, and nothing is stored. If you choose another place, it&apos;s remembered in a cookie on your device only,
+          until you pick &ldquo;Use my location&rdquo;.
+        </p>
+      </section>
     </article>
   );
 }
