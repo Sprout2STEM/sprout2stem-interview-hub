@@ -253,6 +253,63 @@
 }
 .callout { transform: translateY(-100%) rotate(var(--wob, 0deg)); transform-origin: 100% 100%; }
 
+/* ------------------------------ Watch it grow (after the hero) ------------------------------
+   components/cinema/grow-scene.tsx. By default (reduced motion, no script) the four moments as still
+   pictures with their captions. With motion (data-mode="scroll") the section is several screens tall
+   and its stage stays put while scrolling plays the time-lapse: on wide screens the captions are a
+   chapter list on the left, the lit one large; on narrow ones only the lit caption shows, under the title. */
+.grow { padding-top: 5rem; }
+.grow-stage, .grow-hint { display: none; }
+.grow-moments { display: grid; gap: 1.5rem; margin-top: 2rem; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .grow-moments { grid-template-columns: 1fr 1fr; } }
+.grow-still-box { display: block; }
+.grow-still { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-panel); border: 1px solid var(--color-line); }
+.grow-moment figcaption { margin-top: 0.8rem; }
+.grow-moment figcaption b { display: block; font-family: var(--font-serif); font-size: 1.55rem; font-weight: 600; line-height: 1.15; color: var(--color-ink); }
+.grow-moment figcaption span { display: block; margin-top: 0.2rem; color: var(--color-ink-2); }
+
+[data-grow][data-mode="scroll"] { height: 400svh; padding-top: 0; }
+@media (min-width: 64rem) { [data-grow][data-mode="scroll"] { height: 460svh; } }
+[data-grow][data-mode="scroll"] .grow-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+[data-grow][data-mode="scroll"] .grow-stage { display: block; position: absolute; inset: 0; }
+.grow-canvas, .grow-life, .grow-final, .grow-final picture, .grow-final img, .grow-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
+.grow-life, .grow-shade { pointer-events: none; }
+/* The 8K bloom over the last frame: fetched once the plant is well up (data-load), shown at full bloom (data-on).
+   Placed exactly like the frames on the canvas (cover, the plant's point kept in view). */
+.grow-final { display: none; opacity: 0; transition: opacity 0.9s ease; }
+.grow-final[data-load] { display: block; }
+.grow-final[data-on] { opacity: 1; }
+.grow-final img { display: block; object-fit: cover; object-position: 56% 50%; }
+@media (max-aspect-ratio: 1/1) { .grow-final img { object-position: 50% 50%; } }
+/* The picture melts into the page at top and bottom; a shade keeps the words readable (top on narrow screens, left on wide). */
+.grow-shade {
+  background: linear-gradient(180deg, var(--color-paper) 0%, rgb(7 16 18 / 0) 7%, rgb(7 16 18 / 0) 88%, var(--color-paper) 100%),
+    linear-gradient(180deg, rgb(7 16 18 / 0.78) 0%, rgb(7 16 18 / 0.35) 30%, rgb(7 16 18 / 0) 48%);
+}
+@media (min-width: 64rem) {
+  .grow-shade {
+    background: linear-gradient(180deg, var(--color-paper) 0%, rgb(7 16 18 / 0) 7%, rgb(7 16 18 / 0) 88%, var(--color-paper) 100%),
+      linear-gradient(90deg, rgb(7 16 18 / 0.88) 0%, rgb(7 16 18 / 0.6) 24%, rgb(7 16 18 / 0) 44%);
+  }
+}
+[data-grow][data-mode="scroll"] .grow-words { position: relative; z-index: 2; display: flex; height: 100%; flex-direction: column; padding-top: max(4.5rem, 11svh); padding-bottom: 7svh; }
+[data-grow][data-mode="scroll"] .grow-hint { display: block; margin-top: 0.9rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-ink-3); transition: opacity 0.5s ease; }
+[data-grow][data-mode="scroll"]:not([data-beat="seed"]) .grow-hint { opacity: 0; }
+[data-grow][data-mode="scroll"] .grow-still-box { display: none; }
+[data-grow][data-mode="scroll"] .grow-moments { grid-template-columns: none; gap: 0; margin-top: 1.4rem; }
+[data-grow][data-mode="scroll"] .grow-moment { grid-area: 1 / 1; opacity: 0; translate: 0 10px; transition: opacity 0.45s ease, translate 0.6s var(--ease-pop); }
+[data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] { opacity: 1; translate: none; }
+[data-grow][data-mode="scroll"] .grow-moment figcaption { display: inline-block; margin: 0; max-width: 15rem; }
+[data-grow][data-mode="scroll"] .grow-moment figcaption b { font-size: 2rem; }
+@media (min-width: 64rem) {
+  [data-grow][data-mode="scroll"] .grow-moments { gap: 1.7rem; margin-block: auto; }
+  [data-grow][data-mode="scroll"] .grow-moment { grid-area: auto; opacity: 0.34; translate: none; }
+  [data-grow][data-mode="scroll"] .grow-moment[data-state="past"] { opacity: 0.55; }
+  [data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] { opacity: 1; translate: 8px 0; }
+  [data-grow][data-mode="scroll"] .grow-moment figcaption b { font-size: 1.3rem; transition: font-size 0.5s var(--ease-film), color 0.5s ease; }
+  [data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] figcaption b { font-size: 2.2rem; color: var(--color-sun); }
+}
+
 /* ------------------------------ The rail (frame 2) ------------------------------
    A plain list by default (phones, reduced motion, no script). On wide screens with motion,
    components/cinema/rail.tsx turns it into a stage that stays put while scrolling slides the

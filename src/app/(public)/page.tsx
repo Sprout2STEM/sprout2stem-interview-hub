@@ -1,6 +1,7 @@
 import { cookies, headers } from "next/headers";
 import { requestNow } from "@/lib/time";
 import { HeroSky } from "@/components/cinema/hero-sky";
+import { GrowScene } from "@/components/cinema/grow-scene";
 import { fallbackPlace, parsePlaceCookie, placeFromHeaders, PLACE_COOKIE } from "@/lib/sky/place";
 import { skyFor } from "@/lib/sky/weather";
 import { Parallax } from "@/components/cinema/parallax";
@@ -55,6 +56,13 @@ export default async function LandingPage() {
   // The hero's sky: the place the visitor chose, else where they are (approximate), else our town.
   const chosen = parsePlaceCookie((await cookies()).get(PLACE_COOKIE)?.value);
   const sky = await skyFor(chosen ?? placeFromHeaders(await headers()) ?? fallbackPlace(), new Date(now));
+  // The round's four chapters, named for the parts of the plant (the hero's callouts and "Watch it grow").
+  const chapters = {
+    roots: { label: "Roots · I", detail: "One form, no account" },
+    stem: { label: "Stem · III", detail: cycle ? `40 minutes with ${panelWords(cycle.min_interviewers)}` : "A 40-minute interview" },
+    leaves: { label: "Leaves · II", detail: "Pick your time right after" },
+    bloom: { label: "Bloom · IV", detail: "Hear back by email" },
+  };
   const stepState = (start?: Date | null, end?: Date | null): RailStep["state"] => {
     if (end && end.getTime() < now) return "done";
     if (start && start.getTime() <= now) return "current";
@@ -94,14 +102,7 @@ export default async function LandingPage() {
           </div>
           </div>
           <div className="order-2">
-            <HeroSky
-              initial={sky}
-              chosen={!!chosen}
-              roots={{ label: "Roots · I", detail: "One form, no account" }}
-              stem={{ label: "Stem · III", detail: cycle ? `40 minutes with ${panelWords(cycle.min_interviewers)}` : "A 40-minute interview" }}
-              leaves={{ label: "Leaves · II", detail: "Pick your time right after" }}
-              bloom={{ label: "Bloom · IV", detail: "Hear back by email" }}
-            />
+            <HeroSky initial={sky} chosen={!!chosen} {...chapters} />
           </div>
         </Parallax>
         <div className="relative mx-auto flex max-w-6xl flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-4 text-[0.76rem] tracking-[0.1em] text-ink-3 uppercase sm:px-6">
@@ -109,6 +110,9 @@ export default async function LandingPage() {
           {isOpen && cycle?.closes_at && <span>Requests close {formatDate(cycle.closes_at, tz)}</span>}
         </div>
       </section>
+
+      {/* Watch it grow: scrolling plays the clover growing from a seed, each chapter lighting as its part grows. */}
+      <GrowScene {...chapters} />
 
       {/* Frame 2: the rail. */}
       {cycle && (
