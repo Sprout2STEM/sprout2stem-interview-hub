@@ -267,6 +267,16 @@
 .grow-moment figcaption { margin-top: 0.8rem; }
 .grow-moment figcaption b { display: block; font-family: var(--font-serif); font-size: 1.55rem; font-weight: 600; line-height: 1.15; color: var(--color-ink); }
 .grow-moment figcaption span { display: block; margin-top: 0.2rem; color: var(--color-ink-2); }
+/* The growth pod's holographic readouts: stage numbers, the growth percentage (scroll mode), cyan like the pod's light. */
+.grow { --hud: #7fe9de; }
+.grow-no { display: block; margin-bottom: 0.3rem; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.7rem; font-style: normal; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hud); }
+.grow-readout { display: none; }
+[data-grow][data-mode="scroll"] .grow-readout {
+  display: inline-flex; align-items: baseline; gap: 0.6rem; margin-top: 1.1rem; padding: 0.4rem 0.85rem; border: 1px solid rgb(127 233 222 / 0.35); border-radius: 999px;
+  background: rgb(6 28 30 / 0.55); box-shadow: inset 0 0 18px rgb(80 235 220 / 0.12), 0 0 24px rgb(80 235 220 / 0.08);
+  font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 0.72rem; letter-spacing: 0.18em; text-transform: uppercase; color: var(--hud);
+}
+[data-grow][data-mode="scroll"] .grow-readout b { min-width: 4ch; font-size: 1rem; font-weight: 700; letter-spacing: 0.04em; color: #e8fffb; font-variant-numeric: tabular-nums; text-align: right; }
 
 [data-grow][data-mode="scroll"] { height: 400svh; padding-top: 0; }
 @media (min-width: 64rem) { [data-grow][data-mode="scroll"] { height: 460svh; } }
@@ -279,8 +289,7 @@
 .grow-final { display: none; opacity: 0; transition: opacity 0.9s ease; }
 .grow-final[data-load] { display: block; }
 .grow-final[data-on] { opacity: 1; }
-.grow-final img { display: block; object-fit: cover; object-position: 56% 50%; }
-@media (max-aspect-ratio: 1/1) { .grow-final img { object-position: 50% 50%; } }
+.grow-final img { display: block; object-fit: cover; object-position: 57% 50%; } /* = ANCHOR in src/lib/grow.ts */
 /* The picture melts into the page at top and bottom; a shade keeps the words readable (top on narrow screens, left on wide). */
 .grow-shade {
   background: linear-gradient(180deg, var(--color-paper) 0%, rgb(7 16 18 / 0) 7%, rgb(7 16 18 / 0) 88%, var(--color-paper) 100%),
@@ -307,7 +316,7 @@
   [data-grow][data-mode="scroll"] .grow-moment[data-state="past"] { opacity: 0.55; }
   [data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] { opacity: 1; translate: 8px 0; }
   [data-grow][data-mode="scroll"] .grow-moment figcaption b { font-size: 1.3rem; transition: font-size 0.5s var(--ease-film), color 0.5s ease; }
-  [data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] figcaption b { font-size: 2.2rem; color: var(--color-sun); }
+  [data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] figcaption b { font-size: 2.2rem; color: #e8fffb; text-shadow: 0 0 22px rgb(80 235 220 / 0.55); }
 }
 
 /* ------------------------------ The rail (frame 2) ------------------------------

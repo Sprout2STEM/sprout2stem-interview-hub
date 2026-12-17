@@ -7,7 +7,7 @@ import { drawBee } from "@/components/fx/draw-bee";
 import { ANCHOR, BEATS, GROW_FRAMES, STRIP, beatAt, cover, growthAt, loadOrder, nearestLoaded, type Beat } from "@/lib/grow";
 import { GROW_BEATS } from "@/lib/grow-beats";
 import { makeBee, puff, stepBee, stepPollen, type Bee, type Grain } from "@/lib/physics/garden";
-import { settled, stepSpringWith, type SpringState } from "@/lib/spring";
+import { stepSpringWith, type SpringState } from "@/lib/spring";
 
 /**
  * "Watch it grow", right after the hero: a Blender time-lapse of the clover growing from a seed
@@ -49,6 +49,7 @@ export function GrowScene(props: Record<Beat, Callout>) {
     const wide = window.matchMedia("(min-width: 64rem)");
     const items = new Map(Array.from(list.querySelectorAll<HTMLElement>("[data-beat]")).map((el) => [el.dataset.beat as Beat, el]));
     const finalImg = final.querySelector("img");
+    const readout = sec.querySelector<HTMLElement>("[data-readout]");
 
     let ext: "avif" | "webp" = "avif"; // WebP instead if this browser can't decode the AVIF plate
     let tier: Tier | null = null;
@@ -191,6 +192,34 @@ export function GrowScene(props: Record<Beat, Callout>) {
       sec.dataset.frame = String(blend ? Math.round(f) : base);
     };
 
+    // Motes of light drifting up through the lab (drawn live, so they never jump with the frames).
+    const glow = document.createElement("canvas");
+    glow.width = glow.height = 32;
+    const gctx = glow.getContext("2d");
+    if (gctx) {
+      const grad = gctx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      grad.addColorStop(0, "rgb(255 255 255 / 1)");
+      grad.addColorStop(0.25, "rgb(255 255 255 / 0.55)");
+      grad.addColorStop(1, "rgb(255 255 255 / 0)");
+      gctx.fillStyle = grad;
+      gctx.fillRect(0, 0, 32, 32);
+    }
+    const motes = Array.from({ length: 26 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.012 + Math.random() * 0.02, s: 4 + Math.random() * 8, p: Math.random() * 6.28, amber: i % 5 === 0 }));
+    const drawMotes = (dt: number) => {
+      lctx.save();
+      lctx.globalCompositeOperation = "lighter";
+      for (const m of motes) {
+        m.y -= m.v * dt;
+        if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
+        const x = (m.x + Math.sin(t * 0.4 + m.p) * 0.01) * w;
+        lctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 1.3 + m.p);
+        if (m.amber) lctx.filter = "sepia(1) saturate(4) hue-rotate(-12deg)";
+        lctx.drawImage(glow, x - m.s / 2, m.y * h - m.s / 2, m.s, m.s);
+        lctx.filter = "none";
+      }
+      lctx.restore();
+    };
+
     const paint = (g: number, dt: number) => {
       drawFrames(g);
       const fi = Math.round(g * (GROW_FRAMES - 1));
@@ -214,23 +243,41 @@ export function GrowScene(props: Record<Beat, Callout>) {
       if (crisp && !final.dataset.on) final.dataset.on = "1";
       else if (!crisp && final.dataset.on) delete final.dataset.on;
 
-      // Life over the picture: the leader line to the lit caption (wide screens), pollen and the bee.
+      // The readout: how grown it is, in whole percent.
+      const pct = String(Math.round(g * 100));
+      if (sec.dataset.growth !== pct) {
+        sec.dataset.growth = pct;
+        if (readout) readout.textContent = `${pct}%`;
+      }
+
+      // Life over the picture: drifting motes, the leader line to the lit caption (wide screens), pollen and the bee.
       lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       lctx.clearRect(0, 0, w, h);
+      drawMotes(dt);
       if (box && cap && point) {
         const from = { x: cap.right - box.left + 14, y: cap.top - box.top + cap.height / 2 };
         if (point.x > from.x + 24) {
-          lctx.strokeStyle = "rgb(255 255 255 / 0.78)";
-          lctx.lineWidth = 1.4;
+          lctx.save();
+          lctx.strokeStyle = "rgb(140 245 235 / 0.85)";
+          lctx.shadowColor = "rgb(80 235 220 / 0.9)";
+          lctx.shadowBlur = 8;
+          lctx.lineWidth = 1.3;
           lctx.beginPath();
           lctx.moveTo(from.x, from.y);
           lctx.lineTo(from.x + Math.min(60, (point.x - from.x) * 0.3), from.y);
           lctx.lineTo(point.x, point.y);
           lctx.stroke();
-          lctx.fillStyle = "#fff";
+          lctx.fillStyle = "#e8fffb";
           lctx.beginPath();
-          lctx.arc(point.x, point.y, 4.5, 0, Math.PI * 2);
+          lctx.arc(point.x, point.y, 3.5, 0, Math.PI * 2);
           lctx.fill();
+          // A ring that keeps pulsing out from the point, like a scanner locked on.
+          const k = (t * 0.8) % 1;
+          lctx.globalAlpha = 1 - k;
+          lctx.beginPath();
+          lctx.arc(point.x, point.y, 5 + k * 16, 0, Math.PI * 2);
+          lctx.stroke();
+          lctx.restore();
         }
       }
       // When the flower opens: a puff of pollen, and a bee comes to visit (it leaves after a while, or when
@@ -271,8 +318,8 @@ export function GrowScene(props: Record<Beat, Callout>) {
       s = stepSpringWith(s, goal, dt, 110, 1);
       if (Math.abs(s.x - goal) < 0.0004 && Math.abs(s.v) < 0.002) s = { x: goal, v: 0 };
       paint(Math.min(1, Math.max(0, s.x)), dt);
-      const busy = !settled(s, goal, 0.0004) || pollen.length > 0 || !!bee;
-      frame = busy && onScreen ? requestAnimationFrame(tick) : 0;
+      // On screen it keeps going (the motes drift, the ring pulses); off screen it rests.
+      frame = onScreen ? requestAnimationFrame(tick) : 0;
       if (!frame) last = 0;
     };
     const wake = () => {
@@ -355,14 +402,17 @@ export function GrowScene(props: Record<Beat, Callout>) {
             <p className="chapter-label">From one seed</p>
             <h2 id="grow-title" className="mt-3 text-[2.4rem] sm:text-[3.3rem]">Watch it grow</h2>
             <p aria-hidden="true" className="grow-hint">Scroll to grow ↓</p>
+            {/* The pod's readout (scroll mode): how grown the plant is. */}
+            <p aria-hidden="true" className="grow-readout"><span>Growth</span> <b data-readout>0%</b></p>
           </div>
           <ol ref={listRef} aria-label="Seed to bloom" className="grow-moments">
-            {BEATS.map((b) => (
+            {BEATS.map((b, i) => (
               <li key={b} data-beat={b} className="grow-moment">
                 <figure>
                   {/* The still picture of this moment (reduced motion, no script): a frame of the time-lapse. */}
                   <Art name={`grow-${b}`} widths={[800, 1600]} width={1600} height={900} sizes="(min-width: 40rem) 36rem, 92vw" className="grow-still-box" imgClassName="grow-still" />
                   <figcaption>
+                    <i className="grow-no">Stage 0{i + 1} / 04</i>
                     <b>{props[b].label}</b>
                     <span>{props[b].detail}</span>
                   </figcaption>

@@ -29,6 +29,11 @@ test("scrolling grows the clover from a seed: the frames advance, each chapter l
   await expect.poll(() => scene.evaluate((el) => Number((el as HTMLElement).dataset.loaded ?? 0)), { timeout: 30_000 }).toBeGreaterThan(12);
   await expect(scene).toHaveAttribute("data-beat", "seed");
   await expect.poll(() => frameOf(page)).toBe(0);
+  // The holographic readout: growth 0% at the seed; each chapter is numbered as a stage.
+  const readout = page.locator(".grow-readout");
+  await expect(scene).toHaveAttribute("data-growth", "0");
+  await expect(readout).toContainText("0%");
+  await expect(moments.nth(2)).toContainText("Stage 03 / 04");
   const first = await page.locator(".grow-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.4));
 
   // Scrolling plays the growth: each chapter lights as its part grows, the ones before it passed.
@@ -39,6 +44,8 @@ test("scrolling grows the clover from a seed: the frames advance, each chapter l
     if (i > 0) await expect(moments.nth(i - 1)).toHaveAttribute("data-state", "past");
   }
   await expect.poll(() => frameOf(page), { timeout: 20_000 }).toBe(95);
+  await expect(scene).toHaveAttribute("data-growth", "100");
+  await expect(readout).toContainText("100%");
   expect(await page.locator(".grow-canvas").evaluate((c: HTMLCanvasElement) => c.toDataURL("image/jpeg", 0.4))).not.toBe(first);
   // The bloom is swapped for its 8K render (the size that suits this screen), and the bee comes to visit.
   const final = page.locator(".grow-final");
