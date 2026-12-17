@@ -185,6 +185,21 @@ export function callInvite(r: { title: string; url: string; backupUrl: string | 
   };
 }
 
+/** A Sprout2STEM meeting's link, sent by an admin from Meetings → Email it. */
+export function meetingInvite(r: { title: string; url: string; when: string | null; agenda: string | null }): Rendered {
+  return {
+    subject: `Join "${r.title}", a Sprout2STEM meeting`,
+    text: [
+      `You're invited to a Sprout2STEM meeting: ${r.title}${r.when ? `, ${r.when}` : ""}.`,
+      ...(r.agenda ? ["", r.agenda] : []),
+      "",
+      `Join from a computer or phone with a camera and microphone:\n${r.url}`,
+      "",
+      "Type your name and click \"Ask to join\". Someone from the team will let you in.",
+    ].join("\n") + SIGNATURE,
+  };
+}
+
 // ───────────── Interview booking (2026-12-11) ─────────────
 
 /** To an applicant right after their request, or when the team clicks "Send booking link". */

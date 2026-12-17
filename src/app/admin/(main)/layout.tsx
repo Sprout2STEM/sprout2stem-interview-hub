@@ -20,6 +20,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           <nav aria-label="Admin" className="flex flex-wrap items-center gap-1">
             <NavPill href="/admin" exact also="/admin/requests/">Requests</NavPill>
             <NavPill href="/admin/times">Interview times</NavPill>
+            <NavPill href="/admin/meetings">Meetings</NavPill>
             <NavPill href="/admin/settings">Settings</NavPill>
             <form action={adminSignOutAction}>
               <SubmitButton variant="quiet" pendingLabel="Signing out…">Sign out</SubmitButton>

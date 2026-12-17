@@ -9,6 +9,7 @@ const PROBLEMS = {
   invalid: "This link doesn't work. Ask the person who sent it for a new one.",
   busy: "Too many tries from this device, or the call is full. Wait a few minutes and try again.",
   name: "Enter your name.",
+  locked: "The room is locked. Ask someone in the call to unlock it, then try again.",
   over: "This interview's time is over: joining closes 10 minutes after its end.",
 } as const;
 

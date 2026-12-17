@@ -9,6 +9,7 @@ const PROBLEMS = {
   ended: "This call has ended.",
   invalid: "This link doesn't work. Check that you used the whole link, or ask the team for a new one.",
   busy: "Too many tries from this device. Wait a few minutes and try again.",
+  locked: "The team has locked the room for a moment. Try again in a minute, or reply to the email your link came in.",
   early: "Your interview hasn't started yet. You can join from 10 minutes before the time in your email.",
   over: "This interview's time is over. If you still need to talk with the team, reply to the email your link came in.",
 } as const;

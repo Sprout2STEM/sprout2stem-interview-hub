@@ -69,9 +69,10 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     const cards = await tx<Card[]>`select * from hub.admin_list_scorecards(${hash}, ${id})`;
     const [decision] = await tx<DecisionRow[]>`select * from hub.admin_get_decision(${hash}, ${id})`;
     const [link] = booking?.call_id ? await tx<{ v: number }[]>`select hub.admin_team_link_version(${hash}, ${booking.call_id}) as v` : [];
-    return { r, booking, tz: c!.timezone, rubric, kit, cards, decision, teamLinkVersion: link?.v ?? 0 };
+    const notes = await tx<{ author: string; body: string; updated_at: Date }[]>`select * from hub.admin_call_notes(${hash}, ${id})`;
+    return { r, booking, tz: c!.timezone, rubric, kit, cards, decision, teamLinkVersion: link?.v ?? 0, notes };
   });
-  const { r, booking, tz, rubric, kit, cards, decision, teamLinkVersion } = data;
+  const { r, booking, tz, rubric, kit, cards, decision, teamLinkVersion, notes } = data;
   const joinOver = joinIsOver(booking?.ends_at, requestNow());
   if (!r || !booking || !decision) notFound();
   const name = `${r.first_name} ${r.last_name}`;
@@ -207,6 +208,19 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
           </details>
         )}
       </Panel>
+
+      {notes.length > 0 && (
+        <Panel title="Interview notes" description="Typed in the interview call, by each team member. Only the team sees them.">
+          <ul className="space-y-4" data-call-notes>
+            {notes.map((n) => (
+              <li key={n.author}>
+                <p className="text-sm font-semibold text-ink-2">{n.author} <span className="font-normal text-ink-3">· {formatDateTime(n.updated_at, tz)}</span></p>
+                <p className="mt-1 whitespace-pre-line">{n.body}</p>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      )}
 
       <Panel title="Scorecards" description={criteria.length ? `${submitted.length} of ${decision.needed} submitted, on the ${rubric[0]!.rubric_name}.` : undefined}>
         {criteria.length === 0 ? (
