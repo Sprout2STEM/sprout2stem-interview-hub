@@ -63,7 +63,7 @@ export function GrowScene(props: Record<Beat, Callout>) {
     let frame = 0;
     let last = 0;
     let s: SpringState = { x: 0, v: 0 };
-    let w = 0, h = 0, dpr = 1;
+    let w = 0, h = 0, lw = 0, lh = 0, ox = 0, oy = 0, dpr = 1;
     let t = 0;
     let pollen: Grain[] = [];
     let bee: Bee | null = null;
@@ -133,14 +133,21 @@ export function GrowScene(props: Record<Beat, Callout>) {
     };
 
     const size = () => {
+      // The picture's box (the whole stage, or its top two-thirds on tall phones, globals.css) and the life
+      // layer over the whole stage; both start at the stage's top left, so they share coordinates.
       const r = canvas.getBoundingClientRect();
+      const lr = life.getBoundingClientRect();
       dpr = Math.min(2, window.devicePixelRatio || 1);
       w = r.width;
       h = r.height;
-      for (const c of [canvas, life]) {
-        c.width = Math.max(1, Math.round(w * dpr));
-        c.height = Math.max(1, Math.round(h * dpr));
-      }
+      lw = lr.width;
+      lh = lr.height;
+      ox = r.left - lr.left;
+      oy = r.top - lr.top;
+      canvas.width = Math.max(1, Math.round(w * dpr));
+      canvas.height = Math.max(1, Math.round(h * dpr));
+      life.width = Math.max(1, Math.round(lw * dpr));
+      life.height = Math.max(1, Math.round(lh * dpr));
       // Sharp screens and phones (which crop the frame to the plant and enlarge it) get the full-scale strips.
       const want: Tier = cover(w, h, 16, 9).w * (window.devicePixelRatio || 1) > 1800 ? "h" : "m";
       if (want !== tier) {
@@ -162,7 +169,7 @@ export function GrowScene(props: Record<Beat, Callout>) {
       const at = GROW_BEATS[fi]?.[beat];
       if (!at) return null;
       const r = rect();
-      return { x: r.x + (at[0] / 100) * r.w, y: r.y + (at[1] / 100) * r.h, r };
+      return { x: ox + r.x + (at[0] / 100) * r.w, y: oy + r.y + (at[1] / 100) * r.h, r };
     };
 
     const drawFrames = (g: number) => {
@@ -211,10 +218,10 @@ export function GrowScene(props: Record<Beat, Callout>) {
       for (const m of motes) {
         m.y -= m.v * dt;
         if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
-        const x = (m.x + Math.sin(t * 0.4 + m.p) * 0.01) * w;
+        const x = (m.x + Math.sin(t * 0.4 + m.p) * 0.01) * lw;
         lctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 1.3 + m.p);
         if (m.amber) lctx.filter = "sepia(1) saturate(4) hue-rotate(-12deg)";
-        lctx.drawImage(glow, x - m.s / 2, m.y * h - m.s / 2, m.s, m.s);
+        lctx.drawImage(glow, x - m.s / 2, m.y * lh - m.s / 2, m.s, m.s);
         lctx.filter = "none";
       }
       lctx.restore();
@@ -252,7 +259,7 @@ export function GrowScene(props: Record<Beat, Callout>) {
 
       // Life over the picture: drifting motes, the leader line to the lit caption (wide screens), pollen and the bee.
       lctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      lctx.clearRect(0, 0, w, h);
+      lctx.clearRect(0, 0, lw, lh);
       drawMotes(dt);
       if (box && cap && point) {
         const from = { x: cap.right - box.left + 14, y: cap.top - box.top + cap.height / 2 };
@@ -291,10 +298,10 @@ export function GrowScene(props: Record<Beat, Callout>) {
             pollen = pollen.concat(puff(flower, 40, Math.random));
             lastPuff = t;
           }
-          if (!bee) bee = makeBee(flower, w, h, Math.random);
+          if (!bee) bee = makeBee(flower, lw, lh, Math.random);
         }
         if (pollen.length) pollen = stepPollen(pollen, dt, { wind: 0, rand: Math.random });
-        if (bee) bee = stepBee(bee, dt, { w, h, flower, open, pointer: null, rand: Math.random });
+        if (bee) bee = stepBee(bee, dt, { w: lw, h: lh, flower, open, pointer: null, rand: Math.random });
       }
       wasOpen = open;
       lctx.fillStyle = "#f3d27a";
@@ -402,9 +409,9 @@ export function GrowScene(props: Record<Beat, Callout>) {
             <p className="chapter-label">From one seed</p>
             <h2 id="grow-title" className="mt-3 text-[2.4rem] sm:text-[3.3rem]">Watch it grow</h2>
             <p aria-hidden="true" className="grow-hint">Scroll to grow ↓</p>
-            {/* The pod's readout (scroll mode): how grown the plant is. */}
-            <p aria-hidden="true" className="grow-readout"><span>Growth</span> <b data-readout>0%</b></p>
           </div>
+          {/* The pod's readout (scroll mode): how grown the plant is. */}
+          <p aria-hidden="true" className="grow-readout"><span>Growth</span> <b data-readout>0%</b></p>
           <ol ref={listRef} aria-label="Seed to bloom" className="grow-moments">
             {BEATS.map((b, i) => (
               <li key={b} data-beat={b} className="grow-moment">
