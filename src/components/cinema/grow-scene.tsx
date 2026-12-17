@@ -200,17 +200,23 @@ export function GrowScene(props: Record<Beat, Callout>) {
     };
 
     // Motes of light drifting up through the lab (drawn live, so they never jump with the frames).
-    const glow = document.createElement("canvas");
-    glow.width = glow.height = 32;
-    const gctx = glow.getContext("2d");
-    if (gctx) {
-      const grad = gctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-      grad.addColorStop(0, "rgb(255 255 255 / 1)");
-      grad.addColorStop(0.25, "rgb(255 255 255 / 0.55)");
-      grad.addColorStop(1, "rgb(255 255 255 / 0)");
-      gctx.fillStyle = grad;
-      gctx.fillRect(0, 0, 32, 32);
-    }
+    // Two soft sprites, drawn once: cyan-white and the site's amber.
+    const sprite = (core: string, edge: string) => {
+      const c = document.createElement("canvas");
+      c.width = c.height = 32;
+      const g = c.getContext("2d");
+      if (g) {
+        const grad = g.createRadialGradient(16, 16, 0, 16, 16, 16);
+        grad.addColorStop(0, core);
+        grad.addColorStop(0.25, edge);
+        grad.addColorStop(1, "rgb(0 0 0 / 0)");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 32, 32);
+      }
+      return c;
+    };
+    const glow = sprite("rgb(235 255 252 / 1)", "rgb(140 245 235 / 0.5)");
+    const amberGlow = sprite("rgb(255 236 200 / 1)", "rgb(240 182 74 / 0.5)");
     const motes = Array.from({ length: 26 }, (_, i) => ({ x: Math.random(), y: Math.random(), v: 0.012 + Math.random() * 0.02, s: 4 + Math.random() * 8, p: Math.random() * 6.28, amber: i % 5 === 0 }));
     const drawMotes = (dt: number) => {
       lctx.save();
@@ -220,9 +226,7 @@ export function GrowScene(props: Record<Beat, Callout>) {
         if (m.y < -0.05) { m.y = 1.05; m.x = Math.random(); }
         const x = (m.x + Math.sin(t * 0.4 + m.p) * 0.01) * lw;
         lctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 1.3 + m.p);
-        if (m.amber) lctx.filter = "sepia(1) saturate(4) hue-rotate(-12deg)";
-        lctx.drawImage(glow, x - m.s / 2, m.y * lh - m.s / 2, m.s, m.s);
-        lctx.filter = "none";
+        lctx.drawImage(m.amber ? amberGlow : glow, x - m.s / 2, m.y * lh - m.s / 2, m.s, m.s);
       }
       lctx.restore();
     };

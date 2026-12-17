@@ -165,6 +165,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
       onMuted: () => {
         chosen.current = { ...chosen.current, audio: false };
         setAudio(false);
+        s.setMedia(false, chosen.current.video);
         setNotice("The team muted everyone. Turn your microphone back on when you want to speak.");
       },
     });

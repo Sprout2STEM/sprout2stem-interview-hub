@@ -281,9 +281,10 @@ export class CallSession {
     if (s.kind === "ended") return this.gone("ended");
     if (s.kind === "denied") return this.gone("denied");
     if (s.kind === "mute") {
+      // The page turns its own microphone off (keeping its camera as chosen); without one listening, just the mic.
       if (s.payload.except !== this.o.person && this.media.audio) {
-        this.setMedia(false, this.media.video && !this.media.screen);
-        this.o.onMuted?.();
+        if (this.o.onMuted) this.o.onMuted();
+        else for (const t of this.o.local.getAudioTracks()) t.enabled = false;
       }
       return;
     }
