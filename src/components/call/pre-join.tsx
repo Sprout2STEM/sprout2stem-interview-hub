@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CAMERA } from "./camera";
 import { CallButton, Icon, VideoTile } from "./parts";
 import { SproutMark } from "@/components/brand";
 
@@ -13,13 +14,17 @@ export interface JoinChoice {
 
 /** "Ready to join?": your camera preview, mic and camera on/off, your name, and one button. In the site's look. */
 export function PreJoin({
-  title, name: fixedName, askName, actionLabel, onJoin,
+  title, name: fixedName, askName, actionLabel, onJoin, kicker = "Sprout2STEM interview", details,
 }: {
   title: string;
   name?: string;
   askName?: boolean;
   actionLabel: "Join now" | "Ask to join";
   onJoin: (choice: JoinChoice) => Promise<string | null>;
+  /** The small line above "Ready to join?". */
+  kicker?: string;
+  /** A meeting's time and agenda, under its name. */
+  details?: ReactNode;
 }) {
   const [stream, setStream] = useState<MediaStream | null>(null);
   const [blocked, setBlocked] = useState<string | null>(null);
@@ -34,8 +39,9 @@ export function PreJoin({
     let cancelled = false;
     let got: MediaStream | null = null;
     (async () => {
-      // 640×360 keeps a call of four smooth: each browser sends its picture to everyone else.
-      const tries: MediaStreamConstraints[] = [{ audio: true, video: { width: { ideal: 640 }, height: { ideal: 360 } } }, { audio: true }, { video: true }];
+      // A sharp picture (sent in full to one other person; the browser sends less when more join), clean sound.
+      const voice = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+      const tries: MediaStreamConstraints[] = [{ audio: voice, video: CAMERA }, { audio: voice }, { video: true }];
       for (const constraints of tries) {
         try {
           got = await navigator.mediaDevices.getUserMedia(constraints);
@@ -125,10 +131,11 @@ export function PreJoin({
         <div className="text-center lg:text-left">
           <p className="flex items-center justify-center gap-3 lg:justify-start">
             <SproutMark className="size-9" />
-            <span className="chapter-label text-[0.82rem]">Sprout2STEM interview</span>
+            <span className="chapter-label text-[0.82rem]">{kicker}</span>
           </p>
           <h1 className="mt-5 text-[2.6rem] leading-[1.05] sm:text-[3.2rem]">Ready to join?</h1>
           <p className="mt-2 text-ink-2">{title}</p>
+          {details}
           {askName ? (
             <div className="mx-auto mt-6 max-w-xs text-left lg:mx-0">
               <label htmlFor="call-name" className="block text-sm font-semibold text-ink-2">Your name</label>

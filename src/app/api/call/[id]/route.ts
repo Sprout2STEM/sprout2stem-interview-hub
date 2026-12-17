@@ -27,7 +27,8 @@ const message = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("answer"), to: z.uuid(), payload: description }),
   z.object({ kind: z.literal("candidate"), to: z.uuid(), payload: candidate }),
   // A reaction (lib/call/reactions.ts) rides along with the camera/microphone status, to everyone.
-  z.object({ kind: z.literal("media"), to: z.uuid().nullish(), payload: z.object({ audio: z.boolean(), video: z.boolean(), screen: z.boolean(), reaction: z.enum(["clover", "sprout", "clap", "thumbs", "heart"]).optional() }) }),
+  // …and so does a raised hand.
+  z.object({ kind: z.literal("media"), to: z.uuid().nullish(), payload: z.object({ audio: z.boolean(), video: z.boolean(), screen: z.boolean(), hand: z.boolean().optional(), reaction: z.enum(["clover", "sprout", "clap", "thumbs", "heart"]).optional() }) }),
   // Chat goes to everyone in the call; the database checks the length (1–500 after trimming) and pace.
   z.object({ kind: z.literal("chat"), to: z.null().optional(), payload: z.object({ text: z.string().max(2_000) }) }),
 ]);
@@ -41,27 +42,48 @@ function refusal(e: unknown) {
   throw e;
 }
 
+// A held request ("wait=1") waits here for news, checking every 300 ms, for up to 20 seconds: setup
+// messages and knocks arrive within a moment, with far fewer requests than asking every two seconds.
+const HOLD_MS = 20_000;
+const CHECK_MS = 300;
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
 export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const call = uuid.safeParse((await ctx.params).id);
   const person = uuid.safeParse(req.headers.get("x-call-person"));
   const key = secret.safeParse(req.headers.get("x-call-secret"));
-  const after = z.coerce.number().int().min(0).safeParse(new URL(req.url).searchParams.get("after") ?? "0");
-  if (!call.success || !person.success || !key.success || !after.success) return NextResponse.json({ code: "invalid" }, { status: 400, headers: NO_STORE });
+  const params = new URL(req.url).searchParams;
+  const after = z.coerce.number().int().min(0).safeParse(params.get("after") ?? "0");
+  const wait = params.get("wait") === "1";
+  const seen = z.string().max(64).safeParse(params.get("stamp") ?? "");
+  if (!call.success || !person.success || !key.success || !after.success || !seen.success) return NextResponse.json({ code: "invalid" }, { status: 400, headers: NO_STORE });
   const hash = personSecretHash(key.data);
+  const news = () => withApplicant(null, (tx) =>
+    tx<{ latest: string; stamp: string }[]>`select * from hub.call_news(${call.data}, ${person.data}, ${hash}, ${after.data})`).then((r) => r[0]!);
   try {
+    if (wait) {
+      const until = Date.now() + HOLD_MS;
+      for (;;) {
+        const n = await news();
+        if (Number(n.latest) > after.data || n.stamp !== seen.data || Date.now() >= until || req.signal.aborted) break;
+        await pause(CHECK_MS);
+      }
+    }
     const result = await withApplicant(null, async (tx) => {
-      const [me] = await tx<{ state: string; kind: string; call_status: string; backup_url: string | null; people: unknown }[]>`
+      const [me] = await tx<{ state: string; kind: string; call_status: string; backup_url: string | null; people: unknown; locked: boolean; call_kind: string }[]>`
         select * from hub.call_me(${call.data}, ${person.data}, ${hash})`;
       const signals = await tx<{ id: string; from_person: string | null; kind: string; payload: unknown }[]>`
         select * from hub.call_fetch(${call.data}, ${person.data}, ${hash}, ${after.data})`;
-      return { me: me!, signals };
+      const [n] = await tx<{ stamp: string }[]>`select stamp from hub.call_news(${call.data}, ${person.data}, ${hash}, ${after.data})`;
+      return { me: me!, signals, stamp: n!.stamp };
     });
     return NextResponse.json(
       {
         me: { state: result.me.state, kind: result.me.kind },
-        call: { status: result.me.call_status, backup: result.me.backup_url },
+        call: { status: result.me.call_status, backup: result.me.backup_url, locked: result.me.locked, kind: result.me.call_kind },
         people: result.me.people,
         signals: result.signals.map((s) => ({ ...s, id: Number(s.id) })),
+        stamp: result.stamp,
       },
       { headers: NO_STORE },
     );

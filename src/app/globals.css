@@ -619,6 +619,25 @@ li:hover .specimen { transform: rotate(-9deg); }
 .call-preview .call-tile { box-shadow: 0 30px 80px -40px rgb(240 182 74 / 0.45); }
 .call-tile-name { background: rgb(7 16 18 / 0.78); color: var(--color-ink); }
 .call-tile-muted { background: rgb(59 22 21 / 0.9); color: var(--color-danger); }
+/* 2026-12-17: hands, signal bars, pins, the stage strip, the interview panel. */
+.call-tile-hand { background: var(--color-sun); color: var(--color-amber-ink); box-shadow: 0 0 0 3px rgb(240 182 74 / 0.25); }
+.call-hand-inline { color: var(--color-sun); }
+.call-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 1.75rem; padding: 0.4rem 0.45rem; border-radius: 999px; background: rgb(7 16 18 / 0.7); }
+.call-bars i { display: block; width: 3px; border-radius: 1px; background: rgb(255 255 255 / 0.22); }
+.call-bars i:nth-child(1) { height: 5px; } .call-bars i:nth-child(2) { height: 8px; } .call-bars i:nth-child(3) { height: 11px; }
+.call-bars-3 i { background: var(--color-leaf); }
+.call-bars-2 i:nth-child(-n + 2) { background: var(--color-sun); }
+.call-bars-1 i:nth-child(1) { background: var(--color-danger); }
+.call-tile-pin { background: rgb(7 16 18 / 0.72); color: var(--color-ink); opacity: 0; transition: opacity 0.2s ease; }
+.call-tile:hover .call-tile-pin, .call-tile-pin:focus-visible, .call-tile-pin.is-pinned { opacity: 1; }
+.call-tile-pin.is-pinned { background: var(--color-sun); color: var(--color-amber-ink); }
+@media (hover: none) { .call-tile-pin { opacity: 0.85; } }
+.call-strip { scrollbar-width: thin; }
+.call-question { background: rgb(255 255 255 / 0.04); border: 1px solid rgb(255 255 255 / 0.08); }
+.call-question.is-running { border-color: rgb(240 182 74 / 0.55); background: rgb(240 182 74 / 0.07); }
+.call-over { color: var(--color-sun); font-weight: 700; }
+.call-remove-sure { background: var(--color-danger-tint); color: var(--color-danger); }
+.call-link-box { background: rgb(255 255 255 / 0.05); border: 1px solid rgb(255 255 255 / 0.1); }
 .call-circle-leaf { background: #12301f; color: #a3dcb8; }
 .call-circle-sun { background: #2b2611; color: #f0bf46; }
 .call-circle-sky { background: #102636; color: #8fc8f0; }
