@@ -26,7 +26,7 @@ test("every page gets a strict policy with a fresh nonce", async ({ page }) => {
   const a = first!.headers()["content-security-policy"] ?? "";
   const b = second!.headers()["content-security-policy"] ?? "";
   expect(a).toMatch(/script-src 'self' 'nonce-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
-  expect(a).not.toMatch(/unsafe-inline|unsafe-eval/);
+  expect(a).not.toMatch(/unsafe-inline|(?<!wasm-)unsafe-eval/); // WebAssembly may compile (the calls' blur); eval may not
   expect(a).toContain("frame-ancestors 'none'");
   expect(a.match(/'nonce-([^']+)'/)?.[1]).not.toBe(b.match(/'nonce-([^']+)'/)?.[1]);
 
