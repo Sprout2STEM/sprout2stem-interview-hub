@@ -7,7 +7,6 @@ import { formatDate } from "@/lib/format";
 import { formatReference } from "@/lib/open-requests/reference";
 import { formatSlotShort } from "@/lib/booking/time";
 import { OUTCOME_LABEL, type Outcome } from "@/lib/decisions/emails";
-import { RollingCount, RowDrops } from "@/components/admin-motion";
 
 const OUTCOME_TONE: Record<Outcome, "leaf" | "pollen" | "neutral"> = { accept: "leaf", waitlist: "pollen", decline: "neutral" };
 
@@ -22,7 +21,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     const email = adminEmail();
     if (!(await hasAdminPassword())) {
       return (
-        <div className="card mx-auto max-w-md rounded-[var(--radius-panel)] px-6 py-8 sm:px-8 sm:py-10">
+        <div className="card mx-auto max-w-md px-6 py-8 sm:px-8 sm:py-10">
           <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Set up the admin password</h1>
           <p className="mt-3 text-ink-2">Choose the one password the team uses to read interview requests here.</p>
           <div className="mt-8">
@@ -32,7 +31,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       );
     }
     return (
-      <div className="card mx-auto max-w-md rounded-[var(--radius-panel)] px-6 py-8 sm:px-8 sm:py-10">
+      <div className="card mx-auto max-w-md px-6 py-8 sm:px-8 sm:py-10">
         <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Admin sign-in</h1>
         <p className="mt-3 text-ink-2">Enter the team&apos;s admin password. This browser stays signed in for 30 days.</p>
         <div className="mt-8"><AdminSignInForm /></div>
@@ -56,9 +55,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <h1 className="text-[1.75rem] leading-tight sm:text-[2rem]">Interview requests</h1>
       <p className="mt-1.5 text-ink-2">Every request is also emailed to the team. Reply to the applicant from Gmail.</p>
       <nav aria-label="Filter" className="mt-5 flex gap-5">
-        {/* The counts roll like an odometer from the numbers last seen on this device (admin-motion.tsx). */}
-        {all ? <Link href="/admin">New requests · <RollingCount value={counts.fresh} name="new" /></Link> : <span className="font-semibold" aria-current="page">New requests · <RollingCount value={counts.fresh} name="new" /></span>}
-        {all ? <span className="font-semibold" aria-current="page">All requests · <RollingCount value={counts.total} name="all" /></span> : <Link href="/admin?show=all">All requests · <RollingCount value={counts.total} name="all" /></Link>}
+        {all ? <Link href="/admin">New requests · {counts.fresh}</Link> : <span className="font-semibold" aria-current="page">New requests · {counts.fresh}</span>}
+        {all ? <span className="font-semibold" aria-current="page">All requests · {counts.total}</span> : <Link href="/admin?show=all">All requests · {counts.total}</Link>}
       </nav>
       <div className="mt-5">
         {rows.length === 0 ? (
@@ -73,10 +71,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
                 <th className={th}>Grade</th><th className={th}>Interview</th><th className={th}>Scores</th><th className={th}>Decision</th><th className={th}>Received</th><th className={th}>Status</th>
               </tr>
             </thead>
-            <tbody data-rows="requests">
+            <tbody>
               {rows.map((r) => (
-                <tr key={r.id} data-created={r.created_at.toISOString()}>
-                  <td className={td}><Link href={`/admin/requests/${r.id}`} transitionTypes={["nav-forward"]}>{r.first_name} {r.last_name}</Link></td>
+                <tr key={r.id}>
+                  <td className={td}><Link href={`/admin/requests/${r.id}`}>{r.first_name} {r.last_name}</Link></td>
                   <td className={`${td} tabular-nums tracking-wide`}>{formatReference(r.reference)}</td>
                   <td className={td}>{r.department}</td>
                   <td className={td}>{r.grade}</td>
@@ -90,8 +88,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             </tbody>
           </Table>
         )}
-        {/* Requests that arrived since you last looked drop in (admin-motion.tsx). */}
-        <RowDrops table="requests" />
       </div>
     </div>
   );

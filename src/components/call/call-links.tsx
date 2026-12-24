@@ -71,7 +71,7 @@ export function CallLinks({ inviteUrl, applicantEmail, emailInvite, teamLinkUrl,
               {!replacing && <button type="button" className="call-link-btn" disabled={busy} onClick={() => setReplacing(true)}>Make a new link</button>}
             </div>
             {replacing && (
-              <div className="space-y-2 rounded-xl bg-pollen-tint p-3">
+              <div className="space-y-2 bg-pollen-tint p-3">
                 <p className="text-sm font-semibold text-warn">The old link will stop working.</p>
                 <div className="flex flex-wrap gap-2">
                   <button type="button" className="call-link-btn" disabled={busy} onClick={() => void makeTeamLink("New team link made. The old one no longer works.")}>Yes, make a new link</button>

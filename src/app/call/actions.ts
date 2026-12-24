@@ -8,7 +8,7 @@ import { clientKey } from "@/lib/request";
 
 /** The applicant's "Ask to join": puts them in the waiting room of the call their link is for. */
 export async function askToJoinAction(callId: string, key: string): Promise<
-  { ok: true; person: string; secret: string; name: string } | { ok: false; error: "ended" | "invalid" | "busy" | "early" | "over" }
+  { ok: true; person: string; secret: string; name: string } | { ok: false; error: "ended" | "invalid" | "busy" | "early" | "over" | "locked" }
 > {
   if (!/^[0-9a-f-]{36}$/.test(callId) || !/^[\w-]{20,100}$/.test(key)) return { ok: false, error: "invalid" };
   if (!(await allow(`call:ask:${await clientKey()}`, 30, 600))) return { ok: false, error: "busy" };
@@ -19,13 +19,13 @@ export async function askToJoinAction(callId: string, key: string): Promise<
     return { ok: true, person: row!.person, secret, name: row!.name };
   } catch (e) {
     const m = (e as Error).message ?? "";
-    return { ok: false, error: m.includes("over:") ? "over" : m.includes("ended") ? "ended" : m.includes("too_early") ? "early" : m.includes("full") ? "busy" : "invalid" };
+    return { ok: false, error: m.includes("over:") ? "over" : m.includes("locked:") ? "locked" : m.includes("ended") ? "ended" : m.includes("too_early") ? "early" : m.includes("full") ? "busy" : "invalid" };
   }
 }
 
 /** A team link's "Ask to join": puts another team member in the waiting room until an admin lets them in. */
 export async function teamAskToJoinAction(callId: string, key: string, name: string): Promise<
-  { ok: true; person: string; secret: string } | { ok: false; error: "ended" | "invalid" | "busy" | "name" | "over" }
+  { ok: true; person: string; secret: string } | { ok: false; error: "ended" | "invalid" | "busy" | "name" | "over" | "locked" }
 > {
   if (!/^[0-9a-f-]{36}$/.test(callId) || !/^[\w-]{20,100}$/.test(key)) return { ok: false, error: "invalid" };
   if (typeof name !== "string" || !name.trim()) return { ok: false, error: "name" };
@@ -37,6 +37,27 @@ export async function teamAskToJoinAction(callId: string, key: string, name: str
     return { ok: true, person: row!.id, secret };
   } catch (e) {
     const m = (e as Error).message ?? "";
-    return { ok: false, error: m.includes("over:") ? "over" : m.includes("ended") ? "ended" : m.includes("full") ? "busy" : m.includes("validation") ? "name" : "invalid" };
+    return { ok: false, error: m.includes("over:") ? "over" : m.includes("locked:") ? "locked" : m.includes("ended") ? "ended" : m.includes("full") ? "busy" : m.includes("validation") ? "name" : "invalid" };
+  }
+}
+
+/** A Sprout2STEM meeting link's "Ask to join": puts the person in the meeting's waiting room until an admin lets them in. */
+export async function meetingAskToJoinAction(slug: string, name: string): Promise<
+  { ok: true; person: string; secret: string; callId: string } | { ok: false; error: "ended" | "invalid" | "busy" | "name" | "locked" }
+> {
+  if (typeof slug !== "string" || !/^[a-z0-9-]{3,60}$/.test(slug)) return { ok: false, error: "invalid" };
+  if (typeof name !== "string" || !name.trim()) return { ok: false, error: "name" };
+  if (!(await allow(`call:meeting-ask:${await clientKey()}`, 30, 600))) return { ok: false, error: "busy" };
+  const secret = randomToken(32);
+  try {
+    const [row] = await withApplicant(null, async (tx) => {
+      const [id] = await tx<{ id: string }[]>`select hub.meeting_ask_to_join(${slug}, ${personSecretHash(secret)}, ${name}) as id`;
+      const [m] = await tx<{ id: string }[]>`select id from hub.meeting_info(${slug})`;
+      return [{ person: id!.id, callId: m!.id }];
+    });
+    return { ok: true, person: row!.person, secret, callId: row!.callId };
+  } catch (e) {
+    const m = (e as Error).message ?? "";
+    return { ok: false, error: m.includes("locked:") ? "locked" : m.includes("ended") ? "ended" : m.includes("full") ? "busy" : m.includes("validation") ? "name" : "invalid" };
   }
 }

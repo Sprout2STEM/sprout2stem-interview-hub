@@ -234,7 +234,7 @@ test("times are grouped into a day strip, parts of the day and a ticket", async 
 
   await times.getByRole("button", { name: /^5:00 PM/ }).click();
   const ticket = applicant.getByRole("region", { name: "Your ticket" });
-  await expect(ticket).toContainText("Admit one · Sprout2STEM interview");
+  await expect(ticket).toContainText("Sprout2STEM interview");
   await expect(ticket).toContainText(dayLabel(day));
   await expect(ticket).toContainText("5:00–5:30 PM");
   await expectNoA11yViolations(applicant);

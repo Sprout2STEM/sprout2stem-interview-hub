@@ -15,7 +15,7 @@ const isUuid = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{
 /** Turns a database refusal ("full: …", "ended: …", "validation: …", "conflict: …") into a sentence. */
 function reason(e: unknown): string {
   const m = (e as Error).message ?? "";
-  const text = m.match(/^(?:full|ended|validation|conflict|over): (.+)$/)?.[1];
+  const text = m.match(/^(?:full|ended|validation|conflict|over|locked): (.+)$/)?.[1];
   return text ? text.charAt(0).toUpperCase() + text.slice(1) + "." : "Something went wrong. Please try again.";
 }
 
@@ -100,6 +100,54 @@ export async function newTeamLinkAction(callId: string): Promise<{ ok: true; url
     const next = row!.v + 1;
     await withApplicant(null, (tx) => tx`select hub.admin_new_team_link(${session}, ${callId}, ${next}, ${teamInviteHash(teamInviteKey(callId, next))})`);
     return { ok: true, url: teamInviteUrl(callId, next) };
+  } catch (e) {
+    return { ok: false, error: reason(e) };
+  }
+}
+
+/** Lock or unlock the room: while locked, nobody new can ask to join (people already in stay). */
+export async function lockCallAction(callId: string, locked: boolean): Promise<{ ok: boolean; error?: string }> {
+  const session = await requireAdmin();
+  if (!isUuid(callId)) return { ok: false, error: "Not found." };
+  try {
+    await withApplicant(null, (tx) => tx`select hub.admin_call_lock(${session}, ${callId}, ${locked === true})`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: reason(e) };
+  }
+}
+
+/** Mute everyone in the call but the admin who asked (each page turns its own microphone off). */
+export async function muteAllAction(callId: string, except: string): Promise<{ ok: boolean; error?: string }> {
+  const session = await requireAdmin();
+  if (!isUuid(callId) || !isUuid(except)) return { ok: false, error: "Not found." };
+  try {
+    await withApplicant(null, (tx) => tx`select hub.admin_call_mute_all(${session}, ${callId}, ${except})`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: reason(e) };
+  }
+}
+
+/** Remove someone from the call: they leave, and their way in stops working (they can knock again). */
+export async function removeFromCallAction(callId: string, person: string): Promise<{ ok: boolean; error?: string }> {
+  const session = await requireAdmin();
+  if (!isUuid(callId) || !isUuid(person)) return { ok: false, error: "Not found." };
+  try {
+    await withApplicant(null, (tx) => tx`select hub.admin_call_remove(${session}, ${callId}, ${person})`);
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: reason(e) };
+  }
+}
+
+/** Private interview notes typed in the call: one per request and author, kept on the request. */
+export async function saveCallNoteAction(requestId: string, author: string, body: string): Promise<{ ok: boolean; error?: string }> {
+  const session = await requireAdmin();
+  if (!isUuid(requestId) || typeof author !== "string" || typeof body !== "string") return { ok: false, error: "Not found." };
+  try {
+    await withApplicant(null, (tx) => tx`select hub.admin_save_call_note(${session}, ${requestId}, ${author}, ${body})`);
+    return { ok: true };
   } catch (e) {
     return { ok: false, error: reason(e) };
   }

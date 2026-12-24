@@ -8,7 +8,7 @@ const channel = process.env.PW_CHANNEL ?? (process.platform === "win32" ? "msedg
 // Firefox runs where it can: anywhere other than Windows (e.g. CI), or when PW_FIREFOX=1.
 const withFirefox = process.env.PW_FIREFOX === "1" || process.platform !== "win32";
 // The call test needs Edge's fake camera and microphone.
-const chromiumOnlySpecs = /responsive\.spec|a11y\.spec|call\.spec/;
+const chromiumOnlySpecs = /responsive\.spec|a11y\.spec|call\.spec|call-features\.spec|meetings\.spec/;
 
 export default defineConfig({
   testDir: "tests/e2e",

@@ -1,21 +1,18 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { makeFloat, stepFloat, type Float } from "@/lib/physics/motion";
+import { makeFloat, stepFloat, type Float } from "@/lib/call/motion";
 import { REACTION_GAP_MS, REACTION_NAMES, REACTIONS, type Reaction } from "@/lib/call/reactions";
 
 /**
- * The calls' small physics (part 4): floating reactions (#37), the tiles springing to their new
- * places when someone joins or leaves (#39). Chat messages rising (#36), the knock (#38) and the
- * speaking ring (#40) live in meet-call.tsx, parts.tsx and globals.css. None of it with reduced motion.
+ * What moves in a call: reactions floating up, and tiles sliding to their new places when someone joins
+ * or leaves, so you can follow who went where. None of the sliding with reduced motion.
  */
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-// The same spring as the page slides (motion.ts springEasing(170, 0.62)), for tiles moving home.
-const SPRING = "linear(0, 0.024, 0.073, 0.141, 0.222, 0.309, 0.4, 0.49, 0.577, 0.658, 0.733, 0.801, 0.86, 0.911, 0.953, 0.989, 1.017, 1.038, 1.054, 1.064, 1.071, 1.074, 1.074, 1.071, 1.067, 1.062, 1.056, 1.049, 1.042, 1.036, 1.029, 1.023, 1.018, 1.013, 1.009, 1.006, 1.003, 1, 0.998, 0.997, 1)";
 
 export interface FloatItem { id: string; reaction: Reaction; name: string }
 
-/** Reactions floating up from the bottom of the call: buoyant, swaying, fading (lib/physics/motion.ts). */
+/** Reactions floating up from the bottom of the call: buoyant, swaying, fading (lib/call/motion.ts). */
 export function ReactionLayer({ items, onDone }: { items: FloatItem[]; onDone: (id: string) => void }) {
   const box = useRef<HTMLDivElement>(null);
   const state = useRef(new Map<string, Float>());
@@ -86,11 +83,11 @@ export function ReactionButton({ onReact }: { onReact: (r: Reaction) => void }) 
   return (
     <div ref={area} className="relative">
       <button type="button" aria-label="Reactions" title="Reactions" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className={`call-btn inline-flex size-12 shrink-0 items-center justify-center rounded-full text-[1.35rem] transition-colors ${open ? "call-btn-on" : ""}`}>
+        className={`call-btn inline-flex size-12 shrink-0 items-center justify-center text-[1.35rem] transition-colors ${open ? "call-btn-on" : ""}`}>
         <span aria-hidden="true">🍀</span>
       </button>
       {open && (
-        <div role="group" aria-label="Pick a reaction" className="reaction-tray call-panel absolute bottom-[4.25rem] left-1/2 z-30 flex -translate-x-1/2 gap-1 rounded-full p-1.5">
+        <div role="group" aria-label="Pick a reaction" className="reaction-tray call-panel absolute bottom-[4.25rem] left-1/2 z-30 flex -translate-x-1/2 gap-1 p-1.5">
           {(Object.keys(REACTIONS) as Reaction[]).map((r) => (
             <button key={r} type="button" aria-label={REACTION_NAMES[r]} title={REACTION_NAMES[r]}
               onClick={() => {
@@ -99,7 +96,7 @@ export function ReactionButton({ onReact }: { onReact: (r: Reaction) => void }) 
                 lastSent.current = now;
                 onReact(r);
               }}
-              className="reaction-pick inline-flex size-11 items-center justify-center rounded-full text-[1.5rem]">
+              className="reaction-pick inline-flex size-11 items-center justify-center text-[1.5rem]">
               <span aria-hidden="true">{REACTIONS[r]}</span>
             </button>
           ))}
@@ -110,8 +107,8 @@ export function ReactionButton({ onReact }: { onReact: (r: Reaction) => void }) 
 }
 
 /**
- * Tiles move like objects (FLIP): when the layout changes (someone joins or leaves, a screen is shared),
- * each tile starts where it was and springs to its new place; a new tile grows in.
+ * Tiles slide (FLIP): when the layout changes (someone joins or leaves, a screen is shared),
+ * each tile starts where it was and slides to its new place; a new tile grows in.
  */
 export function useTileFlip(ref: RefObject<HTMLElement | null>, layoutKey: string) {
   const rects = useRef(new Map<string, DOMRect>());
@@ -129,11 +126,7 @@ export function useTileFlip(ref: RefObject<HTMLElement | null>, layoutKey: strin
           ? [{ transformOrigin: "0 0", transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width}, ${before.height / after.height})` }, { transformOrigin: "0 0", transform: "none" }]
           : [{ opacity: 0, transform: "scale(0.92)" }, { opacity: 1, transform: "none" }];
         if (before && Math.abs(before.left - after.left) < 1 && Math.abs(before.top - after.top) < 1 && Math.abs(before.width - after.width) < 1) continue;
-        try {
-          el.animate(frames, { duration: 600, easing: SPRING });
-        } catch {
-          el.animate(frames, { duration: 450, easing: "cubic-bezier(0.2, 0.8, 0.2, 1)" });
-        }
+        el.animate(frames, { duration: 220, easing: "ease-out" });
         grid.dataset.moved = String(Number(grid.dataset.moved ?? 0) + 1);
       }
     }

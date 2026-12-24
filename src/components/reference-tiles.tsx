@@ -1,8 +1,4 @@
-/**
- * The request's reference (S2S-####) dropping in letter by letter as tiles that fall, bounce lower
- * each time and settle (physics part 3, #26; the bounce curve in globals.css, still with reduced
- * motion). The tiles are plain inline text, so it reads and copies as the reference.
- */
+/** The request's reference (S2S-####) as a row of tiles. Plain inline text, so it reads and copies as the reference. */
 export function ReferenceTiles({ value }: { value: string }) {
   return (
     <strong className="ref-tiles">

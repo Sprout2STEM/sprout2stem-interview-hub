@@ -7,9 +7,10 @@ describe("content security policy", () => {
   it("allows only nonce-carrying scripts in production, with no unsafe-inline or unsafe-eval anywhere", () => {
     const csp = buildCsp({ nonce: "AAAAAAAAAAAAAAAAAAAAAAAA", dev: false, upgradeInsecure: true });
     const d = directives(csp);
-    expect(d["script-src"]).toEqual(["'self'", "'nonce-AAAAAAAAAAAAAAAAAAAAAAAA'", "'strict-dynamic'"]);
+    // WebAssembly may compile (the calls' on-device background blur); JavaScript eval still may not.
+    expect(d["script-src"]).toEqual(["'self'", "'nonce-AAAAAAAAAAAAAAAAAAAAAAAA'", "'strict-dynamic'", "'wasm-unsafe-eval'"]);
     expect(d["style-src"]).toEqual(["'self'", "'nonce-AAAAAAAAAAAAAAAAAAAAAAAA'"]);
-    expect(csp).not.toMatch(/unsafe-inline|unsafe-eval|\*|https?:/);
+    expect(csp).not.toMatch(/unsafe-inline|(?<!wasm-)unsafe-eval|\*|https?:/);
     expect(d["object-src"]).toEqual(["'none'"]);
     expect(d["frame-ancestors"]).toEqual(["'none'"]);
     expect(d["base-uri"]).toEqual(["'none'"]);

@@ -16,12 +16,10 @@ interface Slot { id: string; starts_at: Date; ends_at: Date; request_id: string 
 
 export default async function InterviewTimesPage() {
   const session = await requireAdmin();
-  const [slots, tz, recent] = await withApplicant(null, async (tx) => {
+  const [slots, tz] = await withApplicant(null, async (tx) => {
     const slots = await tx<Slot[]>`select * from hub.admin_list_slots(${session})`;
-    // Times added in the last half minute sprout into the list once (globals.css, .sprout-in).
-    const recent = await tx<{ id: string }[]>`select * from hub.admin_recent_slots(${session})`;
     const [c] = await tx<{ timezone: string }[]>`select timezone from hub.chapters where id = hub.chapter()`;
-    return [slots, c!.timezone, new Set(recent.map((r) => r.id))] as const;
+    return [slots, c!.timezone] as const;
   });
   const days = new Map<string, Slot[]>();
   for (const s of slots) days.set(dayKey(s.starts_at, tz), [...(days.get(dayKey(s.starts_at, tz)) ?? []), s]);
@@ -46,15 +44,15 @@ export default async function InterviewTimesPage() {
       ) : (
         [...days.values()].map((daySlots) => (
           <section key={dayKey(daySlots[0]!.starts_at, tz)} aria-label={formatSlotDay(daySlots[0]!.starts_at, tz)}>
-            <h2 className="text-lg">{formatSlotDay(daySlots[0]!.starts_at, tz)}</h2>
-            <ul className="card mt-2 divide-y divide-line rounded-[var(--radius-panel)]">
+            <h2 className="font-sans text-[1.15rem] font-bold">{formatSlotDay(daySlots[0]!.starts_at, tz)}</h2>
+            <ul className="card mt-2 divide-y divide-line ">
               {daySlots.map((s) => (
-                <li key={s.id} className={`flex flex-wrap items-center justify-between gap-3 px-4 py-2.5${recent.has(s.id) ? " sprout-in" : ""}`}>
+                <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
                   <span className="font-medium tabular-nums">{formatSlotTime(s.starts_at, tz)}–{formatSlotTime(s.ends_at, tz)}</span>
                   {s.request_id ? (
                     <span className="flex flex-wrap items-center gap-3">
                       <Badge tone="leaf">Booked</Badge>
-                      <Link href={`/admin/requests/${s.request_id}`} transitionTypes={["nav-forward"]}>{s.applicant_name}</Link>
+                      <Link href={`/admin/requests/${s.request_id}`}>{s.applicant_name}</Link>
                       <ConfirmSubmit action={cancelBookingAsTeamAction} fields={{ slot: s.id, back: "/admin/times" }} label="Cancel booking" confirm="Yes, cancel it" />
                     </span>
                   ) : (

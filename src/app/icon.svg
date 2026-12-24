@@ -1,9 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <!-- The Sprout2STEM mark (components/brand.tsx SproutMark) on a pine tile, for browser tabs. -->
-  <rect x="2" y="2" width="60" height="60" rx="15" fill="#0f2b25" stroke="#3a6a5a" stroke-width="2.5"/>
-  <g transform="translate(8 7) scale(2)">
-    <path d="M12 21V12" stroke="#c9e6d3" stroke-width="2.2" stroke-linecap="round" fill="none"/>
-    <path d="M12 13.5C12 8.8 8.6 6.2 3.8 6.2c0 4.6 3 7.5 8.2 7.3z" fill="#7fcf96"/>
-    <path d="M12 11.5c0-4.2 2.9-6.9 8.2-6.9 0 4.6-3.2 7.2-8.2 6.9z" fill="#f0b64a"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-108 -102 216 216">
+  <!-- The Sprout2STEM clover from the main website (see THIRD_PARTY_NOTICES.md), for browser tabs. -->
+  <rect x="-100" y="-94" width="200" height="200" fill="#f4f7e8" stroke="#020814" stroke-width="14"/>
+  <path d="M0 0 C6 30 -8 58 -40 82" fill="none" stroke="#020814" stroke-width="13" stroke-linecap="round"/>
+  <g fill="#97c674" stroke="#020814" stroke-width="7" stroke-linejoin="round">
+    <path transform="rotate(-45)" d="M0 -4 C-12 -16 -36 -30 -29 -54 C-24 -70 -5 -66 0 -50 C5 -66 24 -70 29 -54 C36 -30 12 -16 0 -4 Z"/>
+    <path transform="rotate(45)" d="M0 -4 C-12 -16 -36 -30 -29 -54 C-24 -70 -5 -66 0 -50 C5 -66 24 -70 29 -54 C36 -30 12 -16 0 -4 Z"/>
+    <path transform="rotate(135)" d="M0 -4 C-12 -16 -36 -30 -29 -54 C-24 -70 -5 -66 0 -50 C5 -66 24 -70 29 -54 C36 -30 12 -16 0 -4 Z"/>
+    <path transform="rotate(225)" d="M0 -4 C-12 -16 -36 -30 -29 -54 C-24 -70 -5 -66 0 -50 C5 -66 24 -70 29 -54 C36 -30 12 -16 0 -4 Z"/>
   </g>
 </svg>

@@ -5,24 +5,13 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(" ");
 }
 
-type Variant = "primary" | "secondary" | "quiet" | "danger" | "sun";
+type Variant = "primary" | "secondary" | "quiet" | "danger";
 
-// Pills. The amber button is a page's main action: the one accent (cinema skill: one accent colour
-// over a single grade). A thin bright edge and a soft pool of light, never a flat halo.
-const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-full px-5 min-h-11 font-bold text-[0.98rem] transition-[background-color,border-color,color,box-shadow] duration-200 disabled:cursor-not-allowed disabled:opacity-60 whitespace-nowrap";
-const amber =
-  "bg-sun text-amber-ink shadow-[0_0_0_1px_rgba(255,220,150,0.45),0_12px_34px_-14px_rgba(240,182,74,0.75)] hover:bg-[#f5c86f]";
-const variants: Record<Variant, string> = {
-  primary: amber,
-  secondary: "border border-white/15 bg-white/[0.05] text-ink hover:border-white/30 hover:bg-white/10",
-  quiet: "text-ink-2 hover:bg-white/[0.07] hover:text-ink",
-  danger: "border border-danger/45 bg-transparent text-danger hover:bg-danger-tint",
-  sun: amber,
-};
+// Hard-edged blocks that press down onto their ledge (globals.css .btn). Green is a page's main action.
+const variants: Record<Variant, string> = { primary: "btn-primary", secondary: "btn-secondary", quiet: "btn-quiet", danger: "btn-danger" };
 
 export function buttonClass(variant: Variant = "primary", extra?: string) {
-  return cx(buttonBase, variants[variant], extra);
+  return cx("btn", variants[variant], extra);
 }
 
 export function Button({ variant = "primary", className, ...rest }: ComponentProps<"button"> & { variant?: Variant }) {
@@ -30,7 +19,7 @@ export function Button({ variant = "primary", className, ...rest }: ComponentPro
 }
 
 export function LinkButton({ variant = "primary", className, ...rest }: ComponentProps<typeof Link> & { variant?: Variant }) {
-  return <Link transitionTypes={["nav-forward"]} className={buttonClass(variant, cx("no-underline", className))} {...rest} />;
+  return <Link className={buttonClass(variant, cx("no-underline", className))} {...rest} />;
 }
 
 export function Field({
@@ -81,13 +70,13 @@ export function Checkbox({ label, hint, ...props }: ComponentProps<"input"> & { 
 
 export function Alert({ tone = "info", title, children }: { tone?: "info" | "success" | "warning" | "danger"; title?: string; children?: ReactNode }) {
   const tones = {
-    info: "border-sky/30 bg-sky-tint",
-    success: "border-leaf/30 bg-leaf-tint",
+    info: "border-sky bg-sky-tint",
+    success: "border-leaf bg-leaf-tint",
     warning: "border-pollen bg-pollen-tint",
-    danger: "border-danger/30 bg-danger-tint",
+    danger: "border-danger bg-danger-tint",
   } as const;
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cx("rounded-[var(--radius-panel)] border px-4 py-3", tones[tone])}>
+    <div role={tone === "danger" ? "alert" : "status"} className={cx("border-2 px-4 py-3", tones[tone])}>
       {title && <p className="font-semibold">{title}</p>}
       {children && <div className={cx("text-ink-2", title && "mt-0.5")}>{children}</div>}
     </div>
@@ -103,7 +92,7 @@ const badgeTones = {
 } as const;
 
 export function Badge({ tone = "neutral", children }: { tone?: keyof typeof badgeTones; children: ReactNode }) {
-  return <span className={cx("inline-flex items-center rounded-full px-2.5 py-0.5 text-sm font-semibold", badgeTones[tone])}>{children}</span>;
+  return <span className={cx("inline-flex items-center  px-2.5 py-0.5 text-sm font-semibold", badgeTones[tone])}>{children}</span>;
 }
 
 export function PageHeader({ title, description, actions, back }: { title: string; description?: ReactNode; actions?: ReactNode; back?: { href: string; label: string } }) {
@@ -111,7 +100,7 @@ export function PageHeader({ title, description, actions, back }: { title: strin
     <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0 max-w-3xl">
         {back && (
-          <Link href={back.href} transitionTypes={["nav-back"]} className="mb-3 inline-flex min-h-11 items-center text-sm text-ink-3 no-underline hover:text-ink">
+          <Link href={back.href} className="mb-3 inline-flex min-h-11 items-center">
             ‹ {back.label}
           </Link>
         )}
@@ -127,11 +116,11 @@ export function PageHeader({ title, description, actions, back }: { title: strin
 export function Panel({ title, description, actions, children, className, id }: { title?: string; description?: ReactNode; actions?: ReactNode; children: ReactNode; className?: string; id?: string }) {
   const headingId = title ? `panel-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}` : undefined;
   return (
-    <section id={id} aria-labelledby={headingId} className={cx("panel-rise card rounded-[var(--radius-panel)]", className)}>
+    <section id={id} aria-labelledby={headingId} className={cx("card", className)}>
       {(title || actions) && (
         <div className="flex flex-wrap items-start justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            {title && <h2 id={headingId} className="font-sans text-[1.05rem] font-bold tracking-[0.01em]">{title}</h2>}
+            {title && <h2 id={headingId} className="text-[1.35rem]">{title}</h2>}
             {description && <p className="mt-0.5 text-sm text-ink-3">{description}</p>}
           </div>
           {actions}
@@ -144,7 +133,7 @@ export function Panel({ title, description, actions, children, className, id }: 
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="rounded-[var(--radius-panel)] border border-dashed border-line-mid bg-surface px-6 py-10 text-center">
+    <div className="border-3 border-dashed border-line-strong bg-surface px-6 py-10 text-center">
       <p className="font-semibold">{title}</p>
       {children && <div className="mx-auto mt-1 max-w-md text-ink-3">{children}</div>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}
@@ -183,7 +172,7 @@ export function Bar({ percent, tone = "leaf" }: { percent: number; tone?: "leaf"
 export function Table({ children, caption }: { children: ReactNode; caption?: string }) {
   return (
     // Focusable so keyboard users can scroll a wide table sideways on small screens.
-    <div className="card overflow-x-auto rounded-[var(--radius-panel)]" tabIndex={0} role="region" aria-label={caption ?? "Table"}>
+    <div className="card overflow-x-auto " tabIndex={0} role="region" aria-label={caption ?? "Table"}>
       <table className="w-full border-collapse text-left text-[0.95rem]">
         {caption && <caption className="sr-only">{caption}</caption>}
         {children}

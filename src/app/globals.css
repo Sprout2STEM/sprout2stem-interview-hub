@@ -1,51 +1,50 @@
 @import "tailwindcss";
 
 /*
-  Sprout2STEM Interview Hub — a night documentary
-  Built to the house rules of the owner's cinema skill (2026-12-12): a teal-black scene that is dark
-  but never unlit, lit by one warm lamp from the upper left, with haze and dust in the air; dark glass
-  cards; a single amber accent for the main button, the chapter numerals and the light; light serif
-  titles (Cormorant Garamond) over bold sans (Manrope); very little grain and a gentle vignette.
-  Contrast on the cards (#0e1d1f): ink 15:1, ink-2 9.9:1, ink-3 6.1:1, line-strong 3.9:1 (input
-  borders); amber on the page 10.5:1; dark ink on amber 11:1; leaf-dark on leaf-tint 9.2:1.
+  Sprout2STEM Interview Hub — the same world as the main Sprout2STEM website (2026-12-24)
+  A bright pixel sky over a blue sea, navy blocks with hard edges and shadows, leaf-green buttons,
+  pixel headings (Pixelify Sans) over a very readable body (Atkinson Hyperlegible). The colours come
+  from the main site's public/home.css. Nothing moves except a few pieces of the home page's sea
+  (plain CSS, no scripts), and with reduced motion those hold still too.
+
+  Contrast, measured (WCAG AA needs 4.5:1 for text, 3:1 for borders and large text):
+  on a block (#0d1d36): ink 15.6, ink-2 11.5, ink-3 10.6, leaf 10.6, sun 11.5, danger 8.6, input border 3.8;
+  on the water (#155a84): ink 6.9, ink-2 5.1, ink-3 4.7; dark ink on the green button 12.4; on the sky 8.0.
 */
 @theme {
-  --color-paper: #071012;
-  --color-surface: #0e1d1f;
-  --color-sunken: #132629;
-  --color-ink: #e9efeb;
-  --color-ink-2: #b9c7c1;
-  --color-ink-3: #8c9e98;
-  --color-line: #20363a;
-  --color-line-mid: #2e4a4e;
-  --color-line-strong: #5f7d78;
-  /* "leaf" fills and strokes; "leaf-dark" is green text (light, on this dark scene). */
-  --color-leaf: #6cc287;
-  --color-leaf-dark: #a3dcb8;
-  --color-leaf-tint: #12301f;
-  --color-pine: #0b1c1b;
-  --color-pine-2: #15302b;
-  --color-mint: #c9e6d3;
-  --color-sun: #f0b64a;
-  --color-amber-ink: #1a1406;
-  --color-sky: #8fc8f0;
-  --color-sky-tint: #102636;
-  --color-pollen: #f0bf46;
-  --color-pollen-tint: #2b2611;
-  --color-danger: #ff8f85;
-  --color-danger-tint: #3b1615;
-  --color-warn: #f5d27a;
+  --color-paper: #155a84;
+  --color-surface: #0d1d36;
+  --color-sunken: #081427;
+  --color-raised: #22395e;
+  --color-edge: #020814;
+  --color-cream: #f4f7e8;
+  --color-ink: #f4f7e8;
+  --color-ink-2: #c8d8de;
+  --color-ink-3: #bfd0d8;
+  --color-line: #2b4670;
+  --color-line-mid: #3a5c8a;
+  --color-line-strong: #4f7aa6;
+  /* "leaf" fills and strokes; "leaf-dark" is green text on a block. */
+  --color-leaf: #7ee08a;
+  --color-leaf-dark: #a5ecae;
+  --color-leaf-tint: #123a2c;
+  --color-sun: #ffd166;
+  --color-coral: #ff6f91;
+  --color-sky: #9fd8f5;
+  --color-sky-tint: #103a5c;
+  --color-pollen: #ffd166;
+  --color-pollen-tint: #3d3413;
+  --color-danger: #ff9f9a;
+  --color-danger-tint: #4a1622;
+  --color-warn: #ffd98a;
+  --color-navy: #0a2a42;
 
-  --font-serif: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
-  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+  --font-pixel: var(--font-pixelify), "Pixelify Sans", system-ui, sans-serif;
+  --font-sans: var(--font-atkinson), "Atkinson Hyperlegible", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
   --font-mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --radius-control: 12px;
-  --radius-panel: 18px;
-
-  /* The skill's timing: eased moves, a slight overshoot on pop-ins. */
-  --ease-film: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-pop: cubic-bezier(0.34, 1.4, 0.64, 1);
+  /* Everything is square, like the main site. */
+  --radius-*: initial;
 }
 
 @layer base {
@@ -54,815 +53,346 @@
     color-scheme: dark;
     background-color: var(--color-paper);
     -webkit-text-size-adjust: 100%;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
     overflow-x: hidden;
     overflow-x: clip;
   }
-  /* Transparent, so the lit scene (fixed, behind everything) shows between the cards. */
+  /* The sea: one colour at the top, darker the further down the page goes. A plain gradient, so it costs nothing. */
   body {
-    background: transparent;
+    background: linear-gradient(180deg, #155a84 0, #155a84 min(46rem, 45%), #0f4468 78%, #0b3050 100%);
     font-family: var(--font-sans);
-    font-size: 1rem;
+    font-size: 1.0625rem;
     line-height: 1.6;
     min-height: 100dvh;
     overflow-x: hidden;
     overflow-x: clip;
   }
-  /* Titles: a light serif. Interface headings (h3, panel titles) are bold sans. */
   h1, h2 {
     color: var(--color-ink);
-    font-family: var(--font-serif);
-    font-weight: 400;
-    line-height: 1.08;
-    letter-spacing: -0.005em;
+    font-family: var(--font-pixel);
+    font-weight: 600;
+    line-height: 1.12;
+    letter-spacing: 0.01em;
     text-wrap: balance;
   }
-  h1 { font-weight: 300; }
-  h3 { color: var(--color-ink); font-weight: 700; line-height: 1.25; text-wrap: balance; }
+  h3 { color: var(--color-ink); font-weight: 700; line-height: 1.3; text-wrap: balance; }
   p { text-wrap: pretty; }
   a {
     color: var(--color-ink);
     text-decoration-line: underline;
-    text-decoration-color: color-mix(in oklab, var(--color-sun) 60%, transparent);
+    text-decoration-color: var(--color-sun);
+    text-decoration-thickness: 2px;
     text-underline-offset: 3px;
-    transition: color 0.2s ease, text-decoration-color 0.2s ease;
   }
-  a:hover { color: var(--color-sun); text-decoration-color: currentColor; }
-  :focus-visible {
-    outline: 2px solid var(--color-sun);
-    outline-offset: 3px;
-    border-radius: 8px;
-  }
-  ::selection { background: #4a3c15; color: var(--color-ink); }
+  a:hover { color: var(--color-sun); }
+  :focus-visible { outline: 3px solid var(--color-sun); outline-offset: 3px; }
+  ::selection { background: var(--color-sun); color: var(--color-edge); }
   input, select, textarea, button { font: inherit; }
+  button:not(:disabled) { cursor: pointer; }
   table { font-variant-numeric: tabular-nums; }
-}
-
-/* From 768px the top bar is sticky: keep focused fields and anchor targets clear of it. */
-@media (min-width: 48rem) {
-  html { scroll-padding-top: 5.5rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
+    animation: none !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
 }
 
+/* ------------------------------ Blocks, fields and buttons ------------------------------ */
+
+/* A navy block: a hard dark edge, a thin lighter line inside it, a hard shadow. */
+@utility card {
+  background-color: var(--color-surface);
+  border: 3px solid var(--color-edge);
+  box-shadow: inset 0 0 0 2px #2b5578, 6px 6px 0 var(--color-edge);
+}
+/* The same without the shadow, for a block inside a block. */
+@utility inset-block {
+  background-color: var(--color-sunken);
+  border: 2px solid var(--color-line);
+}
+
 @utility input-base {
   display: block;
   width: 100%;
-  border: 1px solid var(--color-line-strong);
-  border-radius: var(--radius-control);
-  background-color: rgb(7 16 18 / 0.65);
+  border: 2px solid var(--color-line-strong);
+  background-color: var(--color-sunken);
   padding: 0.6rem 0.85rem;
   color: var(--color-ink);
-  min-height: 2.75rem;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  &::placeholder { color: var(--color-ink-3); }
+  min-height: 2.875rem;
+  &::placeholder { color: var(--color-ink-3); opacity: 0.85; }
   &:hover { border-color: var(--color-ink-3); }
-  &:focus-visible {
-    outline: 2px solid var(--color-sun);
-    outline-offset: 0;
-    border-color: var(--color-sun);
-    box-shadow: 0 0 0 5px rgb(240 182 74 / 0.14);
-  }
+  &:focus-visible { outline: 3px solid var(--color-sun); outline-offset: 0; border-color: var(--color-sun); }
   &[aria-invalid="true"] { border-color: var(--color-danger); }
-  &:disabled { background-color: var(--color-sunken); color: var(--color-ink-3); }
+  &:disabled { color: var(--color-ink-3); opacity: 0.7; }
 }
 
-/* Dark glass: a thin bright top edge, the scene faintly through it, a deep soft shadow. */
-@utility card {
-  background-color: rgb(14 29 31 / 0.74);
-  border: 1px solid rgb(233 239 235 / 0.1);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06), 0 26px 60px -32px rgb(0 0 0 / 0.85);
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+@layer components {
+/* The main site's button: a hard edge, a ledge underneath, and it presses down onto the ledge. */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  min-height: 2.875rem; padding: 0.4rem 1.25rem;
+  border: 3px solid var(--color-edge); box-shadow: 0 5px 0 var(--color-edge);
+  font-family: var(--font-pixel); font-weight: 600; font-size: 1.08rem; line-height: 1.2; letter-spacing: 0.01em;
+  text-decoration: none; white-space: nowrap;
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
 }
+.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 7px 0 var(--color-edge); }
+.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--color-edge); }
+.btn:disabled { cursor: not-allowed; opacity: 0.6; }
+.btn-primary, .btn-primary:hover { background: var(--color-leaf); color: var(--color-edge); }
+.btn-primary:hover:not(:disabled) { background: #97eba1; }
+.btn-secondary, .btn-secondary:hover { background: var(--color-raised); color: var(--color-ink); }
+.btn-secondary:hover:not(:disabled) { background: #2d4a78; }
+.btn-danger, .btn-danger:hover { background: var(--color-danger-tint); color: var(--color-danger); }
+.btn-danger:hover:not(:disabled) { background: #611d2d; }
+/* The quiet one is just words with a tint behind them on hover. */
+.btn-quiet { border-color: transparent; box-shadow: none; font-family: var(--font-sans); font-weight: 700; font-size: 1rem; color: var(--color-ink-2); text-decoration: underline; text-decoration-color: var(--color-line-strong); text-underline-offset: 4px; }
+.btn-quiet:hover:not(:disabled) { transform: none; box-shadow: none; color: var(--color-ink); background: rgb(255 255 255 / 0.08); }
+.btn-quiet:active:not(:disabled) { transform: none; box-shadow: none; }
 
-/* ------------------------------ The scene ------------------------------
-   One lit backdrop behind every page (components/scene.tsx): a warm lamp upper left, two soft
-   beams, faint greenhouse glass, teal haze low in the frame, very little grain, a gentle vignette.
-   The beams breathe slowly; with reduced motion the scene holds still. */
-.scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.scene > * { position: absolute; }
-.scene-base {
-  inset: 0;
-  background:
-    radial-gradient(70% 60% at 14% 8%, rgb(240 182 74 / 0.2), transparent 62%),
-    radial-gradient(60% 70% at 78% 60%, rgb(40 92 88 / 0.38), transparent 72%),
-    linear-gradient(180deg, #0a1517 0%, #071012 70%, #050c0d 100%);
+/* A small label above a title. */
+.kicker { font-family: var(--font-pixel); font-size: 1.05rem; font-weight: 500; line-height: 1.3; color: var(--color-sun); }
+
+/* ------------------------------ Sky, waterline and sea ------------------------------
+   Drawn with small SVG shapes (components/sea/). Every page has the top bar on the sky and a strip of
+   sky, clouds and waterline under it (.shore); the home page has a taller sky (.hero-sky). */
+.site-header { position: relative; z-index: 30; background: #81cbe8; }
+.site-header a, .site-header button { color: var(--color-navy); }
+.site-header :focus-visible { outline-color: var(--color-edge); }
+.site-header .btn-quiet { text-decoration-color: rgb(10 42 66 / 0.5); }
+.site-header .btn-quiet:hover:not(:disabled) { color: var(--color-edge); background: rgb(255 255 255 / 0.45); }
+.nav-tab { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.35rem; font-weight: 700; font-size: 0.97rem; text-decoration: none; white-space: nowrap; }
+@media (min-width: 40rem) { .nav-tab { padding: 0 0.7rem; font-size: 1rem; } }
+.nav-tab:hover { background: rgb(255 255 255 / 0.45); color: var(--color-edge); }
+.nav-tab[aria-current="page"]::after { content: ""; position: absolute; left: 0.35rem; right: 0.35rem; bottom: 0.3rem; height: 4px; background: var(--color-navy); }
+
+.shore { position: relative; height: 5.5rem; overflow: hidden; background: linear-gradient(180deg, #81cbe8 0%, #c3e6f4 100%); pointer-events: none; }
+@media (max-width: 40rem) { .shore { height: 4rem; } .site-header .btn-quiet { padding-inline: 0.5rem; } }
+.sea-top { height: 3.5rem; margin-bottom: -3.5rem; background: linear-gradient(180deg, #1f6c98, #155a84); }
+
+.px { display: block; shape-rendering: crispEdges; }
+.cloud { position: absolute; }
+.wave { position: absolute; left: 0; bottom: -1px; width: calc(100% + 240px); height: 14px; }
+.hero-sky .wave { height: 20px; }
+
+.hero-sky {
+  --wave: #2880ae;
+  position: relative; overflow: hidden; text-align: center;
+  background: linear-gradient(180deg, #81cbe8 0%, #a8dcef 55%, #f1f9ff 100%);
+  padding: clamp(0.75rem, 3svh, 3rem) 1rem clamp(6rem, 16svh, 10rem);
 }
-.scene-glass {
-  inset: 0;
-  background:
-    repeating-linear-gradient(90deg, rgb(185 215 205 / 0.045) 0 1px, transparent 1px 180px),
-    linear-gradient(180deg, transparent 0 58%, rgb(185 215 205 / 0.05) 58% 58.15%, transparent 58.15%);
-  -webkit-mask-image: linear-gradient(180deg, #000, transparent 80%);
-  mask-image: linear-gradient(180deg, #000, transparent 80%);
+/* Faint scan lines over the sky, as on the main site. */
+.hero-sky::after { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(180deg, rgb(10 50 80 / 0.05) 0 1px, transparent 1px 4px); pointer-events: none; }
+.hero-sun { position: absolute; right: 11%; top: 8%; width: clamp(3.5rem, 7vw, 6.5rem); height: clamp(3.5rem, 7vw, 6.5rem); background: #ffeaa7; box-shadow: 0 0 0 6px #ffdf85, 0 0 60px 30px rgb(255 223 133 / 0.45); }
+/* White letters with the main site's pink and blue edges; the dark outline keeps them readable on the bright sky. */
+.hero-title {
+  position: relative; z-index: 1; margin-inline: auto; max-width: 16ch;
+  font-size: clamp(2.7rem, min(9.2vw, 13svh), 6.6rem); line-height: 1; color: #ffffff; paint-order: stroke fill;
+  -webkit-text-stroke: clamp(5px, 0.09em, 10px) #0a2a42;
+  text-shadow: -0.055em 0.04em 0 #ff5d8f, 0.055em -0.04em 0 #35cfee, 0 0.09em 0 #0a2a42;
 }
-.scene-beam {
-  left: -12vw; top: -30vh; width: 60vw; height: 170vh;
-  transform: rotate(-28deg); transform-origin: top left;
-  background: linear-gradient(90deg, transparent, rgb(240 190 110 / 0.09) 30%, rgb(240 190 110 / 0.14) 50%, rgb(240 190 110 / 0.06) 72%, transparent);
-  filter: blur(22px);
-}
-.scene-beam.thin { left: 8vw; width: 22vw; opacity: 0.75; }
-.scene-haze { left: 0; right: 0; bottom: 0; height: 45vh; background: linear-gradient(0deg, rgb(110 160 152 / 0.16), transparent); filter: blur(12px); }
-.scene-grain {
-  inset: 0; opacity: 0.045; mix-blend-mode: overlay;
-  background-image: repeating-radial-gradient(circle at 17% 23%, #fff 0 0.5px, transparent 0.5px 3px);
-}
-.scene-vignette { inset: 0; background: radial-gradient(120% 95% at 50% 42%, transparent 52%, rgb(0 0 0 / 0.66) 100%); }
-@keyframes beam-breathe {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.62; }
-}
+.hero-where { position: relative; z-index: 1; margin-bottom: 0.9rem; font-weight: 700; font-size: 1.15rem; color: var(--color-navy); }
+.hero-boat { position: absolute; left: 16%; bottom: 6px; width: clamp(6.5rem, 13vw, 11.5rem); }
+.hero-water { position: relative; overflow: hidden; background: linear-gradient(180deg, #2880ae 0, #1b6690 2.2rem, transparent 9rem); padding: 2.2rem 1rem 3rem; text-align: center; }
+.hero-ray { position: absolute; top: -10%; height: 130%; width: 5rem; background: linear-gradient(180deg, rgb(207 246 255 / 0.16), transparent 80%); transform: skewX(-22deg); pointer-events: none; }
+.hero-ray.r1 { left: 12%; } .hero-ray.r2 { left: 21%; width: 2rem; } .hero-ray.r3 { left: 72%; width: 3.5rem; } .hero-ray.r4 { left: 80%; width: 1.5rem; }
+/* The fish keep to the gaps above and below the words. */
+.fish { display: block; fill: #061a2c; }
+.swims { position: absolute; left: 0; top: 0.7rem; transform: translateX(6vw); }
+.swims.late { top: auto; bottom: 0.7rem; transform: translateX(84vw); }
+
+/* Where the clouds sit. */
+.shore .c1 { left: 4%; top: 1.1rem; width: 9rem; } .shore .c2 { left: 38%; top: 0.3rem; width: 7rem; }
+.shore .c3 { left: 63%; top: 1.7rem; width: 10rem; } .shore .c4 { left: 90%; top: 0.5rem; width: 8rem; }
+.hero-sky .c1 { left: 5%; top: 4%; width: clamp(9rem, 21vw, 19rem); } .hero-sky .c2 { left: 58%; top: 0; width: clamp(8rem, 17vw, 15rem); }
+.hero-sky .c3 { left: 76%; top: 27%; width: clamp(10rem, 23vw, 21rem); } .hero-sky .c4 { left: -4%; top: 38%; width: clamp(8rem, 16vw, 14rem); }
+.hero-sky .c5 { left: 22%; top: 47%; width: clamp(9rem, 19vw, 17rem); } .hero-sky .c6 { left: 63%; top: 58%; width: clamp(7rem, 14vw, 12rem); }
+
+/* The home page's sea moves a little: clouds drift, the boat bobs, the waves slide, two fish swim by.
+   Only transforms, so the graphics chip does the work; the browser stops them when they're off screen. */
 @media (prefers-reduced-motion: no-preference) {
-  .scene-beam { animation: beam-breathe 14s ease-in-out infinite; }
-  .scene-beam.thin { animation-duration: 19s; animation-delay: -6s; }
+  .hero-sky .cloud { animation: drift 46s ease-in-out infinite alternate; }
+  .hero-sky .c2, .hero-sky .c5 { animation-duration: 62s; animation-direction: alternate-reverse; }
+  .hero-sky .wave { animation: slide 9s linear infinite; }
+  .hero-boat { animation: bob 3.6s ease-in-out infinite alternate; }
+  .hero-water .swims { animation: swim 48s linear infinite; }
+  .hero-water .swims.late { animation-duration: 64s; animation-delay: -30s; }
 }
-/* The dust canvas (components/fx/dust.tsx) sits in the scene, above the haze. */
-.scene-dust { inset: 0; width: 100%; height: 100%; }
+@keyframes drift { from { transform: translateX(-1.5vw); } to { transform: translateX(3vw); } }
+@keyframes slide { to { transform: translateX(-240px); } }
+@keyframes bob { from { transform: translateY(1px) rotate(-1deg); } to { transform: translateY(-5px) rotate(1deg); } }
+@keyframes swim { from { transform: translateX(-12vw); } to { transform: translateX(112vw); } }
 
-/* Small mono-free label above a title: amber, widely spaced, set in the serif. */
-.chapter-label {
-  font-family: var(--font-serif);
-  font-size: 1.05rem;
-  letter-spacing: 0.32em;
-  text-transform: uppercase;
-  color: var(--color-sun);
-}
+/* The sea floor at the bottom of the public pages. */
+.seabed { position: relative; margin-top: 4.5rem; background: #081f38; border-top: 4px solid var(--color-edge); }
+.seabed-weed { position: absolute; left: 0; right: 0; bottom: 100%; height: 4.5rem; overflow: hidden; pointer-events: none; }
+.weed { position: absolute; bottom: 0; width: 1.5rem; }
+.weed.w1 { left: 3%; } .weed.w2 { left: 6%; width: 1.1rem; } .weed.w3 { left: 14%; width: 1.25rem; } .weed.w4 { left: 30%; width: 1rem; }
+.weed.w5 { left: 68%; width: 1.1rem; } .weed.w6 { left: 82%; } .weed.w7 { left: 88%; width: 1.2rem; } .weed.w8 { left: 95%; }
 
-/* Plants (growth-plate.tsx, my-progress.tsx, bloom.tsx): stems draw upward and leaves unfurl. */
-.plant-stem { stroke-dasharray: 1; stroke-dashoffset: 0; }
-.plant-leaf { transform-box: fill-box; transform-origin: 50% 100%; }
-.plant-leaf.left { transform-origin: 100% 100%; }
-.plant-leaf.right { transform-origin: 0% 100%; }
-.plant-leaf.bloom { transform-origin: 50% 50%; }
-@keyframes plant-draw {
-  from { stroke-dashoffset: 1; }
-}
-@keyframes plant-unfurl {
-  from { transform: scale(0); opacity: 0; }
-}
+/* ------------------------------ Home page ------------------------------ */
+.step-icon { width: 3rem; height: 3rem; flex: none; }
+/* The round's steps, joined by a dashed line between the blocks on wide screens. */
+.steps { display: grid; gap: 1.25rem; padding: 0; list-style: none; }
+@media (min-width: 40rem) { .steps { grid-template-columns: 1fr 1fr; } }
+@media (min-width: 64rem) { .steps { grid-template-columns: repeat(4, 1fr); } }
+/* The cream panel with the coral shadow, as on the main site. */
+.cream-panel { background: var(--color-cream); color: var(--color-edge); border: 4px solid var(--color-edge); box-shadow: 8px 8px 0 var(--color-coral); }
+.cream-panel h2 { color: var(--color-edge); }
+.cream-panel a { color: var(--color-edge); text-decoration-color: #c8365c; }
+.cream-panel a:hover { color: #a3214a; }
 
-/* ------------------------------ The hero shot (frame 1) ------------------------------
-   The camera pushes in once as the page opens and drifts with the scroll and the pointer: the
-   scene's layers move by depth (components/cinema/parallax.tsx sets --px, --py from the pointer
-   on a spring and --sy from the scroll). Then the sprout grows, and its leader lines draw on one
-   after another, each label arriving with a slight overshoot (the skill's timing table). */
-@keyframes push-in {
-  from { transform: scale(1.05); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .shot-camera { animation: push-in 7s var(--ease-film) backwards; transform-origin: 60% 40%; }
-  .depth-far { transform: translate3d(calc(var(--px, 0) * -8px), calc(var(--py, 0) * -5px + var(--sy, 0) * 0.08px), 0); }
-  .depth-mid { transform: translate3d(calc(var(--px, 0) * 10px), calc(var(--py, 0) * 6px + var(--sy, 0) * -0.06px), 0); }
-  .depth-near { transform: translate3d(calc(var(--px, 0) * 18px), calc(var(--py, 0) * 10px + var(--sy, 0) * -0.14px), 0); }
-}
-.callout-line { fill: none; stroke: rgb(255 255 255 / 0.78); stroke-width: 1.4; stroke-dasharray: 1; stroke-dashoffset: 0; }
-.callout-dot { fill: #fff; transform-box: fill-box; transform-origin: 50% 50%; }
-.callout { position: absolute; max-width: 12.5rem; font-size: 0.9rem; line-height: 1.35; }
-.callout b { display: block; font-weight: 700; color: var(--color-ink); font-size: 0.95rem; }
-.callout span { color: var(--color-ink-2); }
-@keyframes callout-in {
-  from { opacity: 0; transform: translateY(calc(-100% + 10px)); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .hero-plant .plant-stem { animation: plant-draw 1.1s var(--ease-film) 0.25s backwards; }
-  .hero-plant .plant-leaf { animation: plant-unfurl 0.6s var(--ease-pop) backwards; }
-  .hero-plant .l1 { animation-delay: 0.75s; }
-  .hero-plant .l2 { animation-delay: 0.9s; }
-  .hero-plant .l3 { animation-delay: 1.05s; }
-  .hero-plant .l4 { animation-delay: 1.2s; }
-  .hero-plant .bud { animation-delay: 1.4s; }
-  .hero-plant .callout-line { animation: plant-draw 0.6s var(--ease-film) backwards; }
-  .hero-plant .callout-dot { animation: plant-unfurl 0.35s var(--ease-pop) backwards; }
-  .hero-plant .c1 { animation-delay: 1.8s; }
-  .hero-plant .c2 { animation-delay: 1.98s; }
-  .hero-plant .c3 { animation-delay: 2.16s; }
-  .hero-plant .c4 { animation-delay: 2.34s; }
-  .callout { animation: callout-in 0.4s var(--ease-pop) backwards; }
-  .callout:nth-child(1) { animation-delay: 2.2s; }
-  .callout:nth-child(2) { animation-delay: 2.38s; }
-  .callout:nth-child(3) { animation-delay: 2.56s; }
-  .callout:nth-child(4) { animation-delay: 2.74s; }
-}
-.callout { transform: translateY(-100%) rotate(var(--wob, 0deg)); transform-origin: 100% 100%; }
+/* ------------------------------ Your progress (components/my-progress.tsx) ------------------------------ */
+.progress { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 1rem 0.25rem 0.9rem; list-style: none; }
+.progress li { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.35rem; padding: 0 0.25rem; text-align: center; }
+.progress li + li::before { content: ""; position: absolute; top: 1.3rem; right: calc(50% + 1.6rem); left: calc(-50% + 1.6rem); border-top: 4px dotted var(--color-line-strong); }
+.progress li[data-reached]::before { border-top: 4px solid var(--color-leaf); }
+.progress-mark { display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; border: 3px solid var(--color-edge); background: var(--color-raised); color: var(--color-ink-2); }
+.progress-mark svg { width: 1.6rem; height: 1.6rem; }
+.progress li[data-state="done"] .progress-mark { background: var(--color-leaf); color: var(--color-edge); }
+.progress li[data-state="here"] .progress-mark { background: var(--color-sun); color: var(--color-edge); box-shadow: 0 0 0 3px var(--color-sun); }
 
-/* ------------------------------ Watch it grow (after the hero) ------------------------------
-   components/cinema/grow-scene.tsx. By default (reduced motion, no script) the four moments as still
-   pictures with their captions. With motion (data-mode="scroll") the section is several screens tall
-   and its stage stays put while scrolling plays the time-lapse: on wide screens the captions are a
-   chapter list on the left, the lit one large; on narrow ones only the lit caption shows, under the title. */
-.grow { padding-top: 5rem; }
-.grow-stage, .grow-hint { display: none; }
-.grow-moments { display: grid; gap: 1.5rem; margin-top: 2rem; padding: 0; list-style: none; }
-@media (min-width: 40rem) { .grow-moments { grid-template-columns: 1fr 1fr; } }
-.grow-still-box { display: block; }
-.grow-still { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; object-fit: cover; border-radius: var(--radius-panel); border: 1px solid var(--color-line); }
-.grow-moment figcaption { margin-top: 0.8rem; }
-.grow-moment figcaption b { display: block; font-family: var(--font-serif); font-size: 1.55rem; font-weight: 600; line-height: 1.15; color: var(--color-ink); }
-.grow-moment figcaption span { display: block; margin-top: 0.2rem; color: var(--color-ink-2); }
-
-[data-grow][data-mode="scroll"] { height: 400svh; padding-top: 0; }
-@media (min-width: 64rem) { [data-grow][data-mode="scroll"] { height: 460svh; } }
-[data-grow][data-mode="scroll"] .grow-sticky { position: sticky; top: 0; height: 100svh; overflow: hidden; }
-[data-grow][data-mode="scroll"] .grow-stage { display: block; position: absolute; inset: 0; }
-.grow-canvas, .grow-life, .grow-final, .grow-final picture, .grow-final img, .grow-shade { position: absolute; inset: 0; width: 100%; height: 100%; }
-.grow-life, .grow-shade { pointer-events: none; }
-/* The 8K bloom over the last frame: fetched once the plant is well up (data-load), shown at full bloom (data-on).
-   Placed exactly like the frames on the canvas (cover, the plant's point kept in view). */
-.grow-final { display: none; opacity: 0; transition: opacity 0.9s ease; }
-.grow-final[data-load] { display: block; }
-.grow-final[data-on] { opacity: 1; }
-.grow-final img { display: block; object-fit: cover; object-position: 56% 50%; }
-@media (max-aspect-ratio: 1/1) { .grow-final img { object-position: 50% 50%; } }
-/* The picture melts into the page at top and bottom; a shade keeps the words readable (top on narrow screens, left on wide). */
-.grow-shade {
-  background: linear-gradient(180deg, var(--color-paper) 0%, rgb(7 16 18 / 0) 7%, rgb(7 16 18 / 0) 88%, var(--color-paper) 100%),
-    linear-gradient(180deg, rgb(7 16 18 / 0.78) 0%, rgb(7 16 18 / 0.35) 30%, rgb(7 16 18 / 0) 48%);
-}
-@media (min-width: 64rem) {
-  .grow-shade {
-    background: linear-gradient(180deg, var(--color-paper) 0%, rgb(7 16 18 / 0) 7%, rgb(7 16 18 / 0) 88%, var(--color-paper) 100%),
-      linear-gradient(90deg, rgb(7 16 18 / 0.88) 0%, rgb(7 16 18 / 0.6) 24%, rgb(7 16 18 / 0) 44%);
-  }
-}
-[data-grow][data-mode="scroll"] .grow-words { position: relative; z-index: 2; display: flex; height: 100%; flex-direction: column; padding-top: max(4.5rem, 11svh); padding-bottom: 7svh; }
-[data-grow][data-mode="scroll"] .grow-hint { display: block; margin-top: 0.9rem; font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--color-ink-3); transition: opacity 0.5s ease; }
-[data-grow][data-mode="scroll"]:not([data-beat="seed"]) .grow-hint { opacity: 0; }
-[data-grow][data-mode="scroll"] .grow-still-box { display: none; }
-[data-grow][data-mode="scroll"] .grow-moments { grid-template-columns: none; gap: 0; margin-top: 1.4rem; }
-[data-grow][data-mode="scroll"] .grow-moment { grid-area: 1 / 1; opacity: 0; translate: 0 10px; transition: opacity 0.45s ease, translate 0.6s var(--ease-pop); }
-[data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] { opacity: 1; translate: none; }
-[data-grow][data-mode="scroll"] .grow-moment figcaption { display: inline-block; margin: 0; max-width: 15rem; }
-[data-grow][data-mode="scroll"] .grow-moment figcaption b { font-size: 2rem; }
-@media (min-width: 64rem) {
-  [data-grow][data-mode="scroll"] .grow-moments { gap: 1.7rem; margin-block: auto; }
-  [data-grow][data-mode="scroll"] .grow-moment { grid-area: auto; opacity: 0.34; translate: none; }
-  [data-grow][data-mode="scroll"] .grow-moment[data-state="past"] { opacity: 0.55; }
-  [data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] { opacity: 1; translate: 8px 0; }
-  [data-grow][data-mode="scroll"] .grow-moment figcaption b { font-size: 1.3rem; transition: font-size 0.5s var(--ease-film), color 0.5s ease; }
-  [data-grow][data-mode="scroll"] .grow-moment[data-state="lit"] figcaption b { font-size: 2.2rem; color: var(--color-sun); }
-}
-
-/* ------------------------------ The rail (frame 2) ------------------------------
-   A plain list by default (phones, reduced motion, no script). On wide screens with motion,
-   components/cinema/rail.tsx turns it into a stage that stays put while scrolling slides the
-   chapters sideways along a lit rail; the reached card lights up, the next one is still soft. */
-.rail-track { display: grid; gap: 1rem; padding: 0; list-style: none; }
-@media (min-width: 40rem) { .rail-track { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.rail-bar, .rail-hint { display: none; }
-[data-rail][data-mode="slide"] .rail-hint { display: block; }
-.rail-num { font-family: var(--font-serif); font-weight: 300; font-size: 3.2rem; line-height: 1; color: var(--color-sun); }
-[data-rail][data-mode="slide"] .rail-sticky { position: sticky; top: 0; height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; }
-/* The chapters hang from the rod on cords (--cord long) and swing on --swing (rail.tsx); grab and drag the rail. */
-[data-rail] { --cord: 2.25rem; }
-.rail-cord, .rail-vine, .rail-leaves { display: none; }
-[data-rail][data-mode="slide"] .rail-track { display: flex; gap: 3rem; width: max-content; max-width: none; margin: 0; padding: var(--cord) max(1.5rem, calc((100vw - 72rem) / 2)) 0.75rem; will-change: transform; cursor: grab; }
-[data-rail][data-mode="slide"][data-dragging] .rail-track { cursor: grabbing; }
-[data-rail][data-mode="slide"] .rail-card { position: relative; width: 23rem; rotate: var(--swing, 0deg); transform-origin: 50% calc(-1 * var(--cord)); transition: opacity 0.5s ease, filter 0.5s ease, transform 0.6s var(--ease-film); }
-[data-rail][data-mode="slide"] .rail-body { transition: border-color 0.5s ease, box-shadow 0.5s ease, background-color 0.5s ease; }
-[data-rail][data-mode="slide"] .rail-card[data-state="past"] { opacity: 0.5; }
-[data-rail][data-mode="slide"] .rail-card[data-state="ahead"] { opacity: 0.72; filter: blur(1.5px); }
-[data-rail][data-mode="slide"] .rail-card[data-state="lit"] { transform: translateY(-6px) scale(1.03); }
-[data-rail][data-mode="slide"] .rail-card[data-state="lit"] > .rail-body {
-  border-color: rgb(255 220 160 / 0.55);
-  background-color: rgb(40 36 22 / 0.78);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.14), 0 30px 80px -30px rgb(240 182 74 / 0.6);
-}
-[data-rail][data-mode="slide"] .rail-cord {
-  display: block; position: absolute; left: 50%; bottom: 100%; width: 2px; height: var(--cord); margin-left: -1px;
-  background: linear-gradient(rgb(214 222 219 / 0.8), rgb(214 222 219 / 0.4));
-}
-[data-rail][data-mode="slide"] .rail-cord::before { content: ""; position: absolute; left: -6px; top: -11px; width: 14px; height: 14px; border: 2px solid rgb(214 222 219 / 0.85); border-radius: 50%; }
-[data-rail][data-mode="slide"] .rail-cord::after { content: ""; position: absolute; left: -5px; bottom: -4px; width: 12px; height: 10px; border-radius: 2px; background: linear-gradient(#e2ad55, #8a5a1e); box-shadow: 0 2px 5px rgb(0 0 0 / 0.55); }
-[data-rail][data-mode="slide"] .rail-bar {
-  display: block; position: relative; height: 10px; margin: 0; border-radius: 5px;
-  background: linear-gradient(180deg, #c9d2cf, #5d6b67 45%, #202a28);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.4), 0 10px 30px rgb(0 0 0 / 0.6);
-}
-/* The vine grows along the rod (its dash offset), and each leaf unfurls (scale) when it's reached. */
-[data-rail][data-mode="slide"] .rail-vine { display: block; position: absolute; left: 0; top: -10px; width: 100%; height: 30px; overflow: visible; pointer-events: none; }
-.rail-vine path { fill: none; stroke: #5f9e6c; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; vector-effect: non-scaling-stroke; }
-[data-rail][data-mode="slide"] .rail-leaves { display: block; position: absolute; inset: 0; pointer-events: none; }
-.rail-leaf { position: absolute; width: 16px; height: 10px; scale: 0; transform-origin: 0 50%; }
-.rail-leaf svg { display: block; width: 100%; height: 100%; fill: #7fcf96; }
-.rail-leaf.up { rotate: -38deg; }
-.rail-leaf.down { rotate: 38deg; }
-.rail-leaf.l0 { left: 4.167%; top: -4.0px; }
-.rail-leaf.l1 { left: 12.500%; top: -8.0px; }
-.rail-leaf.l2 { left: 20.833%; top: -4.0px; }
-.rail-leaf.l3 { left: 29.167%; top: 4.0px; }
-.rail-leaf.l4 { left: 37.500%; top: 8.0px; }
-.rail-leaf.l5 { left: 45.833%; top: 4.0px; }
-.rail-leaf.l6 { left: 54.167%; top: -4.0px; }
-.rail-leaf.l7 { left: 62.500%; top: -8.0px; }
-.rail-leaf.l8 { left: 70.833%; top: -4.0px; }
-.rail-leaf.l9 { left: 79.167%; top: 4.0px; }
-.rail-leaf.l10 { left: 87.500%; top: 8.0px; }
-.rail-leaf.l11 { left: 95.833%; top: 4.0px; }
-.rail-fill {
-  position: absolute; left: 0; right: 0; top: 3px; height: 4px; border-radius: 2px; transform-origin: 0 50%; transform: scaleX(0);
-  background: linear-gradient(90deg, rgb(240 182 74 / 0.25), var(--color-sun));
-  box-shadow: 0 0 14px rgb(240 182 74 / 0.85);
-}
-
-/* Spring physics (components/cinema/tilt.tsx, magnetic.tsx) sets transforms from script. */
-.tilt { transform-style: preserve-3d; will-change: transform; }
-.magnetic { display: inline-block; will-change: transform; }
-
-/* ------------------------------ Garden effects ------------------------------
-   Each plays once, mostly right after someone does something. With reduced motion there are no
-   keyframe animations (the global rule above shortens transitions to nothing). */
-
-/* A flower that grows once: after booking, and after a decision is sent. */
-@media (prefers-reduced-motion: no-preference) {
-  .bloom-once .plant-stem { animation: plant-draw 0.8s var(--ease-film) backwards; }
-  .bloom-once .plant-leaf { animation: plant-unfurl 0.55s var(--ease-pop) 0.45s backwards; }
-  .bloom-once .plant-leaf.bloom { animation-delay: 0.8s; }
-}
-
-/* Department leaves sway a little when you point at them. */
-.specimen { transform-origin: 50% 90%; transition: transform 0.5s cubic-bezier(0.3, 1.6, 0.5, 1); }
-li:hover .specimen { transform: rotate(-9deg); }
-
-/* A hand-drawn underline that draws itself the first time a heading is seen (components/ink.tsx). */
-.ink { position: relative; display: inline-block; padding-bottom: 0.2em; }
-.ink-line { position: absolute; left: -0.04em; bottom: -0.08em; width: min(100%, 9em); height: 0.3em; overflow: visible; pointer-events: none; }
-.ink-line path {
-  fill: none;
-  stroke: var(--color-sun);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset 0.9s var(--ease-film);
-}
-.ink[data-drawn="true"] .ink-line path { stroke-dashoffset: 0; }
-
-/* Just-added interview times sprout into the list, glowing green for a moment. */
-@keyframes sprout-in {
-  0% { opacity: 0; transform: translateY(6px); background-color: var(--color-leaf-tint); }
-  35% { opacity: 1; transform: none; background-color: var(--color-leaf-tint); }
-  100% { background-color: transparent; }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .sprout-in { animation: sprout-in 2.6s ease-out backwards; }
-  .sprout-in:nth-child(2) { animation-delay: 90ms; }
-  .sprout-in:nth-child(3) { animation-delay: 180ms; }
-  .sprout-in:nth-child(n + 4) { animation-delay: 270ms; }
-}
-
-/* Choosing a scorecard level fills its tile with green, like water soaking in. */
-.level-tile {
-  background-image: linear-gradient(var(--color-leaf-tint), var(--color-leaf-tint));
-  background-repeat: no-repeat;
-  background-position: left center;
-  background-size: 0% 100%;
-  transition: background-size 0.45s var(--ease-film), border-color 0.2s ease;
-}
-.level-tile:has(:checked) { background-size: 100% 100%; border-color: var(--color-leaf); }
-
-/* The leaf check beside "… scorecard is submitted." */
-@media (prefers-reduced-motion: no-preference) {
-  .leaf-check .check { animation: plant-draw 0.6s ease-out 0.15s backwards; }
-  .leaf-check .leaf { animation: plant-unfurl 0.45s var(--ease-pop) backwards; transform-box: fill-box; transform-origin: 50% 50%; }
-}
-.leaf-check .check { stroke-dasharray: 1; }
-
-/* The applicant's name arrives like a broadcast lower third: an amber bar rises, a smoked plate
-   slides in behind it, the name wipes on, then the details settle underneath. */
-.lower-third {
-  position: relative;
-  display: block;
-  width: fit-content;
-  max-width: 100%;
-  margin-top: 0.25rem;
-  padding: 0.55rem 2.2rem 0.7rem 1.15rem;
-  border-radius: 0 14px 14px 0;
-  background: linear-gradient(90deg, rgb(18 38 41 / 0.92), rgb(14 29 31 / 0.55) 70%, rgb(14 29 31 / 0));
-}
-.lower-third::before {
-  content: "";
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 3px;
-  border-radius: 2px;
-  background: var(--color-sun);
-  box-shadow: 0 0 16px rgb(240 182 74 / 0.55);
-  transform-origin: 50% 100%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .lower-third::before { animation: lt-bar 0.32s var(--ease-film) backwards; }
-  .lower-third { animation: lt-plate 0.5s var(--ease-film) 0.1s backwards; }
-  .lower-third .lt-name { animation: lt-wipe 0.62s var(--ease-film) 0.22s backwards; }
-  .lower-third .lt-meta { animation: lt-rise 0.4s var(--ease-pop) 0.6s backwards; }
-}
-@keyframes lt-bar { from { transform: scaleY(0); } }
-@keyframes lt-plate { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
-@keyframes lt-wipe { from { clip-path: inset(0 100% 0 0); transform: translateX(-14px); } to { clip-path: inset(0 0 0 0); transform: none; } }
-@keyframes lt-rise { from { opacity: 0; transform: translateY(6px); } }
-
-/* Panels rise into place one after another, once, when a page opens. */
-@media (prefers-reduced-motion: no-preference) {
-  .panel-rise { animation: rise-in 0.55s var(--ease-pop) backwards; }
-  .panel-rise:nth-child(2) { animation-delay: 70ms; }
-  .panel-rise:nth-child(3) { animation-delay: 140ms; }
-  .panel-rise:nth-child(4) { animation-delay: 210ms; }
-  .panel-rise:nth-child(5) { animation-delay: 280ms; }
-  .panel-rise:nth-child(6) { animation-delay: 350ms; }
-  .panel-rise:nth-child(n + 7) { animation-delay: 420ms; }
-}
-@keyframes rise-in { from { opacity: 0; transform: translateY(18px); } }
-
-/* Pages travel like a camera (components/page-fade.tsx): deeper slides in from the right, back up
-   slides in from the left, anything else fades. The top bar holds still. */
-/* The slide-in follows a real spring (src/lib/physics/motion.ts springEasing(): stiffness 170, damping
-   ratio 0.62, 0.56 s): a few pixels past, then settling. Written out in full (not a variable) so browsers
-   without linear() drop that declaration and keep the ease before it. */
-::view-transition-old(.page-fade) { animation: 140ms ease-in both page-fade-out; }
-::view-transition-new(.page-fade) { animation: 240ms ease-out 60ms both page-fade-in; }
-@keyframes page-fade-out { to { opacity: 0; } }
-@keyframes page-fade-in { from { opacity: 0; transform: translateY(8px); } }
-::view-transition-old(.nav-forward) { animation: 200ms cubic-bezier(0.4, 0, 1, 1) both slide-out-to-left; }
-::view-transition-new(.nav-forward) { animation: 420ms var(--ease-film) 60ms both slide-in-from-right; animation: 560ms linear(0, 0.024, 0.073, 0.141, 0.222, 0.309, 0.4, 0.49, 0.577, 0.658, 0.733, 0.801, 0.86, 0.911, 0.953, 0.989, 1.017, 1.038, 1.054, 1.064, 1.071, 1.074, 1.074, 1.071, 1.067, 1.062, 1.056, 1.049, 1.042, 1.036, 1.029, 1.023, 1.018, 1.013, 1.009, 1.006, 1.003, 1, 0.998, 0.997, 1) 60ms both slide-in-from-right; }
-::view-transition-old(.nav-back) { animation: 200ms cubic-bezier(0.4, 0, 1, 1) both slide-out-to-right; }
-::view-transition-new(.nav-back) { animation: 420ms var(--ease-film) 60ms both slide-in-from-left; animation: 560ms linear(0, 0.024, 0.073, 0.141, 0.222, 0.309, 0.4, 0.49, 0.577, 0.658, 0.733, 0.801, 0.86, 0.911, 0.953, 0.989, 1.017, 1.038, 1.054, 1.064, 1.071, 1.074, 1.074, 1.071, 1.067, 1.062, 1.056, 1.049, 1.042, 1.036, 1.029, 1.023, 1.018, 1.013, 1.009, 1.006, 1.003, 1, 0.998, 0.997, 1) 60ms both slide-in-from-left; }
-@keyframes slide-out-to-left { to { opacity: 0; transform: translateX(-56px); } }
-@keyframes slide-out-to-right { to { opacity: 0; transform: translateX(56px); } }
-@keyframes slide-in-from-right { from { opacity: 0; transform: translateX(72px); } }
-@keyframes slide-in-from-left { from { opacity: 0; transform: translateX(-72px); } }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; }
-.site-header { view-transition-name: site-header; }
-::view-transition-group(site-header) { animation: none; z-index: 100; }
-::view-transition-old(site-header) { display: none; }
-::view-transition-new(site-header) { animation: none; }
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
-
-/* Printing: plain white paper, black ink, no scene. */
-@media print {
-  :root {
-    --color-paper: #ffffff; --color-surface: #ffffff; --color-sunken: #f2f5f3;
-    --color-ink: #000000; --color-ink-2: #1f2a24; --color-ink-3: #3b4a42;
-    --color-line: #c9d3cd; --color-leaf-dark: #13542f;
-  }
-  html { color-scheme: light; }
-  html, body { background: #ffffff !important; }
-  .scene { display: none !important; }
-  .card { background: #ffffff !important; box-shadow: none !important; backdrop-filter: none !important; border-color: #c9d3cd !important; }
-  .ink-line path { stroke-dashoffset: 0 !important; }
-}
-
-/* The petal burst after booking and after a decision (components/fx/petals.tsx). */
-.petals { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 60; }
-.petal-anchor { display: inline-block; width: 0; height: 0; }
-@media print { .petals { display: none; } }
-
-/* The booking page's time picker (book/[id]/[key]/booking-picker.tsx): a strip of days, the open
-   day's times in morning / afternoon / evening, and a cinema ticket to confirm. */
+/* ------------------------------ Booking (book/[id]/[key]/booking-picker.tsx) ------------------------------ */
 .soonest {
-  display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; padding: 0.55rem 1.1rem;
-  border-radius: 999px; border: 1px solid rgb(240 182 74 / 0.45); background: rgb(240 182 74 / 0.08);
-  color: var(--color-ink); font-weight: 700; text-align: left; transition: background-color 0.2s ease, border-color 0.2s ease;
+  display: inline-flex; align-items: center; gap: 0.6rem; min-height: 2.875rem; padding: 0.5rem 1rem;
+  border: 3px solid var(--color-edge); background: var(--color-surface); box-shadow: inset 0 0 0 2px var(--color-sun);
+  color: var(--color-ink); font-weight: 700; text-align: left;
 }
-.soonest:hover { background: rgb(240 182 74 / 0.16); border-color: var(--color-sun); }
-.part-icon { width: 1.15rem; height: 1.15rem; flex-shrink: 0; fill: none; stroke: var(--color-sun); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.soonest:hover { background: var(--color-raised); }
+.part-icon { width: 1.25rem; height: 1.25rem; flex-shrink: 0; fill: none; stroke: var(--color-sun); stroke-width: 2; stroke-linecap: square; stroke-linejoin: miter; }
 
-/* The frame clips the strip's painting: without it WebKit counts the scrolled-away cards as page width. */
-.day-strip-frame { overflow: hidden; contain: paint; }
-.day-strip { display: flex; gap: 0.75rem; width: 100%; max-width: 100%; min-width: 0; overflow-x: auto; scroll-snap-type: x proximity; padding: 0.25rem 0.1rem 0.6rem; scrollbar-width: thin; }
-.day-card {
-  flex: 0 0 auto; min-width: 7.5rem; scroll-snap-align: start; text-align: left;
-  padding: 0.8rem 1rem 0.85rem; border-radius: 16px; border: 1px solid rgb(255 255 255 / 0.12);
-  background: rgb(14 29 31 / 0.7); transition: border-color 0.2s ease, background-color 0.2s ease, transform 0.2s var(--ease-film);
-}
-.day-card:hover { border-color: rgb(255 255 255 / 0.28); transform: translateY(-2px); }
-.day-card[aria-pressed="true"] { border-color: var(--color-sun); background: rgb(240 182 74 / 0.1); box-shadow: 0 0 0 1px rgb(240 182 74 / 0.35), 0 14px 30px -18px rgb(240 182 74 / 0.8); }
-.day-card-weekday { display: block; font-size: 0.72rem; letter-spacing: 0.16em; text-transform: uppercase; color: var(--color-ink-3); }
-.day-card[aria-pressed="true"] .day-card-weekday { color: var(--color-sun); }
-.day-card-date { display: block; font-family: var(--font-serif); font-size: 1.6rem; line-height: 1.15; color: var(--color-ink); }
-.day-card-count { display: block; margin-top: 0.15rem; font-size: 0.8rem; color: var(--color-ink-2); }
+/* Days: a strip that scrolls sideways on phones, wrapping rows on wider screens. The frame clips the
+   strip's painting: without it WebKit counts the scrolled-away cards as page width. */
+.day-strip-frame { overflow: hidden; contain: paint; margin-inline: -0.25rem; }
+.day-strip { display: flex; gap: 0.75rem; width: 100%; min-width: 0; overflow-x: auto; scroll-snap-type: x proximity; padding: 0.25rem 0.25rem 0.75rem; }
+@media (min-width: 48rem) { .day-strip { flex-wrap: wrap; overflow-x: visible; } }
+.day-card { flex: 0 0 auto; min-width: 7rem; scroll-snap-align: start; text-align: left; padding: 0.7rem 0.95rem; border: 3px solid var(--color-edge); background: var(--color-surface); color: var(--color-ink); }
+.day-card:hover { background: var(--color-raised); }
+.day-card[aria-pressed="true"] { background: var(--color-sun); color: var(--color-edge); }
+.day-card-weekday { display: block; font-size: 0.95rem; font-weight: 700; color: var(--color-ink-2); }
+.day-card-date { display: block; font-weight: 700; font-size: 1.3rem; line-height: 1.25; }
+.day-card-count { display: block; font-size: 0.9rem; color: var(--color-ink-2); }
+.day-card[aria-pressed="true"] :is(.day-card-weekday, .day-card-count) { color: var(--color-edge); }
 
-.part-row { display: grid; gap: 0.75rem; padding: 1rem 0; border-top: 1px solid rgb(255 255 255 / 0.08); }
+.part-row { display: grid; gap: 0.75rem; padding: 1rem 0; border-top: 2px solid var(--color-line); }
 .part-row:first-of-type { border-top: 0; }
 @media (min-width: 40rem) { .part-row { grid-template-columns: 11.5rem 1fr; align-items: start; } }
-.part-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 1rem; padding-top: 0.6rem; }
-.part-count { font-size: 0.82rem; font-weight: 500; color: var(--color-ink-3); }
-.part-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.4rem, 1fr)); gap: 0.5rem; }
-.time-chip {
-  width: 100%; min-height: 2.75rem; padding: 0.45rem 0.5rem; border-radius: 999px; border: 1px solid var(--color-line-mid);
-  background: var(--color-surface); color: var(--color-leaf-dark); font-weight: 700; line-height: 1.2;
-  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-}
+.part-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; font-size: 1.05rem; padding-top: 0.6rem; }
+.part-count { font-size: 0.92rem; font-weight: 400; color: var(--color-ink-3); }
+.part-times { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.6rem, 1fr)); gap: 0.5rem; }
+.time-chip { width: 100%; min-height: 2.875rem; padding: 0.4rem 0.5rem; border: 2px solid var(--color-line-strong); background: var(--color-sunken); color: var(--color-ink); font-weight: 700; line-height: 1.2; }
 .time-chip:hover { border-color: var(--color-leaf); background: var(--color-leaf-tint); }
-.time-chip[aria-pressed="true"] { background: var(--color-sun); border-color: var(--color-sun); color: var(--color-amber-ink); }
-.time-chip-local { display: block; font-size: 0.72rem; font-weight: 500; opacity: 0.85; }
+.time-chip[aria-pressed="true"] { background: var(--color-sun); border-color: var(--color-sun); color: var(--color-edge); }
+.time-chip-local { display: block; font-size: 0.8rem; font-weight: 400; }
 
-.ticket {
-  display: grid; overflow: hidden; border-radius: 20px; border: 1px solid rgb(240 182 74 / 0.4);
-  background: linear-gradient(135deg, rgb(26 36 30 / 0.95), rgb(14 29 31 / 0.95));
-  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.04), 0 24px 60px -30px rgb(240 182 74 / 0.6);
-}
-.ticket-main { padding: 1.4rem 1.5rem; }
-.ticket .chapter-label { font-size: 0.8rem; letter-spacing: 0.22em; }
-.ticket-stub {
-  position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1.25rem 1.5rem;
-  border-top: 1.5px dashed rgb(240 182 74 / 0.35);
-}
-.ticket-stub::before, .ticket-stub::after {
-  content: ""; position: absolute; width: 22px; height: 22px; border-radius: 50%; background: var(--color-paper);
-  border: 1px solid rgb(240 182 74 / 0.4); top: -12px;
-}
-.ticket-stub::before { left: -12px; }
-.ticket-stub::after { right: -12px; }
+/* The ticket to confirm: cream paper with a dashed tear line and the coral shadow. */
+.ticket { display: grid; background: var(--color-cream); color: var(--color-edge); border: 4px solid var(--color-edge); box-shadow: 6px 6px 0 var(--color-coral); }
+.ticket-main { padding: 1.3rem 1.5rem; }
+.ticket-stub { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; padding: 1.1rem 1.5rem 1.35rem; border-top: 3px dashed var(--color-edge); }
+.ticket .btn-quiet { color: #26364c; }
+.ticket .btn-quiet:hover:not(:disabled) { color: var(--color-edge); background: rgb(2 8 20 / 0.08); }
+.ticket :focus-visible { outline-color: #a3214a; }
 @media (min-width: 40rem) {
   .ticket { grid-template-columns: 1fr auto; }
-  .ticket-stub { flex-direction: column; align-items: stretch; justify-content: center; min-width: 13rem; border-top: 0; border-left: 1.5px dashed rgb(240 182 74 / 0.35); }
-  .ticket-stub::before, .ticket-stub::after { left: -12px; right: auto; }
-  .ticket-stub::before { top: -12px; }
-  .ticket-stub::after { top: auto; bottom: -12px; }
+  .ticket-stub { flex-direction: column; align-items: stretch; justify-content: center; min-width: 13rem; border-top: 0; border-left: 3px dashed var(--color-edge); }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .ticket { animation: ticket-in 0.45s var(--ease-pop) both; }
-  .day-times { animation: rise-in 0.4s var(--ease-film) both; }
-}
-@keyframes ticket-in { from { opacity: 0; transform: translateY(12px) scale(0.98); } }
 
-/* Interview calls (components/call/): the site's night look. Static: no moving dust or breathing
-   light, because a call needs the computer's attention for the video. */
-.call-stage {
-  background-color: var(--color-paper);
-  background-image: radial-gradient(ellipse 70% 55% at 10% -10%, rgb(240 182 74 / 0.12), transparent 60%),
-    radial-gradient(ellipse 55% 45% at 100% 110%, rgb(108 194 135 / 0.07), transparent 65%);
-  color: var(--color-ink);
-}
+/* The reference number (components/reference-tiles.tsx). */
+.ref-tiles { display: inline-flex; gap: 0.15rem; vertical-align: middle; }
+.ref-tile { display: inline-block; min-width: 1.3em; height: 1.6em; line-height: 1.6em; padding: 0 0.15em; text-align: center; background: var(--color-edge); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+/* A field with a problem gives one short shake (request-form.tsx). */
+@media (prefers-reduced-motion: no-preference) { .wobble { animation: wobble 0.36s ease-out; } }
+@keyframes wobble { 0%, 100% { transform: none; } 25% { transform: translateX(-5px); } 60% { transform: translateX(4px); } }
+
+/* ------------------------------ Interview calls (components/call/) ------------------------------
+   Deep navy and still: a call needs the computer's attention for the video. */
+.call-stage { background-color: #061020; color: var(--color-ink); }
 .call-muted { color: var(--color-ink-3); }
-.call-chip { padding: 0.3rem 0.7rem; border-radius: 999px; border: 1px solid var(--color-line-mid); background: rgb(255 255 255 / 0.03); }
-.call-tile { background: var(--color-sunken); border: 1px solid rgb(255 255 255 / 0.07); }
-.call-tile-speaking { box-shadow: 0 0 0 3px var(--color-sun), 0 0 26px -6px rgb(240 182 74 / 0.7); }
-.call-preview .call-tile { box-shadow: 0 30px 80px -40px rgb(240 182 74 / 0.45); }
-.call-tile-name { background: rgb(7 16 18 / 0.78); color: var(--color-ink); }
-.call-tile-muted { background: rgb(59 22 21 / 0.9); color: var(--color-danger); }
-.call-circle-leaf { background: #12301f; color: #a3dcb8; }
-.call-circle-sun { background: #2b2611; color: #f0bf46; }
-.call-circle-sky { background: #102636; color: #8fc8f0; }
-.call-circle-rose { background: #3b1615; color: #ff8f85; }
-.call-circle-mint { background: #15302b; color: #c9e6d3; }
-.call-btn { background: rgb(255 255 255 / 0.07); color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.12); }
-.call-btn:hover { background: rgb(255 255 255 / 0.13); }
-.call-btn-off { background: var(--color-danger-tint); color: var(--color-danger); border: 1px solid rgb(255 143 133 / 0.45); }
-.call-btn-on { background: var(--color-sun); color: var(--color-amber-ink); }
+.call-chip { padding: 0.25rem 0.6rem; border: 2px solid var(--color-line); background: var(--color-surface); }
+.call-tile { background: var(--color-surface); border: 3px solid var(--color-edge); box-shadow: 0 0 0 2px #2b5578; }
+.call-tile-speaking { box-shadow: 0 0 0 4px var(--color-sun); }
+.call-tile-name { background: rgb(2 8 20 / 0.86); color: var(--color-ink); }
+.call-tile-muted { background: var(--color-danger-tint); color: var(--color-danger); }
+.call-tile-hand { background: var(--color-sun); color: var(--color-edge); }
+.call-hand-inline { color: var(--color-sun); }
+.call-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 1.75rem; padding: 0.4rem 0.45rem; background: rgb(2 8 20 / 0.8); }
+.call-bars i { display: block; width: 3px; background: rgb(255 255 255 / 0.3); }
+.call-bars i:nth-child(1) { height: 5px; } .call-bars i:nth-child(2) { height: 8px; } .call-bars i:nth-child(3) { height: 11px; }
+.call-bars-3 i { background: var(--color-leaf); }
+.call-bars-2 i:nth-child(-n + 2) { background: var(--color-sun); }
+.call-bars-1 i:nth-child(1) { background: var(--color-danger); }
+.call-tile-pin { background: rgb(2 8 20 / 0.8); color: var(--color-ink); opacity: 0; }
+.call-tile:hover .call-tile-pin, .call-tile-pin:focus-visible, .call-tile-pin.is-pinned { opacity: 1; }
+.call-tile-pin.is-pinned { background: var(--color-sun); color: var(--color-edge); }
+@media (hover: none) { .call-tile-pin { opacity: 0.85; } }
+.call-strip { scrollbar-width: thin; }
+.call-question { background: var(--color-sunken); border: 2px solid var(--color-line); }
+.call-question.is-running { border-color: var(--color-sun); }
+.call-over { color: var(--color-sun); font-weight: 700; }
+.call-remove-sure { background: var(--color-danger-tint); color: var(--color-danger); }
+.call-link-box { background: var(--color-sunken); border: 2px solid var(--color-line); }
+.call-circle-leaf { background: #7ee08a; color: var(--color-edge); }
+.call-circle-sun { background: #ffd166; color: var(--color-edge); }
+.call-circle-sky { background: #9fd8f5; color: var(--color-edge); }
+.call-circle-rose { background: #ff9fb5; color: var(--color-edge); }
+.call-circle-mint { background: #f4f7e8; color: var(--color-edge); }
+.call-btn { background: var(--color-raised); color: var(--color-ink); border: 3px solid var(--color-edge); }
+.call-btn:hover { background: #2d4a78; }
+.call-btn-off { background: var(--color-danger-tint); color: var(--color-danger); border: 3px solid var(--color-danger); }
+.call-btn-on { background: var(--color-sun); color: var(--color-edge); border: 3px solid var(--color-edge); }
 .call-panel-btn { color: var(--color-ink-2); }
-.call-panel-btn:hover { background: rgb(255 255 255 / 0.08); color: var(--color-ink); }
-.call-panel-btn-on { background: rgb(240 182 74 / 0.16); color: var(--color-sun); }
-.call-count { background: var(--color-sun); color: var(--color-amber-ink); }
-.call-dock { background: rgb(14 29 31 / 0.8); border: 1px solid rgb(255 255 255 / 0.09); box-shadow: 0 18px 40px -24px rgb(0 0 0 / 0.9); }
-.call-leave { background: #ff8f85; color: #3b1615; }
-.call-leave:hover { background: #ffa69e; }
-.call-panel { background: var(--color-surface); color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.09); box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.9); }
-.call-knock { background: var(--color-surface); color: var(--color-ink); border: 1px solid rgb(240 182 74 / 0.5); box-shadow: 0 18px 40px -20px rgb(0 0 0 / 0.9); }
-.call-main-btn { background: var(--color-sun); color: var(--color-amber-ink); box-shadow: 0 0 0 1px rgb(255 220 150 / 0.45), 0 12px 34px -14px rgb(240 182 74 / 0.75); transition: background-color 0.2s ease; }
-.call-main-btn:hover { background: #f5c86f; }
-.call-quiet-btn { color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.2); transition: background-color 0.2s ease; }
-.call-quiet-btn:hover { background: rgb(255 255 255 / 0.08); }
+.call-panel-btn:hover { background: var(--color-raised); color: var(--color-ink); }
+.call-panel-btn-on { background: var(--color-raised); color: var(--color-sun); box-shadow: inset 0 -4px 0 var(--color-sun); }
+.call-count { background: var(--color-sun); color: var(--color-edge); }
+.call-dock { background: var(--color-surface); border: 3px solid var(--color-edge); box-shadow: 0 0 0 2px #2b5578; }
+.call-leave { background: #ff9f9a; color: #3b0d17; border: 3px solid var(--color-edge); }
+.call-leave:hover { background: #ffb8b4; }
+.call-panel { background: var(--color-surface); color: var(--color-ink); border: 3px solid var(--color-edge); box-shadow: 0 0 0 2px #2b5578; }
+.call-knock { background: var(--color-surface); color: var(--color-ink); border: 3px solid var(--color-sun); }
+.call-quiet-btn { color: var(--color-ink); border: 2px solid var(--color-line-strong); }
+.call-quiet-btn:hover { background: var(--color-raised); }
 .call-link-btn {
   display: inline-flex; min-height: 2.75rem; align-items: center; justify-content: center; gap: 0.5rem; padding: 0.35rem 1rem;
-  border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.16); background: rgb(255 255 255 / 0.05); color: var(--color-ink);
-  font-weight: 600; transition: background-color 0.2s ease, border-color 0.2s ease;
+  border: 3px solid var(--color-edge); background: var(--color-raised); color: var(--color-ink); font-weight: 700;
 }
-.call-link-btn:hover { background: rgb(255 255 255 / 0.1); border-color: rgb(255 255 255 / 0.3); }
+.call-link-btn:hover { background: #2d4a78; }
 .call-link-btn:disabled { opacity: 0.5; }
 .call-chat-name { color: var(--color-leaf-dark); }
 .call-chat-link { color: var(--color-sun); }
 .call-chat-problem { color: var(--color-danger); }
-.call-chat-input { background: rgb(255 255 255 / 0.05); border: 1px solid var(--color-line-mid); color: var(--color-ink); }
-.call-chat-input:focus { outline: none; border-color: var(--color-sun); }
+.call-chat-input { background: var(--color-sunken); border: 2px solid var(--color-line-strong); color: var(--color-ink); }
 .call-chat-input::placeholder { color: var(--color-ink-3); }
-.call-chat-send { background: var(--color-sun); color: var(--color-amber-ink); }
+.call-chat-send { background: var(--color-leaf); color: var(--color-edge); border: 3px solid var(--color-edge); }
 
-/* The hero render (components/cinema/hero-shot.tsx): a dark fade keeps the headline readable on
-   the left and lets the render melt into the page at the edges. */
-/* Shade for the words over the picture (the picture's own edges dissolve into the page: .sky-blend). */
-.hero-fade { background: linear-gradient(180deg, rgb(7 16 18 / 0.5) 0%, rgb(7 16 18 / 0) 24%); }
-@media (min-width: 64rem) {
-  .hero-fade {
-    background: linear-gradient(90deg, rgb(7 16 18 / 0.92) 0%, rgb(7 16 18 / 0.74) 26%, rgb(7 16 18 / 0.22) 46%, rgb(7 16 18 / 0) 58%),
-      linear-gradient(180deg, rgb(7 16 18 / 0.4) 0%, rgb(7 16 18 / 0) 12%);
-  }
-}
-/* The chapter cards' renders, with a soft shade at the bottom for the numeral. */
-.rail-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(0deg, rgb(7 16 18 / 0.85) 0%, rgb(7 16 18 / 0) 45%); pointer-events: none; }
-/* The hero's live sky: a new scene fades in over the old one; rain, snow and fog lie over the render. */
-.sky-layer img { display: block; }
-@keyframes sky-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes sky-fog { from { opacity: 0.7; transform: translateX(-1.5%); } to { opacity: 1; transform: translateX(1.5%); } }
-@media (prefers-reduced-motion: no-preference) {
-  .sky-in { animation: sky-in 1.6s ease both; }
-  .sky-fog { animation: sky-fog 26s ease-in-out infinite alternate; }
-}
-.weather-fx, .sky-fog { pointer-events: none; }
-.sky-fog { background: linear-gradient(0deg, rgb(205 214 218 / 0.45) 0%, rgb(205 214 218 / 0.16) 48%, rgb(205 214 218 / 0.3) 100%); }
-/* The 16:9 render covering the hero frame: as tall as the frame, anchored right of centre (the
-   clover) on narrower screens, exactly the frame from 1024px. Things laid on the render (the
-   flower's frames) use percentages of this box, so they stay on the flower at every width. */
-.sky-stage { position: absolute; top: 0; left: 70%; height: 100%; aspect-ratio: 16 / 9; transform: translateX(-70%); }
-@media (min-width: 64rem) { .sky-stage { left: 50%; transform: translateX(-50%); } }
-/* The picture flows into the page: on phones its top and bottom dissolve (it sits between the words
-   and the chapters); on wide screens its sides and bottom do, so a centred picture has no edges. */
-.sky-blend {
-  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(180deg, transparent 0%, #000 13%, #000 82%, transparent 100%);
-}
-@media (min-width: 64rem) {
-  .sky-blend {
-    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 84%, transparent 100%);
-    -webkit-mask-composite: source-in;
-    mask-image: linear-gradient(90deg, transparent 0%, #000 12%, #000 88%, transparent 100%), linear-gradient(180deg, #000 84%, transparent 100%);
-    mask-composite: intersect;
-  }
-}
-/* Every sky in the site's colours: a little teal in its hue, and the site's amber lamp from the upper left. */
-.sky-tint { pointer-events: none; background: rgb(18 74 68); mix-blend-mode: color; opacity: 0.16; }
-.sky-lamp { pointer-events: none; mix-blend-mode: screen; background: radial-gradient(ellipse 60% 80% at 4% 0%, rgb(240 182 74 / 0.16), rgb(240 182 74 / 0) 70%); }
-/* The flower's patch (clover.py --crop flower: 2826, 498, 609 × 521 of 3840 × 2160), its opening
-   frames with a soft edge, a faint glow as it opens, and where the pointer makes it bloom. */
-.bloom-at { left: 73.594%; top: 23.056%; width: 15.859%; height: 24.12%; }
-.bloom-frame { mask-image: radial-gradient(ellipse 46% 44% at 47.5% 44%, #000 74%, transparent 100%); transition: opacity 0.22s ease; }
-.bloom-gone { opacity: 0; }
-.bloom-glow { pointer-events: none; mix-blend-mode: screen; opacity: 0; transition: opacity 0.6s ease;
-  background: radial-gradient(circle at 47.5% 42%, rgb(255 244 214 / 0.42) 0%, rgb(255 238 200 / 0.14) 24%, rgb(255 232 186 / 0) 44%); }
-.bloom-glow[data-level="2"] { opacity: 0.25; }
-.bloom-glow[data-level="3"] { opacity: 0.5; }
-.bloom-glow[data-level="4"] { opacity: 0.7; }
-.bloom-hit { left: 76.6%; top: 25%; width: 9.2%; height: 16.5%; border-radius: 50%; }
-@media (prefers-reduced-motion: reduce) { .bloom-frame, .bloom-glow { transition: none; } }
-/* The clock chip: dark glass over the scene, and the place search under it. */
-.sky-chip {
-  display: block; text-align: left; cursor: pointer;
-  padding: 0.7rem 0.9rem; border-radius: 16px;
-  background: rgb(7 16 18 / 0.62); color: var(--color-ink);
-  border: 1px solid rgb(255 255 255 / 0.14);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08), 0 18px 40px -22px rgb(0 0 0 / 0.9);
-  backdrop-filter: blur(10px) saturate(1.2);
-  transition: background-color 0.2s ease, border-color 0.2s ease;
-}
-.sky-chip:hover { background: rgb(7 16 18 / 0.74); border-color: rgb(255 255 255 / 0.24); }
-.sky-chip:focus-visible { outline: 2px solid var(--color-sun); outline-offset: 2px; }
-.sky-credit { font-size: 0.7rem; padding: 0.1rem 0.55rem; border-radius: 999px; background: rgb(7 16 18 / 0.6); color: var(--color-ink-2); text-decoration: none; }
-.sky-credit:hover { color: var(--color-ink); text-decoration: underline; }
-.sky-picker { padding: 0.9rem; border-radius: 16px; background: var(--color-surface); color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.1); box-shadow: 0 24px 60px -30px rgb(0 0 0 / 0.9); }
-.sky-result { display: block; width: 100%; text-align: left; padding: 0.45rem 0.6rem; border-radius: 10px; color: var(--color-ink); cursor: pointer; }
-.sky-result:hover, .sky-result:focus-visible { background: rgb(255 255 255 / 0.08); }
-.sky-mine { display: block; width: 100%; padding: 0.55rem 0.8rem; border-radius: 999px; border: 1px solid rgb(255 255 255 / 0.2); color: var(--color-ink); font-size: 0.9rem; font-weight: 600; cursor: pointer; }
-.sky-mine:hover { background: rgb(255 255 255 / 0.08); }
-/* The hero's life (fx/hero-life.tsx): the thunder shakes the picture's layer; labels rock on springs. */
-.hero-frame > .depth-mid { translate: var(--shake-x, 0px) var(--shake-y, 0px); }
-.hero-life { pointer-events: none; }
-/* The clock's digits roll like an odometer (cinema/rolling-time.tsx). */
-.roll-time { display: inline-flex; line-height: 1; }
-.roll, .roll-fixed { display: inline-block; height: 1em; line-height: 1em; }
-.roll { overflow: hidden; }
-.roll-col { display: block; transform: translateY(calc(var(--d, 0) * -1em)); transition: transform 0.45s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.roll-col > i { display: block; height: 1em; font-style: normal; }
-.roll-snap { transition: none; }
-@media (prefers-reduced-motion: reduce) { .roll-col { transition: none; } }
-/* Site-wide seasonal physics (fx/site-life.tsx): things drifting down behind the content, snow caps on
-   the cards above them (under the top bar), the logo's sprout leaning into fast scrolling. */
-.site-back, .site-front { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; }
-.site-back { z-index: -1; }
-.site-front { z-index: 25; }
-.sprout-lean { transform-origin: 50% 88%; }
-@media print { .site-back, .site-front { display: none; } }
-/* iPhone: the hero's "Tilt" button (cinema/tilt-button.tsx). */
-.sky-tilt { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 2.25rem; padding: 0.35rem 0.75rem; border-radius: 999px; font-size: 0.82rem; font-weight: 700;
-  background: rgb(7 16 18 / 0.62); color: var(--color-ink); border: 1px solid rgb(255 255 255 / 0.16); backdrop-filter: blur(10px); }
-/* The department cards hang from their top edge (cinema/packets.tsx). */
-.packets > li { transform-origin: 50% 0; }
-/* ───── Part 3 of the physics: the request form and booking (docs/superpowers/specs/2026-12-16-form-booking-physics-design.md).
-   The springy and bouncing timings are curves sampled from our physics (src/lib/physics/motion.ts: springEasing,
-   bounceEasing), written out in full so browsers without linear() drop them and keep the plain ease before. ───── */
-/* 21 · The form's plant (form-growth.tsx): stem drawn by its dash offset, leaves and flower scaled by script. */
-.form-plant { width: 3.4rem; height: 5.75rem; flex: none; overflow: visible; }
-.form-plant .fp-stem { fill: none; stroke: #2f8f4e; stroke-width: 2.4; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
-.form-plant .fp-leaf, .form-plant .fp-bloom { transform-box: fill-box; scale: 0; }
-.form-plant .fp-leaf.left { transform-origin: 100% 100%; fill: #6cc287; }
-.form-plant .fp-leaf.right { transform-origin: 0% 100%; fill: #8fd3a5; }
-.form-plant .fp-bloom { transform-origin: 50% 100%; }
-/* 23 · A seed dropped into a ticked box or chosen option: falls, bounces lower each time, fades. */
-.seed-host { position: relative; }
-.seed-drop { position: absolute; left: var(--sx, 0); top: var(--sy, 0); width: 7px; height: 9px; margin: -4.5px 0 0 -3.5px; border-radius: 50% 50% 45% 45%;
-  background: radial-gradient(circle at 35% 30%, #f6cf7a, #b8771f); pointer-events: none; z-index: 5;
-  animation: seed-drop 0.9s ease-in forwards, seed-fade 0.35s ease 0.95s forwards;
-  animation: seed-drop 0.9s linear(0, 0.001, 0.006, 0.013, 0.022, 0.035, 0.051, 0.069, 0.09, 0.114, 0.14, 0.17, 0.202, 0.237, 0.275, 0.316, 0.359, 0.406, 0.455, 0.507, 0.562, 0.619, 0.679, 0.743, 0.809, 0.877, 0.949, 0.991, 0.963, 0.938, 0.916, 0.897, 0.88, 0.867, 0.856, 0.848, 0.843, 0.84, 0.841, 0.844, 0.85, 0.859, 0.87, 0.885, 0.902, 0.922, 0.945, 0.97, 0.999, 0.99, 0.982, 0.977, 0.975, 0.975, 0.978, 0.985, 0.993, 0.998, 0.996, 0.997, 1) forwards, seed-fade 0.35s ease 0.95s forwards; }
-@keyframes seed-drop { from { translate: 0 -34px; } to { translate: 0 0; } }
-@keyframes seed-fade { to { opacity: 0; scale: 0.4; } }
-/* 26 · The reference drops in as tiles. */
-.ref-tiles { display: inline-flex; gap: 0.16rem; vertical-align: middle; }
-.ref-tile { display: inline-block; min-width: 1.3em; height: 1.65em; line-height: 1.65em; padding: 0 0.12em; text-align: center; border-radius: 0.3em;
-  background: rgb(255 255 255 / 0.08); border: 1px solid rgb(255 255 255 / 0.18); box-shadow: inset 0 -2px 0 rgb(0 0 0 / 0.3); font-weight: 800; font-variant-numeric: tabular-nums; }
-/* 27 · The day strip can be dragged and thrown with a mouse (booking-picker.tsx); the chosen day lifts. */
-@media (hover: hover) and (pointer: fine) { .day-strip { cursor: grab; } }
-.day-strip[data-dragging], .day-strip[data-gliding] { scroll-snap-type: none; }
-.day-strip[data-dragging] { cursor: grabbing; user-select: none; }
-.day-card[aria-pressed="true"] { translate: 0 -5px; }
-/* 28 · The picked time flies to the ticket (position set by script through --fx/--fy). */
-.time-flyer { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; padding: 0.35rem 0.85rem; border-radius: 999px; font-weight: 700;
-  background: var(--color-sun); color: var(--color-amber-ink); translate: var(--fx, 0) var(--fy, 0); box-shadow: 0 10px 30px -10px rgb(240 182 74 / 0.9); }
-/* 30 · The progress plants lean as you scroll (rotate set by script). */
-.progress-plant { transform-origin: 50% 95%; }
-@media (prefers-reduced-motion: no-preference) {
-  /* 22 · A field with a problem shakes and settles (a loose spring). */
-  .wobble { animation: wobble 0.8s ease-out; animation: wobble 0.8s linear(0, 0.14, 0.42, 0.77, 1.114, 1.391, 1.557, 1.598, 1.522, 1.36, 1.153, 0.946, 0.777, 0.673, 0.643, 0.683, 0.777, 0.899, 1.023, 1.126, 1.192, 1.213, 1.192, 1.138, 1.066, 0.991, 0.929, 0.888, 0.873, 0.884, 0.915, 0.957, 1.002, 1.04, 1.066, 1.075, 1.07, 1.052, 1.027, 1.001, 0.978, 0.962, 0.955, 0.958, 0.968, 0.982, 0.998, 1.012, 1); }
-  /* 24 · The picked time pops; its neighbours are nudged aside and spring back. */
-  .time-chip.chip-pop { animation: chip-pop 0.6s ease-out; animation: chip-pop 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
-  .time-chip.nudge-left { animation: nudge-left 0.6s ease-out; animation: nudge-left 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
-  .time-chip.nudge-right { animation: nudge-right 0.6s ease-out; animation: nudge-right 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
-  .ticket.ticket-land { animation: ticket-land 0.6s ease-out; animation: ticket-land 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
-  /* 25 · Buttons that send squash when pressed and stretch back past their shape on release. */
-  .squash { transition: scale 0.45s ease-out; transition: scale 0.5s linear(0, 0.052, 0.16, 0.306, 0.473, 0.647, 0.813, 0.963, 1.088, 1.185, 1.251, 1.289, 1.3, 1.289, 1.259, 1.218, 1.168, 1.117, 1.066, 1.02, 0.981, 0.95, 0.928, 0.915, 0.91, 0.912, 0.92, 0.932, 0.946, 0.962, 1); }
-  .squash:active:not(:disabled) { scale: 1.06 0.9; transition: scale 0.07s ease-out; }
-  .ref-tile { animation: tile-drop 0.8s ease-in backwards; animation: tile-drop 0.8s linear(0, 0.001, 0.006, 0.013, 0.022, 0.035, 0.051, 0.069, 0.09, 0.114, 0.14, 0.17, 0.202, 0.237, 0.275, 0.316, 0.359, 0.406, 0.455, 0.507, 0.562, 0.619, 0.679, 0.743, 0.809, 0.877, 0.949, 0.991, 0.963, 0.938, 0.916, 0.897, 0.88, 0.867, 0.856, 0.848, 0.843, 0.84, 0.841, 0.844, 0.85, 0.859, 0.87, 0.885, 0.902, 0.922, 0.945, 0.97, 0.999, 0.99, 0.982, 0.977, 0.975, 0.975, 0.978, 0.985, 0.993, 0.998, 0.996, 0.997, 1) backwards; }
-  .ref-tile:nth-child(2) { animation-delay: 0.06s; }
-  .ref-tile:nth-child(3) { animation-delay: 0.12s; }
-  .ref-tile:nth-child(4) { animation-delay: 0.18s; }
-  .ref-tile:nth-child(5) { animation-delay: 0.24s; }
-  .ref-tile:nth-child(6) { animation-delay: 0.30s; }
-  .ref-tile:nth-child(7) { animation-delay: 0.36s; }
-  .ref-tile:nth-child(8) { animation-delay: 0.42s; }
-  .ref-tile:nth-child(9) { animation-delay: 0.48s; }
-  .ref-tile:nth-child(10) { animation-delay: 0.54s; }
-  .ref-tile:nth-child(11) { animation-delay: 0.60s; }
-  .ref-tile:nth-child(12) { animation-delay: 0.66s; }
-  .day-card { transition: translate 0.5s ease-out; transition: translate 0.5s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s var(--ease-film); }
-}
-@keyframes wobble { from { translate: 7px 0; } to { translate: 0 0; } }
-@keyframes chip-pop { from { scale: 0.82; } to { scale: 1; } }
-@keyframes nudge-left { from { translate: -6px 0; } to { translate: 0 0; } }
-@keyframes nudge-right { from { translate: 6px 0; } to { translate: 0 0; } }
-@keyframes ticket-land { from { scale: 0.96; } to { scale: 1; } }
-@keyframes tile-drop { from { translate: 0 -2.2em; opacity: 0.25; } to { translate: 0 0; opacity: 1; } }
-/* ───── Part 4 of the physics: admin and calls (docs/superpowers/specs/2026-12-16-admin-call-physics-design.md).
-   Small and brief: these are work areas. Same curves as part 3. ───── */
-/* 35 · Counts that roll (admin-motion.tsx RollingCount, using the clock's odometer digits). */
-.count-roll { display: inline-flex; vertical-align: -0.12em; font-variant-numeric: tabular-nums; }
-/* 32 · The scorecard dial; the needle turns on its own rotate (script). */
-.level-gauge { width: 3.25rem; height: 2rem; flex: none; overflow: visible; }
-.level-gauge .lg-arc { fill: none; stroke: rgb(255 255 255 / 0.18); stroke-width: 3; stroke-linecap: round; }
-.level-gauge .lg-tick { stroke: rgb(255 255 255 / 0.45); stroke-width: 2; stroke-linecap: round; }
-.level-gauge .lg-needle { transform-box: view-box; transform-origin: 32px 34px; }
-.level-gauge .lg-needle line { stroke: var(--color-sun); stroke-width: 2.6; stroke-linecap: round; }
-.level-gauge .lg-hub { fill: var(--color-sun); }
-/* 37 · Reactions floating up over the call (call-physics.tsx), and their tray. */
+/* Reactions floating up over the call (call-physics.tsx). */
 .reaction-layer { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 15; }
 .reaction-float { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 2rem; line-height: 1;
   translate: var(--rx, 0) var(--ry, 0); scale: var(--rs, 1); opacity: var(--ra, 0); }
-.reaction-float small { font-size: 0.7rem; font-weight: 700; padding: 0.1rem 0.45rem; border-radius: 999px; background: rgb(7 16 18 / 0.72); color: var(--color-ink); white-space: nowrap; }
-.reaction-pick:hover, .reaction-pick:focus-visible { background: rgb(255 255 255 / 0.1); }
+.reaction-float small { font-size: 0.8rem; font-weight: 700; padding: 0.1rem 0.45rem; background: rgb(2 8 20 / 0.86); color: var(--color-ink); white-space: nowrap; }
+.reaction-pick:hover, .reaction-pick:focus-visible { background: var(--color-raised); }
 @media (prefers-reduced-motion: no-preference) {
-  /* 31 · New requests drop in and bounce; the rows below are nudged down for a moment. */
-  .row-drop { animation: row-drop 0.85s ease-in backwards; animation: row-drop 0.85s linear(0, 0.001, 0.006, 0.013, 0.022, 0.035, 0.051, 0.069, 0.09, 0.114, 0.14, 0.17, 0.202, 0.237, 0.275, 0.316, 0.359, 0.406, 0.455, 0.507, 0.562, 0.619, 0.679, 0.743, 0.809, 0.877, 0.949, 0.991, 0.963, 0.938, 0.916, 0.897, 0.88, 0.867, 0.856, 0.848, 0.843, 0.84, 0.841, 0.844, 0.85, 0.859, 0.87, 0.885, 0.902, 0.922, 0.945, 0.97, 0.999, 0.99, 0.982, 0.977, 0.975, 0.975, 0.978, 0.985, 0.993, 0.998, 0.996, 0.997, 1) backwards; animation-delay: calc(var(--i, 0) * 90ms); }
-  .row-nudge { animation: row-nudge 0.6s ease-out; animation: row-nudge 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1); }
-  /* 33 · The decision's preview folds into a letter and flies off while it sends. */
-  .letter-fly { animation: letter-fly 0.95s cubic-bezier(0.5, 0, 0.75, 0.4) forwards; transform-origin: 50% 0; }
-  /* 34 · A deleted request tips over, spins a little and falls away (gravity: an ease-in fall). */
-  .fall-away { animation: fall-away 0.7s cubic-bezier(0.55, 0, 1, 0.45) forwards; transform-origin: 0 100%; pointer-events: none; }
-  /* 36 · A new chat message rises into place and wobbles gently as it settles. */
-  .chat-rise { animation: chat-rise 0.6s ease-out backwards; animation: chat-rise 0.6s linear(0, 0.06, 0.179, 0.335, 0.507, 0.678, 0.836, 0.97, 1.076, 1.152, 1.199, 1.22, 1.218, 1.201, 1.171, 1.135, 1.097, 1.06, 1.026, 0.999, 0.977, 0.962, 0.954, 0.951, 0.953, 0.958, 0.965, 0.973, 0.981, 0.989, 0.996, 1.002, 1.006, 1.009, 1.01, 1.011, 1) backwards; }
-  /* 38 · Someone waiting to be let in knocks: two quick taps, again every 10 s. */
-  .knocking { animation: knock 10s ease-out 0.25s infinite; }
-  /* 40 · The speaking ring follows the voice (parts.tsx sets --speak, 0–1, on a spring). */
-  .call-tile[data-level], .call-tile[data-level].call-tile-speaking {
-    box-shadow: 0 0 0 calc(var(--speak, 0) * 3px) var(--color-sun), 0 0 calc(var(--speak, 0) * 28px) -6px rgb(240 182 74 / 0.75);
+  .chat-rise { animation: chat-rise 0.2s ease-out backwards; }
+  /* Someone waiting to be let in: one short shake when the notice appears. */
+  .knocking { animation: wobble 0.36s ease-out 0.2s 2; }
+  /* The speaking ring follows the voice (parts.tsx sets --speak, 0–1). */
+  .call-tile[data-level], .call-tile[data-level].call-tile-speaking { box-shadow: 0 0 0 calc(2px + var(--speak, 0) * 3px) var(--color-sun); }
+}
+@keyframes chat-rise { from { transform: translateY(8px); opacity: 0.3; } }
+
+}
+
+/* ------------------------------ Printing: white paper, black ink, no sea ------------------------------ */
+@media print {
+  :root {
+    --color-paper: #ffffff; --color-surface: #ffffff; --color-sunken: #f2f5f3; --color-raised: #ffffff;
+    --color-ink: #000000; --color-ink-2: #1f2a24; --color-ink-3: #3b4a42;
+    --color-line: #c9d3cd; --color-leaf-dark: #13542f; --color-sun: #000000;
   }
+  html { color-scheme: light; }
+  html, body, .site-header { background: #ffffff !important; }
+  .shore, .sea-top, .seabed-weed { display: none !important; }
+  .card, .inset-block { background: #ffffff !important; box-shadow: none !important; border-color: #c9d3cd !important; }
 }
-@keyframes row-drop { from { translate: 0 -1.6rem; opacity: 0.2; } to { translate: 0 0; opacity: 1; } }
-@keyframes row-nudge { from { translate: 0 6px; } to { translate: 0 0; } }
-@keyframes letter-fly {
-  0% { transform: none; opacity: 1; }
-  32% { transform: scale(0.82, 0.22); opacity: 1; }
-  100% { transform: translate(14rem, -16rem) rotate(-14deg) scale(0.3, 0.1); opacity: 0; }
-}
-@keyframes fall-away {
-  0% { transform: none; opacity: 1; }
-  22% { transform: rotate(-4deg); opacity: 1; }
-  100% { transform: translateY(85vh) rotate(16deg); opacity: 0; }
-}
-@keyframes chat-rise { from { translate: 0 14px; opacity: 0.3; } to { translate: 0 0; opacity: 1; } }
-@keyframes knock {
-  0%, 9%, 100% { rotate: 0deg; translate: 0 0; }
-  1.2% { rotate: -2.2deg; translate: -2px 0; }
-  2.4% { rotate: 1.6deg; translate: 2px 0; }
-  3.6% { rotate: 0deg; translate: 0 0; }
-  5% { rotate: -2.2deg; translate: -2px 0; }
-  6.2% { rotate: 1.6deg; translate: 2px 0; }
-  7.4% { rotate: -0.6deg; translate: 0 0; }
-}
-/* Callouts sit over bright daylight too, so they carry their own shadow. */
-.callout { text-shadow: 0 1px 2px rgb(0 0 0 / 0.7), 0 0 14px rgb(0 0 0 / 0.45); }

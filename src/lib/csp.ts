@@ -18,7 +18,9 @@ export function buildCsp({ nonce, dev, upgradeInsecure }: CspOptions): string {
   if (!/^[A-Za-z0-9+/=_-]{16,}$/.test(nonce)) throw new Error("CSP nonce must be a random base64 value");
   const directives: [string, ...string[]][] = [
     ["default-src", "'self'"],
-    ["script-src", "'self'", `'nonce-${nonce}'`, "'strict-dynamic'", ...(dev ? ["'unsafe-eval'"] : [])],
+    // 'wasm-unsafe-eval' lets WebAssembly compile (the calls' background blur, worked out on the device);
+    // it does not allow JavaScript eval.
+    ["script-src", "'self'", `'nonce-${nonce}'`, "'strict-dynamic'", "'wasm-unsafe-eval'", ...(dev ? ["'unsafe-eval'"] : [])],
     ["style-src", "'self'", dev ? "'unsafe-inline'" : `'nonce-${nonce}'`],
     ["img-src", "'self'", "data:"],
     ["font-src", "'self'"],

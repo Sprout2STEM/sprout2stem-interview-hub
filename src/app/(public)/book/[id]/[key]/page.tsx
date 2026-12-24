@@ -8,7 +8,6 @@ import { inviteUrl } from "@/lib/call/keys";
 import { withApplicant } from "@/lib/db/context";
 import { formatReference } from "@/lib/open-requests/reference";
 import { requestNow } from "@/lib/time";
-import { Ink } from "@/components/ink";
 import { ReferenceTiles } from "@/components/reference-tiles";
 
 export const metadata: Metadata = { title: "Pick your interview time", referrer: "no-referrer" };
@@ -33,8 +32,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
 
   if (!data) {
     return (
-      <div className="card mx-3 my-6 rounded-[var(--radius-panel)] px-5 py-8 sm:mx-auto sm:my-10 sm:px-10 sm:py-10 max-w-xl">
-        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]"><Ink>This booking link doesn&apos;t work.</Ink></h1>
+      <div className="card mx-3 my-6 px-5 py-8 sm:mx-auto sm:my-10 sm:px-10 sm:py-10 max-w-xl">
+        <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">This booking link doesn&apos;t work.</h1>
         <p className="mt-4 text-ink-2">Use the whole link from the email we sent you, or ask the Sprout2STEM team for a new one.</p>
       </div>
     );
