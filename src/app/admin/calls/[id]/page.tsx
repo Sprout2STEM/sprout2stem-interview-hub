@@ -25,7 +25,7 @@ export default async function AdminCallPage({ params }: { params: Promise<{ id: 
   const meeting = call.kind === "meeting";
   const backHref = meeting ? "/admin/meetings" : `/admin/requests/${call.request_id}`;
   const backLabel = meeting ? "Back to Meetings" : "Back to the request";
-  const back = <a href={backHref} className="call-main-btn inline-flex min-h-11 items-center rounded-full px-6 font-bold no-underline">{backLabel}</a>;
+  const back = <a href={backHref} className="btn btn-primary">{backLabel}</a>;
   if (call.status !== "open") return <CallMessage title={meeting ? "This meeting has ended." : "This call has ended."}>{back}</CallMessage>;
 
   if (meeting) {

@@ -1,7 +1,6 @@
 "use client";
 
 import { useActionState, useEffect, useRef, useTransition, type FormEvent } from "react";
-import { LevelGauge } from "@/components/admin-motion";
 import { saveScorecardAction, type ScorecardState } from "../actions";
 import { Alert, Button, Field, Input, Textarea } from "@/components/ui";
 import { friendlyAction } from "@/lib/forms/friendly-action";
@@ -30,17 +29,7 @@ const RECOMMENDATIONS = [
 ] as const;
 
 const tile =
-  "level-tile flex cursor-pointer flex-col gap-1 rounded-[var(--radius-control)] border border-line-mid bg-surface p-3 text-[0.95rem] hover:border-line-strong";
-
-/** A leaf with a check that draws itself, beside "… scorecard is submitted." */
-function LeafCheck() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" className="leaf-check size-6 shrink-0">
-      <path className="leaf" d="M12 22C5 17 3.5 10 6 3.5c5 .6 10.5 3.7 13 9.5-1.5 5-4 7.6-7 9z" fill="var(--color-leaf)" />
-      <path className="check" pathLength={1} d="M8.5 12.6l2.6 2.6 4.6-5.4" stroke="#fff" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+  "flex cursor-pointer flex-col gap-1 border-2 border-line-strong bg-sunken p-3 text-[0.95rem] hover:border-ink-3 has-[:checked]:border-leaf has-[:checked]:bg-leaf-tint";
 
 /** One interviewer's scorecard: a level per criterion, a recommendation and a summary. */
 export function ScorecardForm({ requestId, criteria, initial }: { requestId: string; criteria: Criterion[]; initial?: ScorecardValues }) {
@@ -61,7 +50,7 @@ export function ScorecardForm({ requestId, criteria, initial }: { requestId: str
   };
 
   return (
-    <form ref={form} onSubmit={submit} className="space-y-6">
+    <form ref={form} onSubmit={submit} className="@container space-y-6">
       <input type="hidden" name="request" value={requestId} />
       <div className="max-w-sm">
         <Field label="Your name" htmlFor="scorer" hint="Saving again under the same name updates your scorecard.">
@@ -73,20 +62,16 @@ export function ScorecardForm({ requestId, criteria, initial }: { requestId: str
         const current = initial?.scores[c.id];
         return (
           <fieldset key={c.id} data-criterion={c.id} className="space-y-3 border-t border-line pt-5">
-            <legend className="float-left flex w-full items-center justify-between gap-3 font-serif text-[1.15rem] font-bold">
-              <span>{c.name}</span>
-              {/* A dial whose needle swings to the level chosen (admin-motion.tsx). */}
-              <LevelGauge name={`score:${c.id}`} levels={c.levels.length} initial={current?.score ?? undefined} />
-            </legend>
+            <legend className="float-left w-full font-pixel text-[1.25rem] font-semibold">{c.name}</legend>
             {c.description && <p className="clear-left text-[0.95rem] text-ink-3">{c.description}</p>}
             <input type="hidden" name="criterion" value={c.id} />
-            <div className="clear-left grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="clear-left grid gap-2 @md:grid-cols-2 @3xl:grid-cols-4">
               {c.levels.map((l) => (
                 <label key={l.level} className={tile}>
                   <span className="flex items-center gap-2">
                     <input type="radio" name={`score:${c.id}`} value={l.level} defaultChecked={current?.score === l.level}
                       aria-label={`${l.level} ${l.descriptor}`} className="size-4 accent-[var(--color-leaf)]" />
-                    <span className="font-serif text-[1.2rem] font-extrabold leading-none text-leaf-dark" aria-hidden="true">{l.level}</span>
+                    <span className="text-[1.2rem] font-bold leading-none text-leaf-dark" aria-hidden="true">{l.level}</span>
                   </span>
                   <span className="text-ink-2" aria-hidden="true">{l.descriptor}</span>
                 </label>
@@ -100,10 +85,10 @@ export function ScorecardForm({ requestId, criteria, initial }: { requestId: str
       })}
 
       <fieldset className="border-t border-line pt-5">
-        <legend className="float-left w-full font-serif text-[1.15rem] font-bold">Recommendation</legend>
+        <legend className="float-left w-full font-pixel text-[1.25rem] font-semibold">Recommendation</legend>
         <div className="clear-left flex flex-wrap gap-2 pt-3">
           {RECOMMENDATIONS.map(([value, label]) => (
-            <label key={value} className={`${tile} min-h-11 flex-row items-center px-4 py-2 font-semibold`}>
+            <label key={value} className={`${tile} min-h-11 flex-row items-center gap-2 px-4 py-2 font-semibold`}>
               <input type="radio" name="recommendation" value={value} defaultChecked={initial?.recommendation === value} className="size-4 accent-[var(--color-leaf)]" />
               {label}
             </label>
@@ -117,12 +102,7 @@ export function ScorecardForm({ requestId, criteria, initial }: { requestId: str
 
       {state.error && <Alert tone="danger">{state.error}</Alert>}
       {state.done && !state.error && (
-        <Alert tone="success">
-          <span className="flex items-center gap-2.5">
-            {state.done.endsWith("submitted.") && <LeafCheck />}
-            {state.done}
-          </span>
-        </Alert>
+        <Alert tone="success">{state.done}</Alert>
       )}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" name="intent" value="submit" disabled={pending}>{pending ? "Saving…" : "Submit scorecard"}</Button>

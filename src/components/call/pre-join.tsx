@@ -131,7 +131,7 @@ export function PreJoin({
         <div className="text-center lg:text-left">
           <p className="flex items-center justify-center gap-3 lg:justify-start">
             <SproutMark className="size-9" />
-            <span className="chapter-label text-[0.82rem]">{kicker}</span>
+            <span className="kicker text-[0.82rem]">{kicker}</span>
           </p>
           <h1 className="mt-5 text-[2.6rem] leading-[1.05] sm:text-[3.2rem]">Ready to join?</h1>
           <p className="mt-2 text-ink-2">{title}</p>
@@ -146,7 +146,7 @@ export function PreJoin({
           )}
           {blocked && <p className="mx-auto mt-4 max-w-sm text-sm text-warn lg:mx-0">{blocked}</p>}
           {error && <p role="alert" className="mx-auto mt-4 max-w-sm text-sm font-semibold text-danger lg:mx-0">{error}</p>}
-          <button type="button" onClick={() => void join()} disabled={!stream || busy} className="call-main-btn mt-7 inline-flex h-12 items-center rounded-full px-8 font-bold disabled:opacity-50">
+          <button type="button" onClick={() => void join()} disabled={!stream || busy} className="btn btn-primary mt-7 min-h-13 px-8 text-[1.15rem]">
             {busy ? "Joining…" : actionLabel}
           </button>
           <p className="call-muted mt-5 flex items-center justify-center gap-2 text-sm lg:justify-start">

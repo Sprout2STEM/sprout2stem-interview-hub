@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { stepSpringWith, type SpringState } from "@/lib/spring";
+import { stepSpringWith, type SpringState } from "@/lib/call/motion";
 import { initials } from "@/lib/call/layout";
 
-// Shared pieces of the call screens, in the site's night look: teal-black surfaces, pale ink, and
-// amber as the one accent (on, speaking, the main button). Off (mic, camera) uses the danger tint.
+// Shared pieces of the call screens: navy blocks with hard edges, and sun yellow as the one accent (on,
+// speaking). Off (mic, camera) uses the danger tint. Nothing in the background moves.
 
 const PATHS: Record<string, ReactNode> = {
   mic: <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 17v4M8 21h8" /></>,
@@ -70,7 +70,7 @@ export function CallButton({ label, onClick, off, on, disabled, children, classN
   const tone = off ? "call-btn-off" : on ? "call-btn-on" : "call-btn";
   return (
     <button type="button" aria-label={label} title={label} aria-pressed={on ?? undefined} disabled={disabled} onClick={onClick}
-      className={`inline-flex size-12 shrink-0 items-center justify-center rounded-full transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${className}`}>
+      className={`inline-flex size-12 shrink-0 items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${className}`}>
       {children}
     </button>
   );
@@ -80,9 +80,9 @@ export function CallButton({ label, onClick, off, on, disabled, children, classN
 export function PanelButton({ label, active, count, onClick, children }: { label: string; active: boolean; count?: number; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-label={count ? `${label} ${count}` : label} title={label} aria-pressed={active} onClick={onClick}
-      className={`relative inline-flex size-11 items-center justify-center rounded-full transition-colors ${active ? "call-panel-btn-on" : "call-panel-btn"}`}>
+      className={`relative inline-flex size-11 items-center justify-center transition-colors ${active ? "call-panel-btn-on" : "call-panel-btn"}`}>
       {children}
-      {count ? <span className="call-count absolute -top-0.5 -right-0.5 min-w-5 rounded-full px-1 text-center text-[11px] leading-5 font-bold">{count}</span> : null}
+      {count ? <span className="call-count absolute -top-0.5 -right-0.5 min-w-5 px-1 text-center text-[11px] leading-5 font-bold">{count}</span> : null}
     </button>
   );
 }
@@ -153,7 +153,7 @@ function useSpeaking(stream: MediaStream | null, enabled: boolean, tile: RefObje
 
 /** One person's tile: their video, or a circle with their initial, and their name at the bottom left. */
 export function VideoTile({ name, stream, self, mirrored, audio, video, screen, connecting, big, tileId, hand, bars = 0, pinned, onPin, onSpeaking, sinkId, small }: {
-  /** Marks the tile for the layout springs (call-physics.tsx useTileFlip). */
+  /** Marks the tile so it can slide to a new place (call-physics.tsx useTileFlip). */
   tileId?: string;
   name: string; stream: MediaStream | null; self?: boolean; mirrored?: boolean; audio: boolean; video: boolean;
   /** A shared screen: shown whole instead of cropped to fill the tile. */
@@ -190,12 +190,12 @@ export function VideoTile({ name, stream, self, mirrored, audio, video, screen, 
   }, [sinkId, self]);
   const showVideo = video && !!stream && stream.getVideoTracks().length > 0;
   return (
-    <figure ref={figure} data-tile={tileId} className={`call-tile relative h-full min-h-0 w-full overflow-hidden rounded-2xl transition-shadow ${speaking ? "call-tile-speaking" : ""}`}>
+    <figure ref={figure} data-tile={tileId} className={`call-tile relative h-full min-h-0 w-full overflow-hidden transition-shadow ${speaking ? "call-tile-speaking" : ""}`}>
       {/* Your own tile is always silent here, so you don't hear yourself. */}
       <video ref={ref} autoPlay playsInline muted={self} className={`absolute inset-0 h-full w-full ${screen ? "object-contain" : "object-cover"} ${mirrored ? "-scale-x-100" : ""} ${showVideo ? "" : "invisible"}`} />
       {!showVideo && (
         <div className="absolute inset-0 flex items-center justify-center">
-          <span className={`flex items-center justify-center rounded-full font-serif ${circleColour(name)} ${big ? "size-28 text-5xl" : small ? "size-12 text-xl" : "size-20 text-3xl"}`} aria-hidden="true">
+          <span className={`flex items-center justify-center font-pixel ${circleColour(name)} ${big ? "size-20 text-3xl sm:size-28 sm:text-5xl" : small ? "size-12 text-xl" : "size-20 text-3xl"}`} aria-hidden="true">
             {initials(name)}
           </span>
         </div>
@@ -203,7 +203,7 @@ export function VideoTile({ name, stream, self, mirrored, audio, video, screen, 
       {connecting && <div className="absolute inset-0 flex items-center justify-center bg-paper/60 text-sm text-ink">Connecting…</div>}
       <span className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
         {hand && (
-          <span className="call-tile-hand flex h-7 items-center rounded-full px-2" title="Hand raised">
+          <span className="call-tile-hand flex h-7 items-center px-2" title="Hand raised">
             <Icon name="hand" className="size-4" /><span className="sr-only">Hand raised</span>
           </span>
         )}
@@ -212,18 +212,18 @@ export function VideoTile({ name, stream, self, mirrored, audio, video, screen, 
       <span className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
         {onPin && (
           <button type="button" onClick={onPin} aria-pressed={!!pinned} aria-label={pinned ? `Unpin ${name}` : `Pin ${name}`} title={pinned ? "Unpin" : "Pin to the stage"}
-            className={`call-tile-pin flex size-7 items-center justify-center rounded-full ${pinned ? "is-pinned" : ""}`}>
+            className={`call-tile-pin flex size-7 items-center justify-center ${pinned ? "is-pinned" : ""}`}>
             <Icon name="pin" className="size-4" />
           </button>
         )}
         {!audio && (
-          <span className="call-tile-muted flex size-7 items-center justify-center rounded-full" title="Microphone off">
+          <span className="call-tile-muted flex size-7 items-center justify-center " title="Microphone off">
             <Icon name="mic-off" className="size-4" />
             <span className="sr-only">Microphone off</span>
           </span>
         )}
       </span>
-      <figcaption className={`call-tile-name absolute bottom-2.5 left-2.5 max-w-[80%] truncate rounded-full px-2.5 py-0.5 font-semibold ${small ? "text-[11px]" : "text-[13px]"}`}>
+      <figcaption className={`call-tile-name absolute bottom-2.5 left-2.5 max-w-[80%] truncate px-2.5 py-0.5 font-semibold ${small ? "text-[11px]" : "text-[13px]"}`}>
         {name}{self ? " (you)" : ""}
       </figcaption>
     </figure>

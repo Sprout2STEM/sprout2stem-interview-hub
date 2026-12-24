@@ -62,8 +62,6 @@ test("requests: list, open, mark handled, and delete", async ({ page }) => {
   await page.getByRole("link", { name: new RegExp(name) }).click();
   await page.getByRole("button", { name: "Delete request" }).click();
   await page.getByRole("button", { name: "Yes, delete it" }).click();
-  // It tips over and falls away first (physics part 4), then it's deleted.
-  if (!(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches))) await expect(page.locator("[data-request]")).toHaveClass(/fall-away/);
   await expect(page.getByRole("heading", { name: "Interview requests" })).toBeVisible();
   await page.goto("/admin?show=all");
   await expect(page.getByRole("link", { name: new RegExp(name) })).toHaveCount(0);

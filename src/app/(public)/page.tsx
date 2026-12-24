@@ -1,210 +1,124 @@
-import { cookies, headers } from "next/headers";
-import { requestNow } from "@/lib/time";
-import { HeroSky } from "@/components/cinema/hero-sky";
-import { GrowScene } from "@/components/cinema/grow-scene";
-import { fallbackPlace, parsePlaceCookie, placeFromHeaders, PLACE_COOKIE } from "@/lib/sky/place";
-import { skyFor } from "@/lib/sky/weather";
-import { Parallax } from "@/components/cinema/parallax";
-import { Rail, type RailStep } from "@/components/cinema/rail";
-import { Magnetic, Tilt } from "@/components/cinema/springs";
-import { PacketGrid } from "@/components/cinema/packets";
-import { Ink } from "@/components/ink";
-import { SeasonDecor } from "@/components/season-decor";
-import { season } from "@/lib/season";
-import { LinkButton } from "@/components/ui";
+import Link from "next/link";
+import { departmentPicture, PixelIcon, type PixelPicture } from "@/components/sea/pixel-icon";
+import { HeroSky, HeroWater } from "@/components/sea/hero";
+import { Badge, LinkButton } from "@/components/ui";
 import { formatDate } from "@/lib/format";
-import { getPublicData, openCycle } from "@/lib/public";
 import { panelPromise, panelWords } from "@/lib/panel";
+import { getPublicData, openCycle } from "@/lib/public";
+import { requestNow } from "@/lib/time";
 
 export const dynamic = "force-dynamic";
 
-/** A different leaf for each department, like specimens pressed in a field journal. */
-const SPECIMENS = [
-  <path key="0" d="M12 22C7 16 7 8 12 2c5 6 5 14 0 20z" />,
-  <path key="1" d="M12 21C4 15 3 8 7 5c2.5-1.5 4.5-.5 5 1.5.5-2 2.5-3 5-1.5 4 3 3 10-5 16z" />,
-  <g key="2"><circle cx="12" cy="7.5" r="4.2" /><circle cx="7.6" cy="14" r="4.2" /><circle cx="16.4" cy="14" r="4.2" /></g>,
-  <path key="3" d="M12 22c-6-4-8-10-6-15 3 1 5 3 6 6 1-3 3-5 6-6 2 5 0 11-6 15z" />,
-];
-
-function Specimen({ index }: { index: number }) {
-  return (
-    <span aria-hidden="true" className="specimen inline-flex size-12 shrink-0 items-center justify-center rounded-full border border-white/10 bg-leaf-tint">
-      <svg viewBox="0 0 24 24" className="size-7" fill="var(--color-leaf)">
-        {SPECIMENS[index % SPECIMENS.length]}
-        <path d="M12 22V9" stroke="var(--color-leaf-tint)" strokeWidth="1.2" strokeLinecap="round" />
-      </svg>
-    </span>
-  );
-}
-
-function Check() {
-  return (
-    <svg viewBox="0 0 20 20" aria-hidden="true" className="mt-[0.25em] size-5 shrink-0">
-      <circle cx="10" cy="10" r="10" fill="var(--color-leaf-tint)" />
-      <path d="M6 10.4l2.6 2.6L14 7.6" stroke="var(--color-leaf)" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
+type StepState = "done" | "open" | "later";
 
 export default async function LandingPage() {
   const { chapter, cycles, tracks, support } = await getPublicData();
-  const cycle = openCycle(cycles) ?? cycles.find((c) => c.status !== "archived");
-  const isOpen = !!openCycle(cycles);
+  const open = openCycle(cycles);
+  const cycle = open ?? cycles.find((c) => c.status !== "archived");
   const tz = chapter.timezone;
-  const cycleTracks = cycle ? tracks.filter((t) => t.cycle_id === cycle.id) : [];
+  const departments = cycle ? tracks.filter((t) => t.cycle_id === cycle.id) : [];
   const now = requestNow();
-  // The hero's sky: the place the visitor chose, else where they are (approximate), else our town.
-  const chosen = parsePlaceCookie((await cookies()).get(PLACE_COOKIE)?.value);
-  const sky = await skyFor(chosen ?? placeFromHeaders(await headers()) ?? fallbackPlace(), new Date(now));
-  // The round's four chapters, named for the parts of the plant (the hero's callouts and "Watch it grow").
-  const chapters = {
-    roots: { label: "Roots · I", detail: "One form, no account" },
-    stem: { label: "Stem · III", detail: cycle ? `40 minutes with ${panelWords(cycle.min_interviewers)}` : "A 40-minute interview" },
-    leaves: { label: "Leaves · II", detail: "Pick your time right after" },
-    bloom: { label: "Bloom · IV", detail: "Hear back by email" },
-  };
-  const stepState = (start?: Date | null, end?: Date | null): RailStep["state"] => {
+  const stateOf = (start?: Date | null, end?: Date | null): StepState => {
     if (end && end.getTime() < now) return "done";
-    if (start && start.getTime() <= now) return "current";
-    return "upcoming";
+    return start && start.getTime() <= now ? "open" : "later";
   };
+  const steps: { title: string; detail: React.ReactNode; picture: PixelPicture; state: StepState }[] = cycle
+    ? [
+        { title: "Request an interview", picture: "form", state: stateOf(cycle.opens_at, cycle.closes_at), detail: "Fill in one form: about you, the department you'd like to join, and its questions." },
+        { title: "Pick your time", picture: "calendar", state: stateOf(cycle.opens_at, cycle.interviews_end), detail: "Right after you send it, choose an interview time that suits you." },
+        { title: "Interview", picture: "talk", state: stateOf(cycle.interviews_start, cycle.interviews_end), detail: `About 40 minutes with ${panelWords(cycle.min_interviewers)}, online or in person.` },
+        { title: "Hear back", picture: "mail", state: "later", detail: cycle.hear_back_note },
+      ]
+    : [];
 
   return (
-    <div>
-      {/* Frame 1: the hero shot. */}
-      <section aria-labelledby="hero-title" className="hero-shot relative overflow-hidden">
-        <Parallax className="shot-camera relative flex flex-col">
-          {/* On wide screens the words lie over the picture: only the words catch the pointer, so the flower can still bloom. */}
-          <div className="relative z-10 order-1 mx-auto w-full max-w-6xl px-4 pt-10 pb-6 sm:px-6 lg:pointer-events-none lg:absolute lg:inset-0 lg:flex lg:items-center lg:py-0">
-          <div className="depth-near lg:pointer-events-auto lg:max-w-[30rem] xl:max-w-[34rem]">
-            <p className="chapter-label">{cycle ? cycle.name : "Sprout2STEM recruitment"}</p>
-            <h1 id="hero-title" className="mt-5 text-[3.1rem] leading-[0.98] sm:text-[4.4rem] lg:text-[5.2rem]">
-              <span className="block">Help younger students <em className="italic">grow</em></span>{" "}
-              <span className="mt-4 block font-sans text-[1.12rem] leading-snug font-extrabold tracking-[0.01em] sm:text-[1.3rem]">into scientists, builders and makers.</span>
-            </h1>
-            <p className="mt-6 max-w-[34em] text-[1.08rem] leading-relaxed text-ink-2">
-              {cycle?.description ||
-                "Sprout2STEM is run by students. We're looking for people who want to teach, organize and build STEM opportunities in our community."}
+    <>
+      <section aria-labelledby="hero-title">
+        <HeroSky>
+          <p className="hero-where">{cycle ? cycle.name : "Student recruitment"}</p>
+          <h1 id="hero-title" className="hero-title">Join Sprout2STEM</h1>
+        </HeroSky>
+        <HeroWater>
+          <p className="mx-auto max-w-[24em] text-[1.35rem] leading-snug font-bold sm:text-[1.6rem]">Help younger students grow into scientists, builders and makers.</p>
+          <p className="mx-auto mt-3 max-w-[60ch] text-ink-2">
+            {cycle?.description || "Sprout2STEM is run by students. We're looking for people who want to teach, organize and build STEM opportunities in our community."}
+          </p>
+          {open ? (
+            <>
+              <p className="mt-6"><LinkButton href="/apply" className="min-h-14 px-8 text-[1.25rem]">Request an interview</LinkButton></p>
+              <ul className="mt-6 flex flex-wrap justify-center gap-x-7 gap-y-1 font-bold">
+                {open.closes_at && <li>Requests close {formatDate(open.closes_at, tz)}</li>}
+                <li>Ages 13 and up</li>
+                <li>No account needed</li>
+              </ul>
+            </>
+          ) : (
+            <p className="card mx-auto mt-6 max-w-lg px-5 py-4 font-bold">
+              Interview requests aren&apos;t open right now.
+              {cycle?.opens_at && cycle.opens_at.getTime() > now && <> The next round opens {formatDate(cycle.opens_at, tz)}.</>}
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-              {isOpen ? (
-                <Magnetic>
-                  <LinkButton href="/apply" className="min-h-12 px-7 text-[1.02rem]">Request an interview</LinkButton>
-                </Magnetic>
-              ) : (
-                <p className="card rounded-2xl px-4 py-3 text-ink-2">
-                  Interview requests aren&apos;t open right now.
-                  {cycle?.opens_at && <> The next round opens {formatDate(cycle.opens_at, tz)}.</>}
-                </p>
-              )}
-              {isOpen && <p className="max-w-[24em] text-[0.95rem] text-ink-3">No account needed: fill in one form, then pick your interview time.</p>}
-            </div>
-          </div>
-          </div>
-          <div className="order-2">
-            <HeroSky initial={sky} chosen={!!chosen} {...chapters} />
-          </div>
-        </Parallax>
-        <div className="relative mx-auto flex max-w-6xl flex-wrap justify-between gap-x-4 gap-y-1 px-4 py-4 text-[0.76rem] tracking-[0.1em] text-ink-3 uppercase sm:px-6">
-          <span>Sprout2STEM · Interview Hub</span>
-          {isOpen && cycle?.closes_at && <span>Requests close {formatDate(cycle.closes_at, tz)}</span>}
-        </div>
+          )}
+        </HeroWater>
       </section>
 
-      {/* Watch it grow: scrolling plays the clover growing from a seed, each chapter lighting as its part grows. */}
-      <GrowScene {...chapters} />
-
-      {/* Frame 2: the rail. */}
-      {cycle && (
-        <div className="mt-16 lg:mt-8">
-          <Rail
-            label="Recruitment timeline"
-            header={
-              <div className="flex flex-wrap items-end justify-between gap-6">
-                <div>
-                  <p className="chapter-label">How this round works</p>
-                  <h2 id="timeline-title" className="mt-3 text-[2.4rem] sm:text-[3.3rem]">Four chapters, seed to bloom</h2>
-                </div>
-                <div className="flex items-end gap-6">
-                  <p aria-hidden="true" className="rail-hint text-[0.78rem] tracking-[0.12em] text-ink-3 uppercase">Scroll or drag to travel the rail →</p>
-                  <div className="relative hidden h-24 w-44 sm:block"><SeasonDecor season={season(new Date(now), tz)} /></div>
-                </div>
-              </div>
-            }
-            steps={[
-              {
-                title: "Request an interview",
-                detail: <>Fill in one form: about you, the department you&apos;d like to join, its questions, and when you&apos;re free.</>,
-                state: stepState(cycle.opens_at, cycle.closes_at),
-              },
-              {
-                title: "Pick your time",
-                detail: <>Right after you send your request, choose an interview time that suits you.</>,
-                state: stepState(cycle.opens_at, cycle.interviews_end),
-              },
-              {
-                title: "Interview",
-                detail: <>About 40 minutes with {panelWords(cycle.min_interviewers)}, online or in person.</>,
-                state: stepState(cycle.interviews_start, cycle.interviews_end),
-              },
-              { title: "Hear back", detail: cycle.hear_back_note, state: "upcoming" },
-            ]}
-          />
-        </div>
-      )}
-
-      <div className="mx-auto max-w-6xl px-4 pt-20 sm:px-6">
-        {cycleTracks.length > 0 && (
-          <section aria-labelledby="departments-title">
-            <p className="chapter-label">The teams</p>
-            <h2 id="departments-title" className="mt-3 text-[2.2rem] sm:text-[2.9rem]"><Ink>Departments recruiting this round</Ink></h2>
-            <p className="mt-3 max-w-[60ch] text-ink-2">You&apos;ll choose one in the form, and answer a few questions from that department.</p>
-            <PacketGrid className="packets mt-10 grid gap-5 sm:grid-cols-2">
-              {cycleTracks.map((t, i) => (
-                <li key={t.id} className="h-full">
-                  <Tilt className="card flex h-full gap-4 rounded-[var(--radius-panel)] p-6">
-                    <Specimen index={i} />
-                    <div className="min-w-0">
-                      <h3 className="text-[1.15rem]">{t.department_name}</h3>
-                      <p className="mt-1.5 text-ink-2">{t.description || t.department_description || "Description coming soon."}</p>
-                    </div>
-                  </Tilt>
+      <div className="mx-auto max-w-6xl space-y-14 px-4 pt-6 sm:px-6">
+        {steps.length > 0 && (
+          <section aria-labelledby="steps-title">
+            <h2 id="steps-title" className="text-[1.9rem] sm:text-[2.3rem]">How it works</h2>
+            <ol className="steps mt-5">
+              {steps.map((s, i) => (
+                <li key={s.title} className="card p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <PixelIcon name={s.picture} />
+                    {s.state === "open" && <Badge tone="leaf">{s.title === "Interview" ? "Happening now" : "Open now"}</Badge>}
+                    {s.state === "done" && <Badge>Finished</Badge>}
+                  </div>
+                  <h3 className="mt-3 text-[1.15rem]">{i + 1}. {s.title}</h3>
+                  <p className="mt-1 text-ink-2">{s.detail}</p>
                 </li>
               ))}
-            </PacketGrid>
+            </ol>
           </section>
         )}
 
-        <section aria-labelledby="expect-title" className="card mt-20 grid gap-8 overflow-hidden rounded-[22px] p-6 sm:grid-cols-[1.2fr_1fr] sm:gap-0 sm:p-0">
-          <div className="sm:border-r sm:border-white/10 sm:p-9">
-            <h2 id="expect-title" className="text-[1.9rem]"><Ink>What to expect in an interview</Ink></h2>
-            <ul className="mt-5 space-y-3.5 text-ink-2">
-              {[
-                panelPromise(cycle?.min_interviewers),
-                "Every applicant is asked questions from the same department kit and scored on the same rubric.",
-                "Interviews are recorded only if you agree, and you're asked first.",
-                "You can ask for accommodations, such as extra time or captions.",
-              ].map((line) => (
-                <li key={line} className="flex gap-3">
-                  <Check />
-                  <span>{line}</span>
+        {departments.length > 0 && (
+          <section aria-labelledby="departments-title">
+            <h2 id="departments-title" className="text-[1.9rem] sm:text-[2.3rem]">Departments recruiting this round</h2>
+            <p className="mt-2 max-w-[60ch]">You&apos;ll choose one in the form, and answer a few questions from that department.</p>
+            <ul className="mt-5 grid gap-5 sm:grid-cols-2">
+              {departments.map((t) => (
+                <li key={t.id} className="card flex gap-4 p-5">
+                  <PixelIcon name={departmentPicture(t.department_name)} />
+                  <div className="min-w-0">
+                    <h3 className="text-[1.15rem]">{t.department_name}</h3>
+                    <p className="mt-1 text-ink-2">{t.description || t.department_description || "Description coming soon."}</p>
+                  </div>
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="sm:bg-white/[0.02] sm:p-9">
-            <h2 className="text-[1.9rem]"><Ink>Your information</Ink></h2>
-            <p className="mt-5 text-ink-2">
-              We collect only what we need to arrange your interview. Your request is seen only by the recruitment team. You can ask us to
-              delete it at any time.
+          </section>
+        )}
+
+        <div className="grid gap-8 lg:grid-cols-[1.35fr_1fr]">
+          <section aria-labelledby="expect-title" className="cream-panel p-6 sm:p-8">
+            <h2 id="expect-title" className="text-[1.6rem]">What to expect in an interview</h2>
+            <ul className="mt-4 list-[square] space-y-2.5 pl-5">
+              <li>{panelPromise(cycle?.min_interviewers)}</li>
+              <li>Every applicant is asked questions from the same department kit and scored on the same rubric.</li>
+              <li>Interviews are never recorded.</li>
+              <li>You can ask for accommodations, such as extra time or captions.</li>
+            </ul>
+          </section>
+          <section aria-labelledby="information-title" className="card p-6 sm:p-8">
+            <h2 id="information-title" className="text-[1.6rem]">Your information</h2>
+            <p className="mt-4 text-ink-2">
+              We collect only what we need to arrange your interview, and only the recruitment team sees it. You can ask us to delete it at any time.
             </p>
-            <p className="mt-3">
-              <a href="/privacy">Read the privacy notice</a>
-              {support && <> · Questions? {support}</>}
-            </p>
-          </div>
-        </section>
+            <p className="mt-3"><Link href="/privacy">Read the privacy notice</Link></p>
+            {support && <p className="mt-3 text-ink-2">Questions? Email <a href={`mailto:${support}`}>{support}</a>.</p>}
+          </section>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

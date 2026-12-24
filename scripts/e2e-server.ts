@@ -10,7 +10,10 @@ import { runMigrations, setRolePasswords } from "./lib/migrate-lib";
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const DB_PORT = Number(process.env.E2E_DB_PORT ?? 54339);
 const ROOT = process.cwd();
-const DATA_DIR = path.resolve(ROOT, ".local", "e2e-pg");
+// Each database port gets its own folder, so parts of the suite can run side by side
+// (E2E_PORT and E2E_DB_PORT, with E2E_SKIP_BUILD=1 to share one build).
+const SUFFIX = DB_PORT === 54339 ? "" : `-${DB_PORT}`;
+const DATA_DIR = path.resolve(ROOT, ".local", `e2e-pg${SUFFIX}`);
 const PASSWORDS: Record<string, string> = {
   hub_auth_rt: "e2e_auth_pw",
   hub_applicant_rt: "e2e_applicant_pw",
@@ -34,8 +37,6 @@ const env: NodeJS.ProcessEnv = {
   // production checks, on-screen codes only because the data is synthetic).
   APP_ENV: process.env.E2E_APP_ENV === "production" ? "production" : "development",
   DEMO_SHOW_SIGNIN_CODES: "true",
-  // The hero's weather and place search use made-up data (src/lib/sky/weather.ts): no network.
-  SKY_FAKE: "1",
   APP_BASE_URL: `http://localhost:${PORT}`,
   DEFAULT_CHAPTER_SLUG: "sprout2stem",
   DATABASE_URL_AUTH: url("hub_auth_rt"),
@@ -52,7 +53,7 @@ const env: NodeJS.ProcessEnv = {
   ADMIN_EMAIL: "admin@demo.sprout2stem.test",
   DEV_SHOW_SIGNIN_CODES: "true",
   VIDEO_PROVIDER: "meet",
-  SEED_ACCOUNTS_FILE: path.join(".local", "e2e-accounts.txt"),
+  SEED_ACCOUNTS_FILE: path.join(".local", `e2e-accounts${SUFFIX}.txt`),
   NEXT_DIST_DIR: ".next-e2e",
   NEXT_TELEMETRY_DISABLED: "1",
 };

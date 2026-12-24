@@ -9,8 +9,8 @@ export const metadata: Metadata = { title: "Reset the admin password" };
 export default function AdminForgotPage() {
   const email = adminEmail();
   return (
-    <div className="card mx-auto max-w-md rounded-[var(--radius-panel)] px-6 py-8 sm:px-8 sm:py-10">
-      <Link href="/admin" transitionTypes={["nav-back"]} className="mb-2 inline-block text-sm text-ink-3 no-underline hover:text-ink">‹ Back to sign-in</Link>
+    <div className="card mx-auto max-w-md px-6 py-8 sm:px-8 sm:py-10">
+      <Link href="/admin" className="mb-2 inline-block text-sm font-bold">‹ Back to sign-in</Link>
       <h1 className="text-[1.875rem] leading-tight sm:text-[2.25rem]">Reset the admin password</h1>
       <p className="mt-3 text-ink-2">Choosing a new password signs out every browser that used the old one.</p>
       <div className="mt-8">

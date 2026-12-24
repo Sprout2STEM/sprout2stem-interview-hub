@@ -29,7 +29,7 @@ export function InterviewPanel({ tools, myName }: { tools: InterviewTools; myNam
       <div role="group" aria-label="Interview" className="flex shrink-0 gap-1 px-4 pb-2">
         {TABS.map(([t, label]) => (
           <button key={t} type="button" aria-pressed={tab === t} onClick={() => setTab(t)}
-            className={`min-h-9 rounded-full px-3.5 text-sm font-semibold ${tab === t ? "call-panel-btn-on" : "call-panel-btn"}`}>{label}</button>
+            className={`min-h-9 px-3.5 text-sm font-semibold ${tab === t ? "call-panel-btn-on" : "call-panel-btn"}`}>{label}</button>
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
@@ -66,17 +66,17 @@ function Questions({ kit }: { kit: KitQuestion[] }) {
       {kit.map((q, i) => {
         const over = spent[i]! > q.minutes * 60;
         return (
-          <li key={q.position} data-question={q.position} className={`call-question rounded-2xl p-3 ${running === i ? "is-running" : ""}`}>
+          <li key={q.position} data-question={q.position} className={`call-question p-3 ${running === i ? "is-running" : ""}`}>
             <p className="font-semibold"><span className="call-muted mr-1.5">{q.position}.</span>{q.prompt}</p>
             {q.guidance && <p className="call-muted mt-1 text-sm">{q.guidance}</p>}
             <div className="mt-2 flex items-center gap-2">
               <button type="button" onClick={() => setRunning(running === i ? null : i)} aria-pressed={running === i}
-                className={`min-h-8 rounded-full px-3 text-sm font-semibold ${running === i ? "call-panel-btn-on" : "call-panel-btn"}`}>
+                className={`min-h-8 px-3 text-sm font-semibold ${running === i ? "call-panel-btn-on" : "call-panel-btn"}`}>
                 {running === i ? "Pause" : spent[i] ? "Resume" : "Start"}
               </button>
               <span data-timer className={`font-mono text-sm tabular-nums ${over ? "call-over" : "call-muted"}`}>{clock(spent[i]!)} / {q.minutes}:00</span>
               {running === i && i < kit.length - 1 && (
-                <button type="button" onClick={() => setRunning(i + 1)} className="call-panel-btn ml-auto min-h-8 rounded-full px-3 text-sm font-semibold">Next question</button>
+                <button type="button" onClick={() => setRunning(i + 1)} className="call-panel-btn ml-auto min-h-8 px-3 text-sm font-semibold">Next question</button>
               )}
             </div>
           </li>
@@ -111,7 +111,7 @@ function Notes({ tools, myName }: { tools: InterviewTools; myName: string }) {
           if (timer.current) clearTimeout(timer.current);
           timer.current = setTimeout(() => void save(), 800);
         }}
-        className="call-chat-input mt-1.5 w-full resize-y rounded-2xl px-3.5 py-2.5 text-[0.95rem]" />
+        className="call-chat-input mt-1.5 w-full resize-y px-3.5 py-2.5 text-[0.95rem]" />
       <p role="status" className={`mt-1.5 text-sm ${typeof state === "object" && state ? "call-chat-problem font-semibold" : "call-muted"}`}>
         {state === "saving" ? "Saving…" : state === "saved" ? "Saved to the request." : typeof state === "object" && state ? state.error : "Saved as you type."}
       </p>

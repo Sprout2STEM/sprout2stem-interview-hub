@@ -37,10 +37,10 @@ export function MeetingCard({ m }: { m: MeetingView }) {
   }
 
   return (
-    <article data-meeting={m.id} className="card rounded-[var(--radius-panel)] p-5">
+    <article data-meeting={m.id} className="card p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-[1.3rem]">{m.title}</h2>
+          <h2 className="font-sans text-[1.3rem] font-bold">{m.title}</h2>
           <p className="mt-0.5 text-sm text-ink-2">{m.when ?? "Any time"}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -49,7 +49,7 @@ export function MeetingCard({ m }: { m: MeetingView }) {
         </div>
       </div>
       {m.agenda && <p className="mt-3 whitespace-pre-line text-ink-2">{m.agenda}</p>}
-      <p className="mt-3 rounded-[var(--radius-control)] border border-line bg-sunken px-3 py-2 font-mono text-sm break-all" data-meeting-link>{m.url}</p>
+      <p className="mt-3 inset-block px-3 py-2 font-mono text-sm break-all" data-meeting-link>{m.url}</p>
 
       {m.open && (
         <div className="mt-4 flex flex-wrap items-center gap-2">
@@ -74,7 +74,7 @@ export function MeetingCard({ m }: { m: MeetingView }) {
       )}
       {said && <p role="status" className={`mt-2 text-sm font-semibold ${said.ok ? "text-leaf-dark" : "text-danger"}`}>{said.text}</p>}
       {m.open && qr && (
-        <figure className="mt-4 inline-block rounded-[var(--radius-control)] bg-white p-3">
+        <figure className="mt-4 inline-block bg-white p-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- an SVG the Hub makes, no image service needed */}
           <img src={m.qr} alt={`QR code for ${m.title}`} width={200} height={200} className="block size-[200px]" />
           <figcaption className="mt-1 text-center text-xs text-[#0e1d1f]">Scan to join</figcaption>

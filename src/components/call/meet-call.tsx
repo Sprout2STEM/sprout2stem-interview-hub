@@ -76,9 +76,9 @@ export function CallMessage({ title, children }: { title: string; children?: Rea
   );
 }
 
-const pill = "call-main-btn inline-flex min-h-11 items-center justify-center rounded-full px-6 font-bold no-underline disabled:opacity-50";
-const quietPill = "call-quiet-btn inline-flex min-h-11 items-center justify-center rounded-full px-6 font-semibold no-underline disabled:opacity-50";
-const menuItem = "flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-white/[0.07]";
+const pill = "btn btn-primary";
+const quietPill = "call-quiet-btn inline-flex min-h-11 items-center justify-center  px-6 font-semibold no-underline disabled:opacity-50";
+const menuItem = "flex min-h-11 w-full items-center gap-3 px-4 text-left hover:bg-raised";
 
 function BackupLink({ url, children }: { url: string; children: ReactNode }) {
   return <a href={url} target="_blank" rel="noopener noreferrer" className="call-chat-link font-semibold underline">{children}</a>;
@@ -111,7 +111,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   // Chat: the messages since you joined, and how many arrived while the chat was closed.
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [unread, setUnread] = useState(0);
-  // Reactions floating up (#37), and the tiles grid that springs to new layouts (#39).
+  // Reactions floating up, and the grid whose tiles slide to their new places.
   const [floats, setFloats] = useState<FloatItem[]>([]);
   // Hands, the layout (grid, speaker, a pin), the speaker output, noise cleanup and blur.
   const [hand, setHand] = useState(false);
@@ -458,8 +458,8 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
       <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1">
         <div className="flex min-w-0 items-center gap-3">
           <SproutMark className="size-8" />
-          <span className="font-serif text-[1.25rem] leading-none text-ink max-sm:hidden">Sprout2STEM</span>
-          <span aria-hidden="true" className="h-5 w-px bg-white/15 max-sm:hidden" />
+          <span className="font-pixel text-[1.25rem] leading-none text-ink max-sm:hidden">Sprout2STEM</span>
+          <span aria-hidden="true" className="h-5 w-px bg-line max-sm:hidden" />
           <span className="truncate text-sm font-semibold text-ink-2">{title}</span>
         </div>
         <div className="flex shrink-0 items-center gap-2 text-xs font-semibold text-ink-2">
@@ -493,20 +493,20 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
         <ReactionLayer items={floats} onDone={dropFloat} />
         <div className="pointer-events-none absolute inset-x-3 top-5 z-10 flex flex-col items-center gap-2" aria-live="polite">
           {waiting.map((p) => (
-            <div key={p.id} className="call-knock knocking pointer-events-auto flex flex-wrap items-center justify-center gap-3 rounded-2xl px-4 py-2.5">
+            <div key={p.id} className="call-knock knocking pointer-events-auto flex flex-wrap items-center justify-center gap-3 px-4 py-2.5">
               <span className="font-semibold">{p.name}{p.kind === "guest" && isInterview ? " (team)" : ""} wants to join</span>
-              <button type="button" onClick={() => void answer(p, true)} className="call-main-btn min-h-9 rounded-full px-5 font-bold">Admit</button>
-              <button type="button" onClick={() => void answer(p, false)} className="call-quiet-btn min-h-9 rounded-full px-4 font-semibold">Deny</button>
+              <button type="button" onClick={() => void answer(p, true)} className="btn btn-primary">Admit</button>
+              <button type="button" onClick={() => void answer(p, false)} className="call-quiet-btn min-h-9 px-4 font-semibold">Deny</button>
             </div>
           ))}
           {notice && (
-            <p role="alert" className="call-knock pointer-events-auto flex items-center gap-3 rounded-full px-4 py-1.5 text-sm font-semibold">
+            <p role="alert" className="call-knock pointer-events-auto flex items-center gap-3 px-4 py-1.5 text-sm font-semibold">
               {notice}
-              <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)} className="call-quiet-btn inline-flex size-7 items-center justify-center rounded-full"><Icon name="close" className="size-4" /></button>
+              <button type="button" aria-label="Dismiss" onClick={() => setNotice(null)} className="call-quiet-btn inline-flex size-7 items-center justify-center "><Icon name="close" className="size-4" /></button>
             </p>
           )}
           {stuck && (
-            <p className="call-knock pointer-events-auto max-w-lg rounded-2xl px-4 py-2 text-center text-sm">
+            <p className="call-knock pointer-events-auto max-w-lg px-4 py-2 text-center text-sm">
               The video is having trouble connecting.{" "}
               {meta?.backup ? <BackupLink url={meta.backup}>Use Google Meet instead</BackupLink>
                 : team?.setBackup ? "Add a backup Google Meet link under Call details." : "Stay here: the team can send you another link."}
@@ -516,10 +516,10 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
 
         {panel && (
           <aside aria-label={PANEL_TITLES[panel]}
-            className="call-panel absolute inset-3 bottom-0 z-20 flex min-h-0 flex-col overflow-hidden rounded-2xl md:static md:inset-auto md:w-[380px] md:shrink-0">
+            className="call-panel absolute inset-3 bottom-0 z-20 flex min-h-0 flex-col overflow-hidden md:static md:inset-auto md:w-[380px] md:shrink-0">
             <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1">
               <h2 className="text-[1.5rem]">{PANEL_TITLES[panel]}</h2>
-              <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="call-quiet-btn inline-flex size-10 items-center justify-center rounded-full">
+              <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="call-quiet-btn inline-flex size-10 items-center justify-center ">
                 <Icon name="close" className="size-5" />
               </button>
             </div>
@@ -567,7 +567,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
       <footer className="flex shrink-0 flex-wrap items-center justify-center gap-x-4 gap-y-2 px-4 py-3 md:grid md:grid-cols-[1fr_auto_1fr]">
         <div className="hidden md:block" />
 
-        <div className="call-dock relative flex items-center gap-2.5 rounded-full px-3 py-2" role="group" aria-label="Call controls" ref={menuArea}>
+        <div className="call-dock relative flex items-center gap-2.5 px-3 py-2" role="group" aria-label="Call controls" ref={menuArea}>
           <CallButton label={audio ? "Turn off microphone" : "Turn on microphone"} off={!audio} disabled={stream.getAudioTracks().length === 0} onClick={() => choose({ audio: !audio, video })}>
             <Icon name={audio ? "mic" : "mic-off"} />
           </CallButton>
@@ -586,12 +586,12 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
             <Icon name="more" />
           </CallButton>
           <button type="button" aria-label="Leave call" title="Leave call" onClick={leave}
-            className="call-leave inline-flex h-12 w-[4.5rem] shrink-0 items-center justify-center rounded-full transition-colors">
+            className="call-leave inline-flex h-12 w-[4.5rem] shrink-0 items-center justify-center transition-colors">
             <Icon name="leave" className="size-7" />
           </button>
 
           {menu && (
-            <div className="call-panel absolute right-0 bottom-[4.5rem] z-30 max-h-[70vh] w-72 overflow-y-auto rounded-2xl py-1.5">
+            <div className="call-panel absolute right-0 bottom-[4.5rem] z-30 max-h-[70vh] w-72 overflow-y-auto py-1.5">
               <button type="button" className={menuItem} onClick={() => { setView(view === "grid" ? "speaker" : "grid"); setPinned(null); setMenu(false); }}>
                 <Icon name={view === "grid" ? "speaker" : "grid"} className="size-5" /> {view === "grid" ? "Speaker view" : "Grid view"}
               </button>
@@ -613,7 +613,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
               </button>
               {team && (
                 <>
-                  <div aria-hidden="true" className="my-1.5 h-px bg-white/10" />
+                  <div aria-hidden="true" className="my-1.5 h-px bg-line" />
                   <button type="button" className={menuItem} onClick={() => { setMenu(false); void teamDo(() => team.lock(!locked), locked ? "The room is open again." : "Room locked: nobody new can ask to join."); }}>
                     <Icon name={locked ? "unlock" : "lock"} className="size-5" /> {locked ? "Unlock the room" : "Lock the room"}
                   </button>
@@ -625,7 +625,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
                   </button>
                 </>
               )}
-              <div aria-hidden="true" className="my-1.5 h-px bg-white/10" />
+              <div aria-hidden="true" className="my-1.5 h-px bg-line" />
               <div className="px-4 py-2 text-sm">
                 <p className="call-muted flex items-center gap-2 font-semibold"><Icon name="keyboard" className="size-4" /> Keyboard shortcuts</p>
                 <dl className="mt-1.5 space-y-1">
@@ -664,11 +664,11 @@ function PersonRow({ p, me, isInterview, pinned, onPin, onRemove }: {
         <span className="call-muted ml-2 text-xs">{p.kind === "applicant" ? "Applicant" : p.kind === "team" ? "Team" : isInterview ? "Team (invited)" : "Guest"}</span>
       </span>
       <button type="button" onClick={onPin} aria-pressed={pinned} aria-label={pinned ? `Unpin ${p.name}` : `Pin ${p.name}`}
-        className={`inline-flex size-8 items-center justify-center rounded-full ${pinned ? "call-panel-btn-on" : "call-panel-btn"}`}><Icon name="pin" className="size-4" /></button>
+        className={`inline-flex size-8 items-center justify-center ${pinned ? "call-panel-btn-on" : "call-panel-btn"}`}><Icon name="pin" className="size-4" /></button>
       {onRemove && (
         <button type="button" onClick={() => (sure ? void onRemove() : setSure(true))} onBlur={() => setSure(false)}
           aria-label={sure ? `Yes, remove ${p.name}` : `Remove ${p.name}`}
-          className={`inline-flex h-8 items-center justify-center rounded-full px-2.5 text-xs font-semibold ${sure ? "call-remove-sure" : "call-panel-btn"}`}>
+          className={`inline-flex h-8 items-center justify-center px-2.5 text-xs font-semibold ${sure ? "call-remove-sure" : "call-panel-btn"}`}>
           {sure ? "Remove?" : <Icon name="remove" className="size-4" />}
         </button>
       )}
@@ -682,7 +682,7 @@ function MeetingDetails({ url }: { url: string }) {
   return (
     <section className="space-y-2.5">
       <h3 className="text-sm font-semibold">Meeting link</h3>
-      <p className="call-link-box break-all rounded-xl px-3 py-2 font-mono text-sm">{url}</p>
+      <p className="call-link-box break-all px-3 py-2 font-mono text-sm">{url}</p>
       <button type="button" className="call-link-btn inline-flex items-center gap-2"
         onClick={() => void navigator.clipboard?.writeText(url).then(() => setCopied(true)).catch(() => {})}>
         <Icon name="copy" className="size-4" /> {copied ? "Copied" : "Copy link"}
@@ -780,8 +780,8 @@ function ChatPanel({ messages, onSend }: { messages: ChatMessage[]; onSend: (tex
                 void send();
               }
             }}
-            className="call-chat-input max-h-32 min-h-11 flex-1 resize-none rounded-2xl px-3.5 py-2.5 text-[0.95rem]" />
-          <button type="submit" aria-label="Send" title="Send" disabled={sending || !text.trim()} className="call-chat-send inline-flex size-11 shrink-0 items-center justify-center rounded-full disabled:opacity-50">
+            className="call-chat-input max-h-32 min-h-11 flex-1 resize-none px-3.5 py-2.5 text-[0.95rem]" />
+          <button type="submit" aria-label="Send" title="Send" disabled={sending || !text.trim()} className="call-chat-send inline-flex size-11 shrink-0 items-center justify-center disabled:opacity-50">
             <Icon name="send" className="size-5" />
           </button>
         </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { sendDecisionAction, type DecisionState } from "../actions";
 import { Alert, Button, Field, Textarea } from "@/components/ui";
 import { decisionEmail, type Outcome } from "@/lib/decisions/emails";
@@ -24,17 +24,10 @@ export function DecisionForm({ requestId, firstName, department, email, guardian
   const [state, action, isPending] = useActionState(send, { error: null } as DecisionState);
   const [transitionPending, startTransition] = useTransition();
   const pending = isPending || transitionPending;
-  const letter = useRef<HTMLElement>(null);
-  // If sending didn't work, the letter comes back.
-  useEffect(() => {
-    if (state.error) letter.current?.classList.remove("letter-fly");
-  }, [state]);
 
   if (previewing && outcome) {
     const preview = decisionEmail({ outcome, firstName, department, note });
     const sendIt = () => {
-      // The preview folds into a letter and flies off while it sends (#33; globals.css .letter-fly).
-      letter.current?.classList.add("letter-fly");
       const fd = new FormData();
       fd.set("request", requestId);
       fd.set("outcome", outcome);
@@ -43,7 +36,7 @@ export function DecisionForm({ requestId, firstName, department, email, guardian
     };
     return (
       <div className="space-y-4">
-        <section ref={letter} aria-label="Email preview" className="rounded-[var(--radius-panel)] border border-line bg-paper p-5">
+        <section aria-label="Email preview" className="inset-block p-5">
           <p className="text-[0.95rem] text-ink-3">
             To {email}
             {guardianEmail && <>, with a copy to their guardian ({guardianEmail})</>}
@@ -68,7 +61,7 @@ export function DecisionForm({ requestId, firstName, department, email, guardian
         <div className="mt-3 grid gap-2 sm:grid-cols-3">
           {CHOICES.map(([value, label, hint]) => (
             <label key={value}
-              className="flex cursor-pointer items-start gap-3 rounded-[var(--radius-control)] border border-line-mid bg-surface p-3 transition-colors hover:border-line-strong has-[:checked]:border-leaf has-[:checked]:bg-leaf-tint">
+              className="flex cursor-pointer items-start gap-3 border-2 border-line-strong bg-sunken p-3 hover:border-ink-3 has-[:checked]:border-leaf has-[:checked]:bg-leaf-tint">
               <input type="radio" name="outcome" value={value} checked={outcome === value} onChange={() => setOutcome(value)}
                 className="mt-1 size-4 accent-[var(--color-leaf)]" />
               <span>

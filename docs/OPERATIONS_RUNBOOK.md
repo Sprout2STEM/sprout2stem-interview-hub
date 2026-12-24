@@ -184,8 +184,7 @@ Approved notices are kept unchanged for the record. To change the wording:
 | Problem | What to do |
 |---|---|
 | Only one interviewer has arrived | Wait up to 10 minutes. Ask the coordinator to find a substitute (Scheduling shows who's free). Overriding is a last resort: it requires a written reason and the President is notified |
-| Recording button is greyed out | The applicant hasn't agreed. They can tick it on their waiting-room page; if they don't want to, interview without recording |
-| Where recordings go | The file downloads to the interviewer's computer when they click **Stop recording and save**. Keep it private (not on shared drives or chats), and delete it within 30 days after decisions are released |
+| Someone asks for a recording | There isn't one. The Hub can't record interviews, and nobody should record one another way: applicants are told interviews are never recorded |
 | Applicant can't join the video call | The **Join the video call** button appears only after admission. Check the interviewer page shows them "Waiting", then admit |
 | Video says it isn't connecting | The network blocks direct connections. Use the **Google Meet (backup)** link on the interview page, or ask the applicant to try a phone hotspot |
 | Applicant can't use camera or mic | Device check page; offer audio-only or reschedule as in-person |

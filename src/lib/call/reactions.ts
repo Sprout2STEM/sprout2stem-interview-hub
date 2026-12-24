@@ -1,5 +1,5 @@
 /**
- * Call reactions (physics part 4, #37): a few on-theme emoji anyone in a call can send; everyone sees
+ * Call reactions: a few on-theme emoji anyone in a call can send; everyone sees
  * them float up from the bottom of the call. They travel with the call's camera/microphone status
  * message ("media", one optional field the server checks against this list), so no database change.
  */

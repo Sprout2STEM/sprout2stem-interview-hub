@@ -13,8 +13,6 @@ import { deleteScorecardAction } from "../actions";
 import { DecisionForm } from "./decision-form";
 import { ScorecardForm, type Criterion, type ScorecardValues } from "./scorecard-form";
 import { formatSlot, zoneName } from "@/lib/booking/time";
-import { Bloom } from "@/components/bloom";
-import { Petals } from "@/components/fx/petals";
 import { SubmitButton } from "@/components/submit-button";
 import { Alert, Badge, KeyValue, LinkButton, Panel, Table, td, th } from "@/components/ui";
 import { requireAdmin } from "@/lib/admin/auth";
@@ -86,24 +84,19 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
     recommendation: editing.recommendation,
     summary: editing.summary,
   };
-  // A decision sent moments ago (this page re-rendering after Send) gets a flower that grows once.
-  const justDecided = !!decision.decided_at && requestNow() - decision.decided_at.getTime() < 15_000;
   const scoreOf = (card: Card, criterion: string) => card.scores.find((s) => s.criterion_id === criterion)?.score ?? null;
 
   return (
-    <div data-request className="space-y-6">
+    <div className="space-y-6">
       <div>
-        <Link href="/admin" transitionTypes={["nav-back"]} className="mb-2 inline-block text-sm text-ink-3 no-underline hover:text-ink">‹ All requests</Link>
-        {/* The name arrives like a broadcast lower third (globals.css). */}
-        <div className="lower-third">
-          <h1 className="lt-name text-[1.75rem] leading-tight sm:text-[2.1rem]">{name}</h1>
-          <p className="lt-meta mt-1.5 flex flex-wrap items-center gap-3 text-ink-2">
-            <span className="tabular-nums tracking-wide">{formatReference(r.reference)}</span>
-            <span aria-hidden="true" className="text-ink-3">·</span>
-            <span>{r.department}</span>
-            <Badge tone={r.handled_at ? "neutral" : "sky"}>{r.handled_at ? "Handled" : "New"}</Badge>
-          </p>
-        </div>
+        <Link href="/admin" className="mb-2 inline-block text-sm font-bold">‹ All requests</Link>
+        <h1 className="font-sans text-[1.75rem] leading-tight font-bold sm:text-[2.1rem]">{name}</h1>
+        <p className="mt-1.5 flex flex-wrap items-center gap-3 text-ink-2">
+        <span className="tabular-nums tracking-wide">{formatReference(r.reference)}</span>
+        <span aria-hidden="true" className="text-ink-3">·</span>
+        <span>{r.department}</span>
+        <Badge tone={r.handled_at ? "neutral" : "sky"}>{r.handled_at ? "Handled" : "New"}</Badge>
+      </p>
       </div>
 
       <Panel title="Interview">
@@ -197,7 +190,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             <ol className="mt-3 space-y-4">
               {kit.map((q) => (
                 <li key={q.position} className="flex gap-3">
-                  <span aria-hidden="true" className="w-5 shrink-0 font-serif text-[1.15rem] font-extrabold text-leaf">{q.position}</span>
+                  <span aria-hidden="true" className="w-5 shrink-0 text-[1.1rem] font-bold text-leaf">{q.position}</span>
                   <div>
                     <p className="font-semibold">{q.prompt} <span className="font-normal text-ink-3">(about {q.minutes} minutes)</span></p>
                     {q.guidance && <p className="mt-1 text-ink-2">{q.guidance}</p>}
@@ -256,7 +249,7 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
             )}
             <ul className="space-y-4">
               {cards.map((c) => (
-                <li key={c.id} className="rounded-[var(--radius-control)] border border-line bg-paper/60 p-4">
+                <li key={c.id} className="inset-block p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <p>
                       <span className="font-bold">{c.scorer_name}</span>{" "}
@@ -299,7 +292,6 @@ export default async function RequestPage({ params, searchParams }: { params: Pr
         {decision.outcome ? (
           <div className="space-y-3">
             <p className="flex flex-wrap items-center gap-3">
-              {justDecided && <><Bloom className="decision-bloom h-10 w-9" /><Petals /></>}
               <Badge tone={OUTCOME_TONE[decision.outcome]}>{OUTCOME_LABEL[decision.outcome]}</Badge>
               <span className="text-ink-3">Sent {formatDateTime(decision.decided_at!)}</span>
             </p>
