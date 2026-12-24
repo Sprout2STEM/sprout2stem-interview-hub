@@ -265,9 +265,9 @@ test("the call screens wear the site's look", async ({ page }) => {
   await page.getByRole("button", { name: "Start interview call" }).click();
   const ready = page.getByRole("heading", { name: "Ready to join?" });
   await expect(ready).toBeVisible();
-  expect(await ready.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Cormorant/);
-  expect(await page.locator(".call-stage").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(7, 16, 18)");
-  expect(await page.getByRole("button", { name: "Join now" }).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(240, 182, 74)");
+  expect(await ready.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Pixelify/i);
+  expect(await page.locator(".call-stage").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(6, 16, 32)");
+  expect(await page.getByRole("button", { name: "Join now" }).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(126, 224, 138)");
 
   await page.getByLabel("Your name").fill("Priya");
   await page.getByRole("button", { name: "Join now" }).click();
