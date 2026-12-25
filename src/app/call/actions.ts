@@ -41,13 +41,20 @@ export async function teamAskToJoinAction(callId: string, key: string, name: str
   }
 }
 
-/** A Sprout2STEM meeting link's "Ask to join": puts the person in the meeting's waiting room until an admin lets them in. */
+/**
+ * A Sprout2STEM meeting link's "Ask to join": puts the person in the meeting's waiting room until an
+ * admin lets them in. The link is shared with a group, so each network gets 10 tries per meeting in
+ * ten minutes (and 30 across all meetings): a couple of people can't use up the meeting's own limits
+ * (hub.meeting_ask_to_join: 40 waiting at once, 200 in ten minutes) and shut everyone else out.
+ */
 export async function meetingAskToJoinAction(slug: string, name: string): Promise<
   { ok: true; person: string; secret: string; callId: string } | { ok: false; error: "ended" | "invalid" | "busy" | "name" | "locked" }
 > {
   if (typeof slug !== "string" || !/^[a-z0-9-]{3,60}$/.test(slug)) return { ok: false, error: "invalid" };
   if (typeof name !== "string" || !name.trim()) return { ok: false, error: "name" };
-  if (!(await allow(`call:meeting-ask:${await clientKey()}`, 30, 600))) return { ok: false, error: "busy" };
+  const client = await clientKey();
+  if (!(await allow(`call:meeting-ask:${client}`, 30, 600))) return { ok: false, error: "busy" };
+  if (!(await allow(`call:meeting-ask:${slug}:${client}`, 10, 600))) return { ok: false, error: "busy" };
   const secret = randomToken(32);
   try {
     const [row] = await withApplicant(null, async (tx) => {

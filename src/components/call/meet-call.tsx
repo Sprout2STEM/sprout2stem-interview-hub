@@ -105,6 +105,9 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   const [video, setVideo] = useState(startVideo);
   const [screen, setScreen] = useState<MediaStream | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
+  // Once opened, the interview panel stays mounted (hidden) so its notes, timers and scorecard are
+  // still there after a look at the chat.
+  const [interviewOpened, setInterviewOpened] = useState(false);
   const [menu, setMenu] = useState(false);
   const [confirmEnd, setConfirmEnd] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -430,6 +433,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   const hands = tiles.filter((t) => t.hand !== null).length + (hand ? 1 : 0);
   const open = (p: Panel) => {
     setPanel((now) => (now === p ? null : p));
+    if (p === "interview") setInterviewOpened(true);
     if (p === "chat") setUnread(0);
   };
   const pin = (id: string) => setPinned((now) => (now === id ? null : id));
@@ -514,22 +518,25 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
           )}
         </div>
 
-        {panel && (
-          <aside aria-label={PANEL_TITLES[panel]}
+        {(panel || interviewOpened) && (
+          <aside hidden={!panel} aria-label={panel ? PANEL_TITLES[panel] : undefined}
             className="call-panel absolute inset-3 bottom-0 z-20 flex min-h-0 flex-col overflow-hidden md:static md:inset-auto md:w-[380px] md:shrink-0">
             <div className="flex shrink-0 items-center justify-between px-4 pt-3 pb-1">
-              <h2 className="text-[1.5rem]">{PANEL_TITLES[panel]}</h2>
+              <h2 className="text-[1.5rem]">{panel && PANEL_TITLES[panel]}</h2>
               <button type="button" aria-label="Close panel" onClick={() => setPanel(null)} className="call-quiet-btn inline-flex size-10 items-center justify-center ">
                 <Icon name="close" className="size-5" />
               </button>
             </div>
-            {panel === "chat" ? <ChatPanel messages={messages} onSend={sendChat} />
+            {team?.interview && interviewOpened && (
+              <div hidden={panel !== "interview"} className="flex min-h-0 flex-1 flex-col"><InterviewPanel tools={team.interview} myName={myName} /></div>
+            )}
+            {!panel || panel === "interview" ? null
+              : panel === "chat" ? <ChatPanel messages={messages} onSend={sendChat} />
               : panel === "settings" ? (
                 <CallSettings stream={selfStream} sinkId={sinkId} onCamera={switchCamera} onMic={switchMic} onSpeaker={setSinkId}
                   noise={noise} onNoise={cleanNoise} blur={blur} blurBusy={blurBusy}
                   onBlur={stream.getVideoTracks().length > 0 || blur ? toggleBlur : null} />
               )
-              : panel === "interview" && team?.interview ? <InterviewPanel tools={team.interview} myName={myName} />
               : (
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-4 pt-2">
               {panel === "info" ? (
