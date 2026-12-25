@@ -83,13 +83,15 @@ test("the home page is light: no canvas, no pictures to download, under 1.5 MB i
   let bytes = 0;
   const kinds: string[] = [];
   page.on("response", async (r) => {
-    kinds.push(r.request().resourceType());
+    // Browsers fetch the tab's icon as a picture, and Firefox fetches both of its versions.
+    const icon = /^\/(icon\.svg|favicon\.ico|apple-icon\.png)$/.test(new URL(r.url()).pathname);
+    if (!icon) kinds.push(r.request().resourceType());
     bytes += (await r.body().catch(() => Buffer.alloc(0))).length;
   });
   await page.goto("/", { waitUntil: "load" });
   await page.waitForTimeout(500);
   expect(await page.locator("canvas, video").count()).toBe(0);
-  expect(kinds.filter((k) => k === "image").length, "only the tab icon").toBeLessThanOrEqual(1);
+  expect(kinds.filter((k) => k === "image").length, "no pictures but the tab icon").toBe(0);
   test.info().annotations.push({ type: "size", description: `${Math.round(bytes / 1024)} KB before compression` });
   expect(bytes).toBeLessThan(1_500_000);
 });

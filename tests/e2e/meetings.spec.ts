@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { MEDIA, newWindow, seesVideoFrom, withMedia } from "./call-helpers";
-import { ADMIN_PASSWORD, expectNoA11yViolations, resetRateLimits, setAdminPassword, signInAdmin } from "./helpers";
+import { ADMIN_PASSWORD, adminSql, expectNoA11yViolations, resetRateLimits, setAdminPassword, signInAdmin } from "./helpers";
 
 // Sprout2STEM meeting links (docs/superpowers/specs/2026-12-17-future-pod-meetings-calls-design.md).
 test.describe.configure({ mode: "serial" });
@@ -44,6 +44,11 @@ test("an admin makes a meeting link; a guest opens it, knocks and is let in; end
 
   const guest = await newWindow(browser);
   await resetRateLimits();
+  // Everything the call sends this guest, to check that names arrive only once they're let in.
+  const replies: { me: { state: string }; people: { name: string }[] }[] = [];
+  guest.on("response", async (r) => {
+    if (r.request().method() === "GET" && r.url().includes("/api/call/") && r.ok()) replies.push(await r.json().catch(() => ({ me: { state: "" }, people: [] })));
+  });
   await guest.goto(path);
   await expect(guest.getByRole("heading", { name: "Ready to join?" })).toBeVisible();
   await expect(guest.getByText(name)).toBeVisible();
@@ -53,9 +58,12 @@ test("an admin makes a meeting link; a guest opens it, knocks and is let in; end
   await guest.getByRole("button", { name: "Ask to join" }).click();
   await expect(guest.getByRole("heading", { name: "Asking to be let in…" })).toBeVisible();
   await expect(page.getByText("Sam wants to join")).toBeVisible({ timeout: 10_000 });
+  await expect.poll(() => replies.filter((r) => r.me.state === "waiting").length).toBeGreaterThan(0);
+  expect(replies.flatMap((r) => r.people)).toEqual([]);
   await page.getByRole("button", { name: "Admit" }).click();
   await seesVideoFrom(page, "Sam");
   await seesVideoFrom(guest, "Priya");
+  expect(replies.at(-1)!.people.map((p) => p.name).sort()).toEqual(["Priya", "Sam"]);
 
   // Call details shows the meeting's link.
   await page.getByRole("button", { name: "Call details" }).click();
@@ -69,6 +77,38 @@ test("an admin makes a meeting link; a guest opens it, knocks and is let in; end
   await expect(guest.getByRole("heading", { name: "This call has ended." })).toBeVisible({ timeout: 10_000 });
   await guest.goto(path);
   await expect(guest.getByRole("heading", { name: "This meeting has ended." })).toBeVisible();
+  await guest.context().close();
+});
+
+test("one network gets 10 tries at a meeting, and using them up doesn't touch other meetings", async ({ page, browser }) => {
+  await setAdminPassword(ADMIN_PASSWORD);
+  await signInAdmin(page);
+  const paths: string[] = [];
+  for (const name of [`Busy ${Date.now() % 10000}`, `Quiet ${Date.now() % 10000}`]) {
+    await page.goto("/admin/meetings");
+    await page.getByLabel("Name").fill(name);
+    await page.getByRole("button", { name: "Make the meeting link" }).click();
+    const card = page.locator("article", { has: page.getByRole("heading", { name }) });
+    paths.push(new URL((await card.locator("[data-meeting-link]").textContent())!.trim()).pathname);
+  }
+  const guest = await newWindow(browser);
+  await resetRateLimits();
+  const knock = async (path: string) => {
+    await guest.goto(path);
+    await guest.getByLabel("Your name").fill("Sam");
+    await guest.getByRole("button", { name: "Ask to join" }).click();
+  };
+  await knock(paths[0]!);
+  await expect(guest.getByRole("heading", { name: "Asking to be let in…" })).toBeVisible();
+  // As if this network had now asked ten times.
+  const sql = adminSql();
+  const used = await sql`update hub_auth.rate_limits set count = 10 where bucket like ${`call:meeting-ask:${paths[0]!.slice(3)}:%`}`;
+  await sql.end();
+  expect(used.count).toBe(1);
+  await knock(paths[0]!);
+  await expect(guest.getByText(/too many tries from this device/)).toBeVisible();
+  await knock(paths[1]!);
+  await expect(guest.getByRole("heading", { name: "Asking to be let in…" })).toBeVisible();
   await guest.context().close();
 });
 

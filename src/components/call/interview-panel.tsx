@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ScorecardForm, type Criterion } from "@/app/admin/(main)/requests/[id]/scorecard-form";
+import { NoteSaver, type SaveState } from "@/lib/call/note-saver";
 
 /**
  * Beside the video in an interview, for the team: the department's questions with a timer for each,
@@ -33,7 +34,8 @@ export function InterviewPanel({ tools, myName }: { tools: InterviewTools; myNam
         ))}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-        {/* Kept mounted so the timers and an unsaved note survive switching tabs. */}
+        {/* Kept mounted so the timers and an unsaved note survive switching tabs. (The call page keeps
+            this whole panel mounted too, for when the chat or another panel is opened over it.) */}
         <div hidden={tab !== "questions"}><Questions kit={tools.kit} /></div>
         <div hidden={tab !== "notes"}><Notes tools={tools} myName={myName} /></div>
         <div hidden={tab !== "scorecard"} className="call-scorecard">
@@ -86,30 +88,44 @@ function Questions({ kit }: { kit: KitQuestion[] }) {
   );
 }
 
-/** Your private notes for this interview: saved a moment after you stop typing, kept on the request. */
+/** Sends a note in a way that still arrives when the page is closing (api/admin/call-notes). */
+function sendNoteNow(request: string, author: string, body: string): boolean {
+  try {
+    return navigator.sendBeacon("/api/admin/call-notes", new Blob([JSON.stringify({ request, author, body })], { type: "application/json" }));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Your private notes for this interview, kept on the request: saved a moment after you stop typing,
+ * and straight away when you leave the call, switch away from the tab or close it.
+ */
 function Notes({ tools, myName }: { tools: InterviewTools; myName: string }) {
   const [text, setText] = useState(() => tools.notes.find((n) => n.author === myName)?.body ?? "");
-  const [state, setState] = useState<"saved" | "saving" | "typing" | { error: string } | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const latest = useRef(text);
-  const save = async () => {
-    setState("saving");
-    const result = await tools.saveNote(myName, latest.current).catch(() => ({ ok: false, error: "Couldn't reach the Hub. Your note is still here; it will save when you type again." }));
-    setState(result.ok ? "saved" : { error: result.error ?? "Couldn't save. Try again." });
-  };
-  useEffect(() => () => {
-    if (timer.current) clearTimeout(timer.current);
-  }, []);
+  const [state, setState] = useState<SaveState | null>(null);
+  const [saver] = useState(() => new NoteSaver(text, (body) => tools.saveNote(myName, body), (body) => sendNoteNow(tools.requestId, myName, body), setState));
+  useEffect(() => {
+    // Phones often close a page without "pagehide", so going to the background counts as well.
+    const closing = () => saver.flush();
+    const hidden = () => {
+      if (document.visibilityState === "hidden") saver.flush();
+    };
+    window.addEventListener("pagehide", closing);
+    document.addEventListener("visibilitychange", hidden);
+    return () => {
+      window.removeEventListener("pagehide", closing);
+      document.removeEventListener("visibilitychange", hidden);
+      saver.flush();
+    };
+  }, [saver]);
   return (
     <div>
       <label htmlFor="call-notes" className="block text-sm font-semibold">Your notes on this interview</label>
       <textarea id="call-notes" value={text} maxLength={20000} rows={12} placeholder="Only the team sees these. They're kept on the request, under your name."
         onChange={(e) => {
           setText(e.target.value);
-          latest.current = e.target.value;
-          setState("typing");
-          if (timer.current) clearTimeout(timer.current);
-          timer.current = setTimeout(() => void save(), 800);
+          saver.type(e.target.value);
         }}
         className="call-chat-input mt-1.5 w-full resize-y px-3.5 py-2.5 text-[0.95rem]" />
       <p role="status" className={`mt-1.5 text-sm ${typeof state === "object" && state ? "call-chat-problem font-semibold" : "call-muted"}`}>
