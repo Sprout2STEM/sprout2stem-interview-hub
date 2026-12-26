@@ -8,7 +8,7 @@ import { ADMIN_PASSWORD, DOMAIN, fillDetails, resetRateLimits, seedRequest, setA
 // holds still. These tests press "Turn motion on" first (as anyone could), and the ones that watch the
 // physics itself run in Chromium only.
 test.beforeEach(async ({ page }) => page.addInitScript(() => { if (!localStorage.getItem("hub-motion")) localStorage.setItem("hub-motion", "on"); }));
-const physicsOnly = (browserName: string) => test.skip(browserName === "webkit", "no graphics chip: too slow to time the physics");
+const physicsOnly = (browserName: string) => test.skip(browserName !== "chromium", "no graphics chip: too slow to time the physics");
 const sea = (page: Page) => page.evaluate(() => document.documentElement.dataset.sea ?? "none");
 const painted = (page: Page) =>
   page.evaluate(() => {

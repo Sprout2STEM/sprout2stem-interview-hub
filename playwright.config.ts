@@ -32,9 +32,9 @@ export default defineConfig({
       use: { ...devices["Desktop Chrome"], channel, launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] } },
       testIgnore: /responsive\.spec/,
     },
-    // Twice the time: this WebKit draws the living sea without a graphics chip, which is slow.
+    // Twice the time for WebKit and Firefox: in tests they draw the living sea without a graphics chip, which is slow.
     { name: "webkit", use: { ...devices["Desktop Safari"] }, testIgnore: chromiumOnlySpecs, timeout: 120_000 },
-    ...(withFirefox ? [{ name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: chromiumOnlySpecs }] : []),
+    ...(withFirefox ? [{ name: "firefox", use: { ...devices["Desktop Firefox"] }, testIgnore: chromiumOnlySpecs, timeout: 120_000 }] : []),
     { name: "phone", use: { ...devices["Pixel 7"], channel }, testMatch: /responsive\.spec/ },
     { name: "iphone", use: { ...devices["iPhone 13"] }, testMatch: /responsive\.spec/ },
     {
