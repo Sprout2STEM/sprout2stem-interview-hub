@@ -30,7 +30,7 @@ export function NewMeetingForm({ zone, origin }: { zone: string; origin: string 
       </Field>
       {state.error && <Alert tone="danger">{state.error}</Alert>}
       {state.made && !state.error && (
-        <Alert tone="success" title="Meeting made">
+        <Alert tone="success" title="Meeting made" moment="celebrate">
           Its link: <span className="font-mono break-all">{`${origin}/m/${state.made}`}</span>. It&apos;s in the list below, with ways to share it.
         </Alert>
       )}

@@ -7,6 +7,7 @@ import { CallSettings } from "./call-settings";
 import { InterviewPanel, type InterviewTools } from "./interview-panel";
 import { CallButton, Icon, PanelButton, VideoTile } from "./parts";
 import { SproutMark } from "@/components/brand";
+import { MotionToggle } from "@/components/sea/motion-toggle";
 import { CHAT_MAX, splitLinks, type ChatMessage } from "@/lib/call/chat";
 import { playChime } from "@/lib/call/chime";
 import { gridColumns } from "@/lib/call/layout";
@@ -68,10 +69,11 @@ const voice = (clean: boolean): MediaTrackConstraints & Record<string, unknown> 
 /** A full-screen message: waiting, refused, ended, left. */
 export function CallMessage({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <main id="main" className="call-stage fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-10 text-center">
+    <main id="main" className="call-stage call-stage-clear fixed inset-0 z-40 flex flex-col items-center justify-center gap-4 overflow-y-auto px-6 py-10 text-center">
       <SproutMark className="size-10" />
       <h1 className="max-w-xl text-[2.2rem] leading-tight sm:text-[2.6rem]">{title}</h1>
       {children}
+      <MotionToggle />
     </main>
   );
 }
@@ -457,7 +459,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
   };
 
   return (
-    <div ref={root} className="call-stage fixed inset-0 z-40 flex flex-col">
+    <div ref={root} data-sea-off className="call-stage fixed inset-0 z-40 flex flex-col">
       <h1 className="sr-only">{title}</h1>
       <header className="flex shrink-0 items-center justify-between gap-3 px-4 pt-3 pb-1">
         <div className="flex min-w-0 items-center gap-3">
@@ -593,7 +595,7 @@ export function MeetCall({ callId, title, person, secret, stream, myName, startA
             <Icon name="more" />
           </CallButton>
           <button type="button" aria-label="Leave call" title="Leave call" onClick={leave}
-            className="call-leave inline-flex h-12 w-[4.5rem] shrink-0 items-center justify-center transition-colors">
+            className="call-leave inline-flex h-12 w-[4.5rem] shrink-0 items-center justify-center">
             <Icon name="leave" className="size-7" />
           </button>
 

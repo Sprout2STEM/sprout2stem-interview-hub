@@ -61,7 +61,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-12">
       {isNew && (
         <div className="mb-6">
-          <Alert tone="success" title="Request sent">
+          <Alert tone="success" title="Request sent" moment="celebrate">
             Your reference is <ReferenceTiles value={formatReference(info.reference)} />. We&apos;ve emailed you a link to this page, so you can come back to it.
           </Alert>
         </div>

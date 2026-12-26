@@ -68,7 +68,8 @@ export function Checkbox({ label, hint, ...props }: ComponentProps<"input"> & { 
   );
 }
 
-export function Alert({ tone = "info", title, children }: { tone?: "info" | "success" | "warning" | "danger"; title?: string; children?: ReactNode }) {
+/** `moment`: good news worth clover confetti when it appears (components/sea/engine.ts). */
+export function Alert({ tone = "info", title, children, moment }: { tone?: "info" | "success" | "warning" | "danger"; title?: string; children?: ReactNode; moment?: "celebrate" }) {
   const tones = {
     info: "border-sky bg-sky-tint",
     success: "border-leaf bg-leaf-tint",
@@ -76,7 +77,7 @@ export function Alert({ tone = "info", title, children }: { tone?: "info" | "suc
     danger: "border-danger bg-danger-tint",
   } as const;
   return (
-    <div role={tone === "danger" ? "alert" : "status"} className={cx("border-2 px-4 py-3", tones[tone])}>
+    <div role={tone === "danger" ? "alert" : "status"} data-moment={moment} className={cx("border-2 px-4 py-3", tones[tone])}>
       {title && <p className="font-semibold">{title}</p>}
       {children && <div className={cx("text-ink-2", title && "mt-0.5")}>{children}</div>}
     </div>
@@ -133,7 +134,7 @@ export function Panel({ title, description, actions, children, className, id }: 
 
 export function EmptyState({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
   return (
-    <div className="border-3 border-dashed border-line-strong bg-surface px-6 py-10 text-center">
+    <div data-solid className="border-3 border-dashed border-line-strong bg-surface px-6 py-10 text-center">
       <p className="font-semibold">{title}</p>
       {children && <div className="mx-auto mt-1 max-w-md text-ink-3">{children}</div>}
       {action && <div className="mt-4 flex justify-center">{action}</div>}

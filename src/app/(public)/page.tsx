@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { departmentPicture, PixelIcon, type PixelPicture } from "@/components/sea/pixel-icon";
-import { HeroSky, HeroWater } from "@/components/sea/hero";
+import { FloatingTitle, HeroSky, HeroWater } from "@/components/sea/hero";
 import { Badge, LinkButton } from "@/components/ui";
 import { formatDate } from "@/lib/format";
 import { panelPromise, panelWords } from "@/lib/panel";
@@ -36,16 +36,16 @@ export default async function LandingPage() {
       <section aria-labelledby="hero-title">
         <HeroSky>
           <p className="hero-where">{cycle ? cycle.name : "Student recruitment"}</p>
-          <h1 id="hero-title" className="hero-title">Join Sprout2STEM</h1>
+          <FloatingTitle id="hero-title" className="hero-title">Join Sprout2STEM</FloatingTitle>
         </HeroSky>
         <HeroWater>
           <p className="mx-auto max-w-[24em] text-[1.35rem] leading-snug font-bold sm:text-[1.6rem]">Help younger students grow into scientists, builders and makers.</p>
-          <p className="mx-auto mt-3 max-w-[60ch] text-ink-2">
+          <p className="mx-auto mt-3 max-w-[60ch]">
             {cycle?.description || "Sprout2STEM is run by students. We're looking for people who want to teach, organize and build STEM opportunities in our community."}
           </p>
           {open ? (
             <>
-              <p className="mt-6"><LinkButton href="/apply" className="min-h-14 px-8 text-[1.25rem]">Request an interview</LinkButton></p>
+              <p className="mt-6"><LinkButton href="/apply" data-solid className="btn-beacon min-h-14 px-8 text-[1.25rem]">Request an interview</LinkButton></p>
               <ul className="mt-6 flex flex-wrap justify-center gap-x-7 gap-y-1 font-bold">
                 {open.closes_at && <li>Requests close {formatDate(open.closes_at, tz)}</li>}
                 <li>Ages 13 and up</li>
@@ -67,7 +67,7 @@ export default async function LandingPage() {
             <h2 id="steps-title" className="text-[1.9rem] sm:text-[2.3rem]">How it works</h2>
             <ol className="steps mt-5">
               {steps.map((s, i) => (
-                <li key={s.title} className="card p-5">
+                <li key={s.title} className="card hud p-5">
                   <div className="flex items-center justify-between gap-3">
                     <PixelIcon name={s.picture} />
                     {s.state === "open" && <Badge tone="leaf">{s.title === "Interview" ? "Happening now" : "Open now"}</Badge>}
@@ -87,7 +87,7 @@ export default async function LandingPage() {
             <p className="mt-2 max-w-[60ch]">You&apos;ll choose one in the form, and answer a few questions from that department.</p>
             <ul className="mt-5 grid gap-5 sm:grid-cols-2">
               {departments.map((t) => (
-                <li key={t.id} className="card flex gap-4 p-5">
+                <li key={t.id} className="card hud flex gap-4 p-5">
                   <PixelIcon name={departmentPicture(t.department_name)} />
                   <div className="min-w-0">
                     <h3 className="text-[1.15rem]">{t.department_name}</h3>

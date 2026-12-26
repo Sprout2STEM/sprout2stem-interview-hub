@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Atkinson_Hyperlegible, Pixelify_Sans } from "next/font/google";
 import "./globals.css";
 import { DemoBanner } from "@/components/demo-banner";
+import { LivingSea } from "@/components/sea/living-sea";
 
 // The main Sprout2STEM website's two typefaces: pixel headings and buttons over a body face made to be
 // easy to read. next/font downloads them at build time, so visitors' browsers never contact Google.
@@ -25,6 +26,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         </a>
         <DemoBanner />
         {children}
+        <LivingSea />
       </body>
     </html>
   );

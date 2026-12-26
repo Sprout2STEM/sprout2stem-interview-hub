@@ -62,7 +62,7 @@ export function BookingPicker({ requestId, bookingKey, firstName, timezone, book
     const end = new Date(booked.end);
     return (
       <div className="space-y-5">
-        <h1 ref={bookedHeading} tabIndex={-1} className="text-[1.875rem] leading-tight sm:text-[2.25rem] outline-none">{booked.past ? "Your interview has passed" : "Your interview is booked"}</h1>
+        <h1 ref={bookedHeading} data-moment={justBooked ? "celebrate" : undefined} tabIndex={-1} className="text-[1.875rem] leading-tight sm:text-[2.25rem] outline-none">{booked.past ? "Your interview has passed" : "Your interview is booked"}</h1>
         <Panel>
           <p className="text-lg font-semibold">{formatSlot(start, end, timezone)}</p>
           <p className="mt-1 text-ink-2">
