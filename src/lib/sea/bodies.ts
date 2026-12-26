@@ -22,7 +22,7 @@ export function spring(s: Spring, target: number, dt: number, rate: number, rati
     s.x += s.v * h;
   });
 }
-export const atRest = (s: Spring, target = 0, close = 0.02) => Math.abs(s.x - target) < close && Math.abs(s.v) < close * 12;
+export const atRest = (s: Spring, target = 0, close = 0.05) => Math.abs(s.x - target) < close && Math.abs(s.v) < close * 12;
 
 export interface Afloat {
   x: Spring; y: Spring; turn: Spring; tipX: Spring; tipY: Spring; glow: Spring;

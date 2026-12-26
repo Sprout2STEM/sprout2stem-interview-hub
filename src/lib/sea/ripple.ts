@@ -118,6 +118,10 @@ export class RippleField {
   }
 }
 
+/** Water this close to level can't move a block, so blocks come to rest soon after a wave has gone by. */
+const SLACK = 0.03;
+const felt = (p: number) => (Math.abs(p) <= SLACK ? 0 : p - Math.sign(p) * SLACK);
+
 /** How a block is pushed by the water around it: sideways, up or down, and turning (each about -1 … 1). */
 export function pressureOn(field: RippleField, b: Box): { x: number; y: number; turn: number } {
   const SAMPLES = 5;
@@ -133,7 +137,7 @@ export function pressureOn(field: RippleField, b: Box): { x: number; y: number; 
     bottom += down;
     turn += (up - down) * (t - 0.5) * 2;
   }
-  return { x: (left - right) / SAMPLES, y: (top - bottom) / SAMPLES, turn: turn / SAMPLES };
+  return { x: felt((left - right) / SAMPLES), y: felt((top - bottom) / SAMPLES), turn: felt(turn / SAMPLES) };
 }
 
 /**

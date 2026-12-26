@@ -281,8 +281,8 @@ export function startSea(back: HTMLCanvasElement, front: HTMLCanvasElement, gaug
 
   // ───────────── What people do ─────────────
   const pushWater = (x: number, y: number, radius: number, strength: number) => field?.push(x / cell, (y + scroll - origin * cell) / cell, Math.max(1.6, radius / cell), strength);
-  function ping(x: number, y: number) {
-    pushWater(x, y, 26, 1.7);
+  function ping(x: number, y: number, strength = 1.7) {
+    pushWater(x, y, 26, strength);
     if (rings.length < 5) rings.push({ x, y, age: 0 });
   }
   function throwBits(list: Bit[]) {
@@ -472,7 +472,7 @@ export function startSea(back: HTMLCanvasElement, front: HTMLCanvasElement, gaug
       nextPing -= dt;
       if (nextPing <= 0) {
         nextPing = 11 + rand() * 6;
-        if (sub.x > 0 && sub.x < w && sub.y > 0 && sub.y < h) ping(sub.x, sub.y);
+        if (sub.x > 0 && sub.x < w && sub.y > 0 && sub.y < h) ping(sub.x, sub.y, 0.8);
       }
     }
     if (jelly) stepJelly(jelly, dt, sea);

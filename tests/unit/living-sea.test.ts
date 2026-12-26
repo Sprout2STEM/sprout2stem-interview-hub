@@ -83,6 +83,23 @@ describe("the water", () => {
     expect(Math.abs(p.y)).toBeLessThan(0.01);
   });
 
+  it("a passing wave rocks a block, and it's at rest again within a few seconds, long before the water is", () => {
+    const f = new RippleField(228, 128);
+    const box = { left: 60, right: 110, top: 50, bottom: 85 };
+    f.setSolids([box]);
+    f.push(30, 60, 26 / 6, 1.7);
+    const b = makeAfloat(300, 210, false);
+    let most = 0, lastMoved = 0;
+    run(12, (t) => {
+      f.step();
+      f.step();
+      if (stepAfloat(b, FRAME, { push: pressureOn(f, box), scroll: 0, pointer: null, glow: 0 })) lastMoved = t;
+      most = Math.max(most, Math.abs(b.x.x), Math.abs(b.y.x));
+    });
+    expect(most).toBeGreaterThan(0.8);
+    expect(lastMoved).toBeLessThan(6);
+  });
+
   it("sunlight's net repeats without a seam", () => {
     const t = causticTile(64, 12, dice());
     let seam = 0, within = 0;
