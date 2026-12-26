@@ -266,13 +266,16 @@ test("the call screens wear the site's look", async ({ page }) => {
   const ready = page.getByRole("heading", { name: "Ready to join?" });
   await expect(ready).toBeVisible();
   expect(await ready.evaluate((el) => getComputedStyle(el).fontFamily)).toMatch(/Pixelify/i);
-  expect(await page.locator(".call-stage").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(6, 16, 32)");
+  // Before the call it's dark glass over the living sea; in the call it's solid and the sea is off.
+  expect(await page.locator(".call-stage").first().evaluate((el) => getComputedStyle(el).backgroundImage)).toContain("rgba(6, 16, 32, 0.86)");
   expect(await page.getByRole("button", { name: "Join now" }).evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(126, 224, 138)");
 
   await page.getByLabel("Your name").fill("Priya");
   await page.getByRole("button", { name: "Join now" }).click();
   await expect(page.getByText("Priya (you)")).toBeVisible();
   await expect(page.getByText("Private · not recorded")).toBeVisible();
+  expect(await page.locator(".call-stage").first().evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(6, 16, 32)");
+  await expect(page.locator("html")).not.toHaveAttribute("data-sea", "live"); // the video gets the whole computer
   await expect(page.getByRole("img", { name: "Sprout2STEM" }).or(page.getByText("Sprout2STEM", { exact: true })).first()).toBeVisible();
   await page.getByRole("button", { name: "Call details" }).click();
   await expectNoA11yViolations(page);

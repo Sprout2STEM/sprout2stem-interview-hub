@@ -4,8 +4,9 @@
   Sprout2STEM Interview Hub — the same world as the main Sprout2STEM website (2026-12-24)
   A bright pixel sky over a blue sea, navy blocks with hard edges and shadows, leaf-green buttons,
   pixel headings (Pixelify Sans) over a very readable body (Atkinson Hyperlegible). The colours come
-  from the main site's public/home.css. Nothing moves except a few pieces of the home page's sea
-  (plain CSS, no scripts), and with reduced motion those hold still too.
+  from the main site's public/home.css. Behind every page the sea is alive (components/sea/engine.ts,
+  one loop with real physics; owner's request, 2026-12-25). With reduced motion, or paused with the
+  button in the sky, everything holds still.
 
   Contrast, measured (WCAG AA needs 4.5:1 for text, 3:1 for borders and large text):
   on a block (#0d1d36): ink 15.6, ink-2 11.5, ink-3 10.6, leaf 10.6, sun 11.5, danger 8.6, input border 3.8;
@@ -45,6 +46,10 @@
 
   /* Everything is square, like the main site. */
   --radius-*: initial;
+
+  /* A real spring (22 rad/s, 0.34 damped) and a dropped ball (keeps 45% of its speed), sampled into easings. */
+  --ease-spring: linear(0, 0.084, 0.289, 0.553, 0.82, 1.048, 1.211, 1.3, 1.319, 1.284, 1.214, 1.128, 1.044, 0.974, 0.926, 0.901, 0.899, 0.912, 0.936, 0.964, 0.99, 1.012, 1.026, 1.032, 1.032, 1.027, 1.019, 1.01, 1.002, 0.995, 0.991, 0.99, 1);
+  --ease-bounce: linear(0, 0.004, 0.015, 0.035, 0.062, 0.097, 0.139, 0.189, 0.247, 0.313, 0.387, 0.468, 0.557, 0.653, 0.758, 0.87, 0.99, 0.952, 0.907, 0.87, 0.84, 0.818, 0.804, 0.798, 0.799, 0.808, 0.825, 0.85, 0.882, 0.922, 0.97, 0.99, 0.972, 0.962, 0.959, 0.964, 0.977, 0.998, 0.993, 0.993, 1);
 }
 
 @layer base {
@@ -65,6 +70,7 @@
     min-height: 100dvh;
     overflow-x: hidden;
     overflow-x: clip;
+    isolation: isolate; /* so the sea's canvas (z-index -1) sits on this background, under everything else */
   }
   h1, h2 {
     color: var(--color-ink);
@@ -98,6 +104,13 @@
     scroll-behavior: auto !important;
   }
 }
+/* The same when someone pauses motion with the button (components/sea/motion-toggle.tsx). */
+html[data-motion="off"] *, html[data-motion="off"] *::before, html[data-motion="off"] *::after {
+  animation: none !important;
+  transition-duration: 0.01ms !important;
+}
+/* Nobody has touched the page for a while: the drifting clouds and waves rest too. */
+html[data-sea="asleep"] *, html[data-sea="asleep"] *::before, html[data-sea="asleep"] *::after { animation-play-state: paused !important; }
 
 /* ------------------------------ Blocks, fields and buttons ------------------------------ */
 
@@ -105,7 +118,11 @@
 @utility card {
   background-color: var(--color-surface);
   border: 3px solid var(--color-edge);
-  box-shadow: inset 0 0 0 2px #2b5578, 6px 6px 0 var(--color-edge);
+  /* --glow (0 to 1) rises as the pointer or a wave comes near; --gx, --gy are where the light falls. */
+  background-image: radial-gradient(17rem circle at var(--gx, 50%) var(--gy, 50%), rgb(53 207 238 / calc(var(--glow, 0) * 0.17)), transparent 72%);
+  box-shadow:
+    inset 0 0 0 2px rgb(90 226 250 / var(--glow, 0)), inset 0 0 0 2px #2b5578,
+    0 0 calc(var(--glow, 0) * 26px) rgb(53 207 238 / calc(var(--glow, 0) * 0.55)), 6px 6px 0 var(--color-edge);
 }
 /* The same without the shadow, for a block inside a block. */
 @utility inset-block {
@@ -138,8 +155,12 @@
   text-decoration: none; white-space: nowrap;
   transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease;
 }
-.btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 7px 0 var(--color-edge); }
-.btn:active:not(:disabled) { transform: translateY(4px); box-shadow: 0 1px 0 var(--color-edge); }
+/* Buttons sit on springs: they pop up past their mark and settle. (Browsers without linear() keep the plain ease.) */
+@supports (transition-timing-function: linear(0, 1)) {
+  .btn, .nav-tab, .day-card, .time-chip, .soonest, .call-btn, .call-btn-off, .call-btn-on, .call-leave, .call-link-btn, .reaction-pick { transition: transform 0.62s var(--ease-spring), box-shadow 0.62s var(--ease-spring), background-color 0.12s ease; }
+}
+.btn:hover:not(:disabled) { transform: translateY(-3px); box-shadow: 0 8px 0 var(--color-edge); }
+.btn:active:not(:disabled) { transform: translateY(4px) scale(0.985); box-shadow: 0 1px 0 var(--color-edge); transition-duration: 0.06s; }
 .btn:disabled { cursor: not-allowed; opacity: 0.6; }
 .btn-primary, .btn-primary:hover { background: var(--color-leaf); color: var(--color-edge); }
 .btn-primary:hover:not(:disabled) { background: #97eba1; }
@@ -165,12 +186,14 @@
 .site-header .btn-quiet:hover:not(:disabled) { color: var(--color-edge); background: rgb(255 255 255 / 0.45); }
 .nav-tab { position: relative; display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 0.35rem; font-weight: 700; font-size: 0.97rem; text-decoration: none; white-space: nowrap; }
 @media (min-width: 40rem) { .nav-tab { padding: 0 0.7rem; font-size: 1rem; } }
+.nav-tab:hover { transform: translateY(-2px); }
+.nav-tab:active { transform: translateY(1px); }
 .nav-tab:hover { background: rgb(255 255 255 / 0.45); color: var(--color-edge); }
 .nav-tab[aria-current="page"]::after { content: ""; position: absolute; left: 0.35rem; right: 0.35rem; bottom: 0.3rem; height: 4px; background: var(--color-navy); }
 
-.shore { position: relative; height: 5.5rem; overflow: hidden; background: linear-gradient(180deg, #81cbe8 0%, #c3e6f4 100%); pointer-events: none; }
+.shore { position: relative; height: 5.5rem; overflow: hidden; background: linear-gradient(180deg, #81cbe8 0%, #c3e6f4 100%); }
 @media (max-width: 40rem) { .shore { height: 4rem; } .site-header .btn-quiet { padding-inline: 0.5rem; } }
-.sea-top { height: 3.5rem; margin-bottom: -3.5rem; background: linear-gradient(180deg, #1f6c98, #155a84); }
+.sea-top { height: 3.5rem; margin-bottom: -3.5rem; background: linear-gradient(180deg, #1f6c98, rgb(31 108 152 / 0)); }
 
 .px { display: block; shape-rendering: crispEdges; }
 .cloud { position: absolute; }
@@ -193,11 +216,15 @@
   -webkit-text-stroke: clamp(5px, 0.09em, 10px) #0a2a42;
   text-shadow: -0.055em 0.04em 0 #ff5d8f, 0.055em -0.04em 0 #35cfee, 0 0.09em 0 #0a2a42;
 }
-.hero-where { position: relative; z-index: 1; margin-bottom: 0.9rem; font-weight: 700; font-size: 1.15rem; color: var(--color-navy); }
+.hero-where { position: relative; z-index: 1; padding-inline: 2.5rem; margin-bottom: 0.9rem; font-weight: 700; font-size: 1.15rem; color: var(--color-navy); }
+.hero-word { display: inline-block; white-space: nowrap; }
+.hero-letter { display: inline-block; }
 .hero-boat { position: absolute; left: 16%; bottom: 6px; width: clamp(6.5rem, 13vw, 11.5rem); }
-.hero-water { position: relative; overflow: hidden; background: linear-gradient(180deg, #2880ae 0, #1b6690 2.2rem, transparent 9rem); padding: 2.2rem 1rem 3rem; text-align: center; }
-.hero-ray { position: absolute; top: -10%; height: 130%; width: 5rem; background: linear-gradient(180deg, rgb(207 246 255 / 0.16), transparent 80%); transform: skewX(-22deg); pointer-events: none; }
-.hero-ray.r1 { left: 12%; } .hero-ray.r2 { left: 21%; width: 2rem; } .hero-ray.r3 { left: 72%; width: 3.5rem; } .hero-ray.r4 { left: 80%; width: 1.5rem; }
+.hero-water { position: relative; overflow: hidden; background: linear-gradient(180deg, #2880ae 0, rgb(27 102 144 / 0.55) 2.4rem, transparent 9rem); padding: 2.2rem 1rem 3rem; text-align: center; }
+.hero-ray { position: absolute; top: -10%; height: 130%; width: 5rem; background: linear-gradient(180deg, transparent 8%, rgb(207 246 255 / 0.11) 22%, transparent 84%); transform: skewX(-22deg); transform-origin: 50% 0; pointer-events: none; }
+.hero-ray.r1 { left: 11%; } .hero-ray.r2 { left: 20%; width: 2rem; } .hero-ray.r3 { left: 82%; width: 3.5rem; } .hero-ray.r4 { left: 90%; width: 1.5rem; }
+/* On narrow screens the beams fall behind the words, so they're fainter there. */
+@media (max-width: 64rem) { .hero-ray { opacity: 0.45; } }
 /* The fish keep to the gaps above and below the words. */
 .fish { display: block; fill: #061a2c; }
 .swims { position: absolute; left: 0; top: 0.7rem; transform: translateX(6vw); }
@@ -216,19 +243,98 @@
   .hero-sky .cloud { animation: drift 46s ease-in-out infinite alternate; }
   .hero-sky .c2, .hero-sky .c5 { animation-duration: 62s; animation-direction: alternate-reverse; }
   .hero-sky .wave { animation: slide 9s linear infinite; }
+  .hero-ray { animation: sway 11s ease-in-out infinite alternate; }
+  .hero-ray.r2, .hero-ray.r4 { animation-duration: 8s; animation-direction: alternate-reverse; }
   .hero-boat { animation: bob 3.6s ease-in-out infinite alternate; }
   .hero-water .swims { animation: swim 48s linear infinite; }
   .hero-water .swims.late { animation-duration: 64s; animation-delay: -30s; }
 }
 @keyframes drift { from { transform: translateX(-1.5vw); } to { transform: translateX(3vw); } }
 @keyframes slide { to { transform: translateX(-240px); } }
+@keyframes sway { from { transform: skewX(-26deg); } to { transform: skewX(-17deg); } }
 @keyframes bob { from { transform: translateY(1px) rotate(-1deg); } to { transform: translateY(-5px) rotate(1deg); } }
 @keyframes swim { from { transform: translateX(-12vw); } to { transform: translateX(112vw); } }
 
 /* The sea floor at the bottom of the public pages. */
-.seabed { position: relative; margin-top: 4.5rem; background: #081f38; border-top: 4px solid var(--color-edge); }
-.seabed-weed { position: absolute; left: 0; right: 0; bottom: 100%; height: 4.5rem; overflow: hidden; pointer-events: none; }
+.seabed { position: relative; margin-top: 7rem; background: #081f38; border-top: 4px solid var(--color-edge); }
+.seabed-weed { position: absolute; left: 0; right: 0; bottom: 100%; height: 6.5rem; overflow: hidden; pointer-events: none; }
 .weed { position: absolute; bottom: 0; width: 1.5rem; }
+
+/* ------------------------------ The living sea (components/sea/engine.ts) ------------------------------
+   Drawn at half size and scaled up without smoothing, so it stays pixel art. While it runs, it takes
+   over from the still drawings; they come back when it stops. */
+.sea-back, .sea-front { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.sea-back { z-index: -1; }
+.sea-front { z-index: 45; }
+.sea-front[hidden] { display: none; }
+.sea-sky, .sea-weed { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; image-rendering: pixelated; }
+.sea-sky, .sea-weed, .depth { display: none; }
+html:is([data-sea="live"], [data-sea="asleep"]) {
+  & .sea-sky, & .sea-weed { display: block; }
+  & .weed, & .hero-water .swims { display: none; }
+  /* The drawn wave becomes the far wave, behind the one that moves with the water. */
+  & .wave { opacity: 0.45; bottom: 7px; pointer-events: none; }
+  & :is(.hero-letter, .hero-boat) { will-change: transform; }
+  & .hero-boat { animation: none; pointer-events: auto; cursor: grab; touch-action: none; user-select: none; }
+  & .hero-boat[data-held="yes"] { cursor: grabbing; }
+}
+/* How deep you've scrolled, on screens with room beside the page. */
+.depth { position: fixed; right: 1.1rem; top: 50%; width: 1.1rem; height: 11rem; margin-top: -5.5rem; pointer-events: none; color: #cff6ff;
+  background: repeating-linear-gradient(180deg, rgb(207 246 255 / 0.55) 0 2px, transparent 2px 1.1rem) right / 0.5rem 100% no-repeat; border-right: 2px solid rgb(207 246 255 / 0.55); }
+.depth i { position: absolute; right: -5px; top: calc(var(--at, 0) * 100% - 4px); width: 1.4rem; height: 8px; background: var(--color-sun); border: 2px solid var(--color-edge); }
+.depth b { position: absolute; right: 0; top: calc(100% + 0.5rem); font-family: var(--font-pixel); font-weight: 500; font-size: 1rem; white-space: nowrap; }
+@media (min-width: 84rem) { html:not(:has(.call-stage)):is([data-sea="live"], [data-sea="asleep"]) .depth { display: block; } }
+/* Small springs on the things people press. */
+@media (hover: hover) {
+  :is(.day-card, .soonest, .call-link-btn, .call-btn, .call-btn-off, .call-btn-on, .call-leave):hover:not(:disabled) { transform: translateY(-3px); }
+  .time-chip:hover { transform: translateY(-2px) scale(1.03); }
+  .reaction-pick:hover { transform: translateY(-5px) scale(1.25); }
+  tbody tr:hover { background: rgb(53 207 238 / 0.07); }
+}
+:is(.day-card, .soonest, .time-chip, .call-link-btn, .call-btn, .call-btn-off, .call-btn-on, .call-leave):active:not(:disabled) { transform: translateY(2px) scale(0.96); transition-duration: 0.06s; }
+@media (prefers-reduced-motion: no-preference) {
+  main :is([role="alert"], [role="status"]) { animation: pop-in 0.6s var(--ease-spring, ease-out); }
+  label > :is(input[type="radio"], input[type="checkbox"]) { transition: scale 0.6s var(--ease-spring); }
+  label:hover > :is(input[type="radio"], input[type="checkbox"]) { scale: 1.18; }
+  :is(input[type="radio"], input[type="checkbox"]):active { scale: 0.8; }
+  /* You are here: the boat rides at anchor, and a light runs along the way you've come. */
+  .progress li[data-state="here"] .progress-mark svg { animation: bob 2.2s ease-in-out infinite alternate; }
+  .progress li[data-reached]::before { border-top: 0; height: 4px; background: linear-gradient(90deg, var(--color-leaf) 42%, #eafff0 50%, var(--color-leaf) 58%) 100% 0 / 250% 100%; animation: current 2.8s linear infinite; }
+}
+@keyframes pop-in { from { transform: scale(0.94) translateY(6px); } to { transform: none; } }
+@keyframes current { from { background-position: 100% 0; } to { background-position: -66% 0; } }
+/* The pause button, in the corner of the sky. */
+.motion-toggle { position: absolute; z-index: 2; top: 0.35rem; right: 0.6rem; display: inline-flex; width: 2.75rem; height: 2.75rem; align-items: center; justify-content: center; color: var(--color-navy); }
+.motion-toggle svg { width: 1.5rem; height: 1.5rem; padding: 0.25rem; box-sizing: content-box; background: rgb(255 255 255 / 0.55); border: 2px solid var(--color-navy); }
+.motion-toggle:hover svg { background: #ffffff; }
+.motion-toggle:focus-visible { outline-color: var(--color-edge); outline-offset: -3px; }
+.call-stage .motion-toggle { top: 0.75rem; right: 0.75rem; color: var(--color-ink); }
+.call-stage .motion-toggle svg { background: rgb(2 8 20 / 0.6); border-color: var(--color-line-strong); }
+
+/* Corner brackets that spring out round a block when you point at it. */
+.hud { position: relative; }
+.hud::after {
+  content: ""; position: absolute; inset: -4px; pointer-events: none; opacity: 0; color: #5ae2fa;
+  --b: linear-gradient(currentColor 0 0);
+  background: var(--b) 0 0 / 18px 3px, var(--b) 0 0 / 3px 18px, var(--b) 100% 0 / 18px 3px, var(--b) 100% 0 / 3px 18px,
+    var(--b) 0 100% / 18px 3px, var(--b) 0 100% / 3px 18px, var(--b) 100% 100% / 18px 3px, var(--b) 100% 100% / 3px 18px;
+  background-repeat: no-repeat;
+}
+@media (hover: hover) { .hud:hover::after { inset: -13px; opacity: 1; } }
+@media (prefers-reduced-motion: no-preference) {
+  .hud::after { transition: inset 0.6s var(--ease-spring), opacity 0.15s ease; }
+  .hud .step-icon { transition: rotate 0.6s var(--ease-spring), scale 0.6s var(--ease-spring); }
+  @media (hover: hover) { .hud:hover .step-icon { rotate: -8deg; scale: 1.16; } }
+  /* The main button breathes a slow ring of light, like a harbour beacon. */
+  .btn-beacon::after { content: ""; position: absolute; inset: -3px; border: 3px solid var(--color-leaf); pointer-events: none; animation: beacon 3.2s ease-out infinite; }
+  /* The reference number drops in a tile at a time, and each tile bounces. */
+  .ref-tile { animation: tile-drop 0.95s var(--ease-bounce, ease-in) backwards; }
+  .ref-tile:nth-child(2) { animation-delay: 0.07s; } .ref-tile:nth-child(3) { animation-delay: 0.14s; } .ref-tile:nth-child(4) { animation-delay: 0.21s; }
+  .ref-tile:nth-child(5) { animation-delay: 0.28s; } .ref-tile:nth-child(6) { animation-delay: 0.35s; } .ref-tile:nth-child(7) { animation-delay: 0.42s; } .ref-tile:nth-child(8) { animation-delay: 0.49s; }
+}
+.btn-beacon { position: relative; }
+@keyframes beacon { 0% { transform: scale(1); opacity: 0.8; } 45%, 100% { transform: scale(1.14, 1.5); opacity: 0; } }
+@keyframes tile-drop { from { transform: translateY(-3.2rem); } to { transform: none; } }
 .weed.w1 { left: 3%; } .weed.w2 { left: 6%; width: 1.1rem; } .weed.w3 { left: 14%; width: 1.25rem; } .weed.w4 { left: 30%; width: 1rem; }
 .weed.w5 { left: 68%; width: 1.1rem; } .weed.w6 { left: 82%; } .weed.w7 { left: 88%; width: 1.2rem; } .weed.w8 { left: 95%; }
 
@@ -310,6 +416,8 @@
 /* ------------------------------ Interview calls (components/call/) ------------------------------
    Deep navy and still: a call needs the computer's attention for the video. */
 .call-stage { background-color: #061020; color: var(--color-ink); }
+/* Dark glass over the living sea: the waiting, ended and "Ready to join?" screens. */
+.call-stage-clear { background: linear-gradient(180deg, rgb(6 16 32 / 0.62), rgb(6 16 32 / 0.86)); }
 .call-muted { color: var(--color-ink-3); }
 .call-chip { padding: 0.25rem 0.6rem; border: 2px solid var(--color-line); background: var(--color-surface); }
 .call-tile { background: var(--color-surface); border: 3px solid var(--color-edge); box-shadow: 0 0 0 2px #2b5578; }
@@ -393,6 +501,6 @@
   }
   html { color-scheme: light; }
   html, body, .site-header { background: #ffffff !important; }
-  .shore, .sea-top, .seabed-weed { display: none !important; }
+  .shore, .sea-top, .seabed-weed, .sea-back, .sea-front, .depth, .motion-toggle { display: none !important; }
   .card, .inset-block { background: #ffffff !important; box-shadow: none !important; border-color: #c9d3cd !important; }
 }

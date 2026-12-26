@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { ADMIN_PASSWORD, DOMAIN, expectNoA11yViolations, fillDetails, seedRequest, setAdminPassword, signInAdmin, startForm } from "./helpers";
 
 // The look agreed in Aakshat's review (GitHub issue 1): the main Sprout2STEM site's pixel sky and sea, a
-// short home page, nothing cut off at common sizes, and almost nothing moving.
+// short home page, and nothing cut off at common sizes. What moves is tested in sea.spec.ts.
 const SIZES = [
   { name: "phone", width: 390, height: 844 },
   { name: "tablet", width: 768, height: 1024 },
@@ -28,9 +28,6 @@ const cutOff = (page: Page) =>
     if (document.documentElement.scrollWidth > window.innerWidth + 1) bad.push(`the page scrolls sideways by ${document.documentElement.scrollWidth - window.innerWidth}px`);
     return bad;
   });
-
-/** Animations still running once everything that plays once has finished. */
-const moving = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSAnimation).animationName ?? "transition"));
 
 test("the home page is short, and the button and closing date show without scrolling", async ({ page }) => {
   for (const s of SIZES.slice(0, 4)) {
@@ -59,27 +56,7 @@ test("nothing is cut off at any size, or when zoomed in", async ({ page }) => {
   }
 });
 
-test("only the home page's sea moves, using transforms alone, and it holds still with reduced motion", async ({ page, browser }) => {
-  await page.goto("/");
-  await expect.poll(async () => new Set(await moving(page))).toEqual(new Set(["drift", "slide", "bob", "swim"]));
-  const properties = await page.evaluate(() => {
-    const props = new Set<string>();
-    for (const a of document.getAnimations()) for (const k of (a.effect as KeyframeEffect).getKeyframes()) for (const p of Object.keys(k)) props.add(p);
-    return [...props].filter((p) => !["offset", "computedOffset", "easing", "composite"].includes(p));
-  });
-  expect(properties).toEqual(["transform"]);
-  for (const path of ["/apply", "/privacy", "/admin"]) {
-    await page.goto(path);
-    await expect.poll(() => moving(page), `moving on ${path}`).toEqual([]);
-  }
-  const still = await (await browser.newContext({ reducedMotion: "reduce" })).newPage();
-  await still.goto("/");
-  expect(await moving(still)).toEqual([]);
-  await expect(still.getByRole("heading", { level: 1 })).toBeVisible();
-  await still.context().close();
-});
-
-test("the home page is light: no canvas, no pictures to download, under 1.5 MB in all", async ({ page }) => {
+test("the home page is light: no pictures or video to download, under 1.5 MB in all", async ({ page }) => {
   let bytes = 0;
   const kinds: string[] = [];
   page.on("response", async (r) => {
@@ -90,7 +67,7 @@ test("the home page is light: no canvas, no pictures to download, under 1.5 MB i
   });
   await page.goto("/", { waitUntil: "load" });
   await page.waitForTimeout(500);
-  expect(await page.locator("canvas, video").count()).toBe(0);
+  expect(await page.locator("video, main img").count()).toBe(0);
   expect(kinds.filter((k) => k === "image").length, "no pictures but the tab icon").toBe(0);
   test.info().annotations.push({ type: "size", description: `${Math.round(bytes / 1024)} KB before compression` });
   expect(bytes).toBeLessThan(1_500_000);
@@ -107,7 +84,7 @@ test("everything on the home page can be reached and seen with the keyboard", as
       const s = getComputedStyle(el);
       return { text: el.textContent?.trim() ?? "", ring: s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2, tag: el.tagName };
     });
-    if (at.tag !== "A") break;
+    if (at.tag !== "A" && at.tag !== "BUTTON") break;
     expect(at.ring, `focus ring on "${at.text}"`).toBe(true);
     seen.push(at.text);
   }

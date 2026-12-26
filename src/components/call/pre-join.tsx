@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { CAMERA } from "./camera";
 import { CallButton, Icon, VideoTile } from "./parts";
 import { SproutMark } from "@/components/brand";
+import { MotionToggle } from "@/components/sea/motion-toggle";
 
 export interface JoinChoice {
   name: string;
@@ -112,9 +113,9 @@ export function PreJoin({
   const hasVideo = (stream?.getVideoTracks().length ?? 0) > 0;
 
   return (
-    <div className="call-stage flex min-h-dvh items-center justify-center px-4 py-8">
+    <div className="call-stage call-stage-clear relative flex min-h-dvh items-center justify-center px-4 py-8">
       <div className="grid w-full max-w-5xl items-center gap-8 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-        <div className="call-preview relative">
+        <div data-solid className="call-preview relative">
           <div className="aspect-video">
             <VideoTile name={name.trim() || "You"} stream={stream} mirrored self audio={audio} video={video && hasVideo} big />
           </div>
@@ -154,6 +155,7 @@ export function PreJoin({
           </p>
         </div>
       </div>
+      <MotionToggle />
     </div>
   );
 }

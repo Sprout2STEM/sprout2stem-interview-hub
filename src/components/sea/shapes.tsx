@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { MotionToggle } from "./motion-toggle";
 
 /**
  * The pixel sea and sky of the main Sprout2STEM website, redrawn as small SVG shapes: no scripts, no
@@ -84,16 +85,23 @@ export function CloverTile({ className = "size-9" }: { className?: string }) {
   );
 }
 
-/** The strip of sky and waterline under the top bar, on every page but the home page. It never moves. */
+/**
+ * The strip of sky and waterline under the top bar, on every page but the home page. The drawn wave is
+ * what shows without motion; the living sea (engine.ts) draws a moving one on the canvas over it.
+ */
 export function Shore() {
   return (
     <>
-      <div className="shore" aria-hidden="true">
-        <Cloud className="c1" />
-        <Cloud className="c2" />
-        <Cloud className="c3" />
-        <Cloud className="c4" />
-        <Waves />
+      <div className="shore">
+        <div aria-hidden="true">
+          <Cloud className="c1" />
+          <Cloud className="c2" />
+          <Cloud className="c3" />
+          <Cloud className="c4" />
+          <Waves />
+          <canvas data-sea-sky data-sea-own className="sea-sky" />
+        </div>
+        <MotionToggle />
       </div>
       <div className="sea-top" aria-hidden="true" />
     </>
@@ -106,6 +114,7 @@ export function Seabed({ children }: { children: ReactNode }) {
     <footer className="seabed">
       <div className="seabed-weed" aria-hidden="true">
         {["w1", "w2", "w3", "w4", "w5", "w6", "w7", "w8"].map((w, i) => <Weed key={w} className={w} light={i % 3 === 1} />)}
+        <canvas data-sea-weed data-sea-own className="sea-weed" />
       </div>
       {children}
     </footer>

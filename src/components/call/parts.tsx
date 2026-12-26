@@ -70,7 +70,7 @@ export function CallButton({ label, onClick, off, on, disabled, children, classN
   const tone = off ? "call-btn-off" : on ? "call-btn-on" : "call-btn";
   return (
     <button type="button" aria-label={label} title={label} aria-pressed={on ?? undefined} disabled={disabled} onClick={onClick}
-      className={`inline-flex size-12 shrink-0 items-center justify-center transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${className}`}>
+      className={`inline-flex size-12 shrink-0 items-center justify-center disabled:cursor-not-allowed disabled:opacity-40 ${tone} ${className}`}>
       {children}
     </button>
   );

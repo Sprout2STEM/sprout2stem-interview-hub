@@ -1,14 +1,18 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
-import { makeFloat, stepFloat, type Float } from "@/lib/call/motion";
+import { bumpFloats, makeFloat, springEasing, stepFloat, type Float } from "@/lib/call/motion";
 import { REACTION_GAP_MS, REACTION_NAMES, REACTIONS, type Reaction } from "@/lib/call/reactions";
+import { motionOn } from "@/lib/sea/motion";
 
 /**
- * What moves in a call: reactions floating up, and tiles sliding to their new places when someone joins
- * or leaves, so you can follow who went where. None of the sliding with reduced motion.
+ * What moves in a call: reactions floating up (and bumping into each other), and tiles springing to their
+ * new places when someone joins or leaves, so you can follow who went where. None of the sliding with
+ * reduced motion or motion paused. The living sea stays off during a call: the video needs the computer.
  */
-const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const SPRING = springEasing();
+/** Browsers without linear() easings get a plain ease. */
+const tileEase = () => (window.CSS?.supports?.("transition-timing-function", "linear(0, 1)") ? { duration: 600, easing: SPRING } : { duration: 220, easing: "ease-out" });
 
 export interface FloatItem { id: string; reaction: Reaction; name: string }
 
@@ -32,6 +36,7 @@ export function ReactionLayer({ items, onDone }: { items: FloatItem[]; onDone: (
     const tick = (now: number) => {
       const dt = last ? (now - last) / 1000 : 1 / 60;
       last = now;
+      bumpFloats([...state.current.values()], dt, w);
       for (const el of Array.from(layer.querySelectorAll<HTMLElement>("[data-float]"))) {
         const id = el.dataset.float!;
         const f = state.current.get(id);
@@ -83,7 +88,7 @@ export function ReactionButton({ onReact }: { onReact: (r: Reaction) => void }) 
   return (
     <div ref={area} className="relative">
       <button type="button" aria-label="Reactions" title="Reactions" aria-expanded={open} onClick={() => setOpen((o) => !o)}
-        className={`call-btn inline-flex size-12 shrink-0 items-center justify-center text-[1.35rem] transition-colors ${open ? "call-btn-on" : ""}`}>
+        className={`call-btn inline-flex size-12 shrink-0 items-center justify-center text-[1.35rem] ${open ? "call-btn-on" : ""}`}>
         <span aria-hidden="true">🍀</span>
       </button>
       {open && (
@@ -118,7 +123,7 @@ export function useTileFlip(ref: RefObject<HTMLElement | null>, layoutKey: strin
     const tiles = Array.from(grid.querySelectorAll<HTMLElement>("[data-tile]"));
     const next = new Map(tiles.map((el) => [el.dataset.tile!, el.getBoundingClientRect()] as const));
     const first = rects.current.size === 0;
-    if (!first && !reduced()) {
+    if (!first && motionOn()) {
       for (const el of tiles) {
         const before = rects.current.get(el.dataset.tile!);
         const after = next.get(el.dataset.tile!)!;
@@ -126,7 +131,7 @@ export function useTileFlip(ref: RefObject<HTMLElement | null>, layoutKey: strin
           ? [{ transformOrigin: "0 0", transform: `translate(${before.left - after.left}px, ${before.top - after.top}px) scale(${before.width / after.width}, ${before.height / after.height})` }, { transformOrigin: "0 0", transform: "none" }]
           : [{ opacity: 0, transform: "scale(0.92)" }, { opacity: 1, transform: "none" }];
         if (before && Math.abs(before.left - after.left) < 1 && Math.abs(before.top - after.top) < 1 && Math.abs(before.width - after.width) < 1) continue;
-        el.animate(frames, { duration: 220, easing: "ease-out" });
+        el.animate(frames, tileEase());
         grid.dataset.moved = String(Number(grid.dataset.moved ?? 0) + 1);
       }
     }
